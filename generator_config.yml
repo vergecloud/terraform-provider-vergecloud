@@ -1,0 +1,433 @@
+provider:
+  name: vergecloud
+  # No schema_ref needed as we'll handle provider configuration in code
+
+resources:
+  # Core domain resource
+  domain:
+    create:
+      path: /v1/domains
+      method: POST
+    read:
+      path: /v1/domains/{domain}
+      method: GET
+    delete:
+      path: /v1/domains/{domain}
+      method: DELETE
+    schema:
+      attributes:
+        aliases:
+          domain: name
+      ignores:
+      - id
+      - created_at
+      - updated_at
+
+  # DNS Records
+  dns_record:
+    create:
+      path: /v1/dns/{domain}/records
+      method: POST
+    read:
+      path: /v1/dns/{domain}/records/{id}
+      method: GET
+    update:
+      path: /v1/dns/{domain}/records/{id}
+      method: PUT
+    delete:
+      path: /v1/dns/{domain}/records/{id}
+      method: DELETE
+    schema:
+      attributes:
+        aliases:
+          domain: domain_name
+      ignores:
+      - created_at
+      - updated_at
+
+  # Firewall Rules
+  firewall_rule:
+    create:
+      path: /v1/firewall/{domain}/rules
+      method: POST
+    read:
+      path: /v1/firewall/{domain}/rules/{firewall}
+      method: GET
+    update:
+      path: /v1/firewall/{domain}/rules/{firewall}
+      method: PUT
+    delete:
+      path: /v1/firewall/{domain}/rules/{firewall}
+      method: DELETE
+    schema:
+      attributes:
+        aliases:
+          domain: domain_name
+          firewall: id
+      ignores:
+      - created_at
+      - updated_at
+
+  # WAF Package
+  waf_package:
+    create:
+      path: /v1/waf/{domain}/packages
+      method: POST
+    read:
+      path: /v1/waf/{domain}/packages/{id}
+      method: GET
+    update:
+      path: /v1/waf/{domain}/packages/{id}
+      method: PUT
+    delete:
+      path: /v1/waf/{domain}/packages/{id}
+      method: DELETE
+    schema:
+      attributes:
+        aliases:
+          domain: domain_name
+      ignores:
+      - created_at
+      - updated_at
+
+  # WAF Rule
+  waf_rule:
+    create:
+      path: /v1/waf/{domain}/rules
+      method: POST
+    read:
+      path: /v1/waf/{domain}/rules/{id}
+      method: GET
+    update:
+      path: /v1/waf/{domain}/rules/{id}
+      method: PUT
+    delete:
+      path: /v1/waf/{domain}/rules/{id}
+      method: DELETE
+    schema:
+      attributes:
+        aliases:
+          domain: domain_name
+      ignores:
+      - created_at
+      - updated_at
+
+  # SSL Certificate
+  ssl_certificate:
+    create:
+      path: /v1/ssl/{domain}/issue
+      method: POST
+    read:
+      path: /v1/ssl/{domain}/certificates/{certificate-id}
+      method: GET
+    delete:
+      path: /v1/ssl/{domain}/certificates/{certificate-id}/revoke
+      method: POST
+    schema:
+      attributes:
+        aliases:
+          domain: domain_name
+          certificate-id: id
+      ignores:
+      - created_at
+      - updated_at
+
+  # Load Balancer
+  load_balancer:
+    create:
+      path: /v1/load-balancers/{domain}
+      method: POST
+    read:
+      path: /v1/load-balancers/{domain}/{load_balancer_id}
+      method: GET
+    update:
+      path: /v1/load-balancers/{domain}/{load_balancer_id}
+      method: PUT
+    delete:
+      path: /v1/load-balancers/{domain}/{load_balancer_id}
+      method: DELETE
+    schema:
+      attributes:
+        aliases:
+          domain: domain_name
+          load_balancer_id: id
+      ignores:
+      - created_at
+      - updated_at
+
+  # Page Rule
+  page_rule:
+    create:
+      path: /v1/page-rules/{domain}
+      method: POST
+    read:
+      path: /v1/page-rules/{domain}/{id}
+      method: GET
+    update:
+      path: /v1/page-rules/{domain}/{id}
+      method: PUT
+    delete:
+      path: /v1/page-rules/{domain}/{id}
+      method: DELETE
+    schema:
+      attributes:
+        aliases:
+          domain: domain_name
+      ignores:
+      - created_at
+      - updated_at
+
+  # Rate Limit Rule
+  rate_limit_rule:
+    create:
+      path: /v1/rate-limit/{domain}/rules
+      method: POST
+    read:
+      path: /v1/rate-limit/{domain}/rules/{id}
+      method: GET
+    update:
+      path: /v1/rate-limit/{domain}/rules/{id}
+      method: PUT
+    delete:
+      path: /v1/rate-limit/{domain}/rules/{id}
+      method: DELETE
+    schema:
+      attributes:
+        aliases:
+          domain: domain_name
+      ignores:
+      - created_at
+      - updated_at
+
+  # Health Check
+  health_check:
+    create:
+      path: /v1/health-checks/{domain}
+      method: POST
+    read:
+      path: /v1/health-checks/{domain}/{health_check_id}
+      method: GET
+    update:
+      path: /v1/health-checks/{domain}/{health_check_id}
+      method: PUT
+    delete:
+      path: /v1/health-checks/{domain}/{health_check_id}
+      method: DELETE
+    schema:
+      attributes:
+        aliases:
+          domain: domain_name
+          health_check_id: id
+      ignores:
+      - created_at
+      - updated_at
+
+  # Log Forwarder
+  log_forwarder:
+    create:
+      path: /v1/log-forwarders/{domain}
+      method: POST
+    read:
+      path: /v1/log-forwarders/{domain}/{log_forwarder_id}
+      method: GET
+    update:
+      path: /v1/log-forwarders/{domain}/{log_forwarder_id}
+      method: PUT
+    delete:
+      path: /v1/log-forwarders/{domain}/{log_forwarder_id}
+      method: DELETE
+    schema:
+      attributes:
+        aliases:
+          domain: domain_name
+          log_forwarder_id: id
+      ignores:
+      - created_at
+      - updated_at
+
+data_sources:
+  # Domain data source
+  domain:
+    read:
+      path: /v1/domains/{domain}
+      method: GET
+    schema:
+      attributes:
+        aliases:
+          domain: name
+      ignores:
+      - created_at
+      - updated_at
+
+  # Domains list data source
+  domains:
+    read:
+      path: /v1/domains
+      method: GET
+    schema:
+      ignores:
+      - created_at
+      - updated_at
+
+  # DNS Records data source
+  dns_records:
+    read:
+      path: /v1/dns/{domain}/records
+      method: GET
+    schema:
+      attributes:
+        aliases:
+          domain: domain_name
+      ignores:
+      - created_at
+      - updated_at
+
+  # Firewall Rules data source
+  firewall_rules:
+    read:
+      path: /v1/firewall/{domain}/rules
+      method: GET
+    schema:
+      attributes:
+        aliases:
+          domain: domain_name
+      ignores:
+      - created_at
+      - updated_at
+
+  # WAF Packages data source
+  waf_packages:
+    read:
+      path: /v1/waf/{domain}/packages
+      method: GET
+    schema:
+      attributes:
+        aliases:
+          domain: domain_name
+      ignores:
+      - created_at
+      - updated_at
+
+  # SSL Certificates data source
+  ssl_certificates:
+    read:
+      path: /v1/ssl/{domain}/certificates
+      method: GET
+    schema:
+      attributes:
+        aliases:
+          domain: domain_name
+      ignores:
+      - created_at
+      - updated_at
+
+  # Load Balancers data source
+  load_balancers:
+    read:
+      path: /v1/load-balancers/{domain}
+      method: GET
+    schema:
+      attributes:
+        aliases:
+          domain: domain_name
+      ignores:
+      - created_at
+      - updated_at
+
+  # Countries data source (for geo-filtering)
+  countries:
+    read:
+      path: /countries
+      method: GET
+
+  # Features data source
+  features:
+    read:
+      path: /features/{domain}
+      method: GET
+    schema:
+      attributes:
+        aliases:
+          domain: domain_name
+
+  # Firewall Settings data source
+  firewall_settings:
+    read:
+      path: /v1/firewall/{domain}/settings
+      method: GET
+    schema:
+      attributes:
+        aliases:
+          domain: domain_name
+
+  # WAF Settings data source
+  waf_settings:
+    read:
+      path: /v1/waf/{domain}/settings
+      method: GET
+    schema:
+      attributes:
+        aliases:
+          domain: domain_name
+
+  # Rate Limit Settings data source
+  rate_limit_settings:
+    read:
+      path: /v1/rate-limit/{domain}/settings
+      method: GET
+    schema:
+      attributes:
+        aliases:
+          domain: domain_name
+
+  # SSL Settings data source
+  ssl_settings:
+    read:
+      path: /v1/ssl/{domain}
+      method: GET
+    schema:
+      attributes:
+        aliases:
+          domain: domain_name
+
+  # Cache Settings data source
+  cache_settings:
+    read:
+      path: /v1/caching/{domain}
+      method: GET
+    schema:
+      attributes:
+        aliases:
+          domain: domain_name
+
+  # Acceleration Settings data source
+  acceleration_settings:
+    read:
+      path: /v1/acceleration/{domain}
+      method: GET
+    schema:
+      attributes:
+        aliases:
+          domain: domain_name
+
+  # Health Check Zones data source
+  health_check_zones:
+    read:
+      path: /v1/health-checks/zones
+      method: GET
+
+  # Load Balancer Regions data source
+  load_balancer_regions:
+    read:
+      path: /v1/load-balancers/regions
+      method: GET
+
+  # WAF Package Details data source
+  waf_package_details:
+    read:
+      path: /v1/waf/packages/{id}
+      method: GET
+    schema:
+      attributes:
+        aliases:
+          id: package_id
