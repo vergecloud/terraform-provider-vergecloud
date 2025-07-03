@@ -14,6 +14,7 @@ import (
 // Ensure provider defined types fully satisfy framework interfaces.
 var _ datasource.DataSource = &DomainDataSource{}
 
+// NewDomainDataSource creates a new domain data source.
 func NewDomainDataSource() datasource.DataSource {
 	return &DomainDataSource{}
 }
@@ -35,11 +36,14 @@ type DomainDataSourceModel struct {
 	UpdatedAt   types.String `tfsdk:"updated_at"`
 }
 
-func (d *DomainDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
+// Metadata sets the data source type name.
+func (d *DomainDataSource) Metadata(_ context.Context, req datasource.MetadataRequest,
+	resp *datasource.MetadataResponse) {
 	resp.TypeName = req.ProviderTypeName + "_domain"
 }
 
-func (d *DomainDataSource) Schema(ctx context.Context, req datasource.SchemaRequest, resp *datasource.SchemaResponse) {
+// Schema defines the schema for the domain data source.
+func (d *DomainDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Domain data source for VergeCloud CDN",
 
@@ -81,7 +85,9 @@ func (d *DomainDataSource) Schema(ctx context.Context, req datasource.SchemaRequ
 	}
 }
 
-func (d *DomainDataSource) Configure(ctx context.Context, req datasource.ConfigureRequest, resp *datasource.ConfigureResponse) {
+// Configure sets up the data source with the provider client.
+func (d *DomainDataSource) Configure(_ context.Context, req datasource.ConfigureRequest,
+	resp *datasource.ConfigureResponse) {
 	if req.ProviderData == nil {
 		return
 	}
@@ -90,7 +96,7 @@ func (d *DomainDataSource) Configure(ctx context.Context, req datasource.Configu
 	if !ok {
 		resp.Diagnostics.AddError(
 			"Unexpected Data Source Configure Type",
-			fmt.Sprintf("Expected *client.Client, got: %T. Please report this issue to the provider developers.", req.ProviderData),
+			CreateClientTypeErrorMessage(req.ProviderData),
 		)
 		return
 	}
@@ -107,9 +113,11 @@ func (d *DomainDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 	}
 
 	var domain models.Domain
-	path := d.client.BuildPath("/v1/domains/{domain}", map[string]string{
-		"domain": data.Name.ValueString(),
-	})
+	path := d.client.BuildPath(
+		"/v1/domains/{domain}", map[string]string{
+			"domain": data.Name.ValueString(),
+		},
+	)
 
 	err := d.client.Get(ctx, path, &domain)
 	if err != nil {
@@ -166,11 +174,15 @@ type DomainsDataSourceModel struct {
 	Domains []DomainDataSourceModel `tfsdk:"domains"`
 }
 
-func (d *DomainsDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
+// Metadata sets the data source type name.
+func (d *DomainsDataSource) Metadata(_ context.Context, req datasource.MetadataRequest,
+	resp *datasource.MetadataResponse) {
 	resp.TypeName = req.ProviderTypeName + "_domains"
 }
 
-func (d *DomainsDataSource) Schema(ctx context.Context, req datasource.SchemaRequest, resp *datasource.SchemaResponse) {
+// Schema defines the schema for the domains data source.
+func (d *DomainsDataSource) Schema(_ context.Context, _ datasource.SchemaRequest,
+	resp *datasource.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Domains list data source for VergeCloud CDN",
 
@@ -220,7 +232,9 @@ func (d *DomainsDataSource) Schema(ctx context.Context, req datasource.SchemaReq
 	}
 }
 
-func (d *DomainsDataSource) Configure(ctx context.Context, req datasource.ConfigureRequest, resp *datasource.ConfigureResponse) {
+// Configure sets up the data source with the provider client.
+func (d *DomainsDataSource) Configure(_ context.Context, req datasource.ConfigureRequest,
+	resp *datasource.ConfigureResponse) {
 	if req.ProviderData == nil {
 		return
 	}
@@ -229,7 +243,7 @@ func (d *DomainsDataSource) Configure(ctx context.Context, req datasource.Config
 	if !ok {
 		resp.Diagnostics.AddError(
 			"Unexpected Data Source Configure Type",
-			fmt.Sprintf("Expected *client.Client, got: %T. Please report this issue to the provider developers.", req.ProviderData),
+			CreateClientTypeErrorMessage(req.ProviderData),
 		)
 		return
 	}
@@ -237,7 +251,8 @@ func (d *DomainsDataSource) Configure(ctx context.Context, req datasource.Config
 	d.client = client
 }
 
-func (d *DomainsDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
+// Read
+func (d *DomainsDataSource) Read(ctx context.Context, _ datasource.ReadRequest, resp *datasource.ReadResponse) {
 	var data DomainsDataSourceModel
 
 	var domains []models.Domain

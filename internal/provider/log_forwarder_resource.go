@@ -21,6 +21,7 @@ import (
 var _ resource.Resource = &LogForwarderResource{}
 var _ resource.ResourceWithImportState = &LogForwarderResource{}
 
+// NewLogForwarderResource creates a new log forwarder resource
 func NewLogForwarderResource() resource.Resource {
 	return &LogForwarderResource{}
 }
@@ -42,11 +43,16 @@ type LogForwarderResourceModel struct {
 	Description types.String `tfsdk:"description"`
 }
 
-func (r *LogForwarderResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
+// Metadata returns the metadata for the log forwarder resource
+func (r *LogForwarderResource) Metadata(_ context.Context, req resource.MetadataRequest,
+	resp *resource.MetadataResponse) {
 	resp.TypeName = req.ProviderTypeName + "_log_forwarder"
 }
 
-func (r *LogForwarderResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
+// Schema returns the schema for the log forwarder resource
+func (r *LogForwarderResource) Schema(
+	_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse,
+) {
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Log forwarder resource for VergeCloud CDN",
 
@@ -96,7 +102,9 @@ func (r *LogForwarderResource) Schema(ctx context.Context, req resource.SchemaRe
 	}
 }
 
-func (r *LogForwarderResource) Configure(ctx context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
+// Configure configures the log forwarder resource
+func (r *LogForwarderResource) Configure(_ context.Context, req resource.ConfigureRequest,
+	resp *resource.ConfigureResponse) {
 	// Prevent panic if the provider has not been configured.
 	if req.ProviderData == nil {
 		return
@@ -107,7 +115,10 @@ func (r *LogForwarderResource) Configure(ctx context.Context, req resource.Confi
 	if !ok {
 		resp.Diagnostics.AddError(
 			"Unexpected Resource Configure Type",
-			fmt.Sprintf("Expected *client.Client, got: %T. Please report this issue to the provider developers.", req.ProviderData),
+			fmt.Sprintf(
+				"Expected *client.Client, got: %T. Please report this issue to the provider developers.",
+				req.ProviderData,
+			),
 		)
 
 		return
@@ -116,6 +127,7 @@ func (r *LogForwarderResource) Configure(ctx context.Context, req resource.Confi
 	r.client = client
 }
 
+// Create creates a log forwarder in the API
 func (r *LogForwarderResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	var data LogForwarderResourceModel
 
@@ -134,7 +146,7 @@ func (r *LogForwarderResource) Create(ctx context.Context, req resource.CreateRe
 		if resp.Diagnostics.HasError() {
 			return
 		}
-		
+
 		// Convert to map[string]interface{}
 		config = make(map[string]interface{})
 		for k, v := range configMap {
@@ -154,9 +166,11 @@ func (r *LogForwarderResource) Create(ctx context.Context, req resource.CreateRe
 
 	// Call API
 	var logForwarder models.LogForwarder
-	path := r.client.BuildPath("/v1/log-forwarders/{domain}", map[string]string{
-		"domain": data.DomainName.ValueString(),
-	})
+	path := r.client.BuildPath(
+		"/v1/log-forwarders/{domain}", map[string]string{
+			"domain": data.DomainName.ValueString(),
+		},
+	)
 
 	err := r.client.Post(ctx, path, createReq, &logForwarder)
 	if err != nil {
@@ -174,43 +188,30 @@ func (r *LogForwarderResource) Create(ctx context.Context, req resource.CreateRe
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
+// Read reads a log forwarder from the API
 func (r *LogForwarderResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
 	var data LogForwarderResourceModel
-
-	// Read Terraform prior state data into the model
-	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	// Get log forwarder from API
 	var logForwarder models.LogForwarder
-	path := r.client.BuildPath("/v1/log-forwarders/{domain}/{log_forwarder_id}", map[string]string{
-		"domain":            data.DomainName.ValueString(),
-		"log_forwarder_id": data.ID.ValueString(),
-	})
 
-	err := r.client.Get(ctx, path, &logForwarder)
-	if err != nil {
-		if client.IsNotFoundError(err) {
-			resp.State.RemoveResource(ctx)
-			return
-		}
-		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to read log forwarder, got error: %s", err))
-		return
+	config := ResourceReadConfig{
+		APIPath: "/v1/log-forwarders/{domain}/{log_forwarder_id}",
+		PathParams: func(data interface{}) map[string]string {
+			d := data.(*LogForwarderResourceModel)
+			return map[string]string{
+				"domain":           d.DomainName.ValueString(),
+				"log_forwarder_id": d.ID.ValueString(),
+			}
+		},
+		ResourceName: "log forwarder",
+		MapToModel: func(ctx context.Context, apiResponse interface{}, data interface{}, diags *diag.Diagnostics) {
+			r.mapLogForwarderToModel(ctx, apiResponse.(*models.LogForwarder), data.(*LogForwarderResourceModel), diags)
+		},
 	}
 
-	// Map response back to schema
-	r.mapLogForwarderToModel(ctx, &logForwarder, &data, &resp.Diagnostics)
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	// Save updated data into Terraform state
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	GenericResourceRead(ctx, req, resp, r.client, config, &data, &logForwarder)
 }
 
+// Update updates a log forwarder in the API
 func (r *LogForwarderResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
 	var data LogForwarderResourceModel
 
@@ -250,10 +251,12 @@ func (r *LogForwarderResource) Update(ctx context.Context, req resource.UpdateRe
 
 	// Call API
 	var logForwarder models.LogForwarder
-	path := r.client.BuildPath("/v1/log-forwarders/{domain}/{log_forwarder_id}", map[string]string{
-		"domain":            data.DomainName.ValueString(),
-		"log_forwarder_id": data.ID.ValueString(),
-	})
+	path := r.client.BuildPath(
+		"/v1/log-forwarders/{domain}/{log_forwarder_id}", map[string]string{
+			"domain":           data.DomainName.ValueString(),
+			"log_forwarder_id": data.ID.ValueString(),
+		},
+	)
 
 	err := r.client.Put(ctx, path, updateReq, &logForwarder)
 	if err != nil {
@@ -271,6 +274,7 @@ func (r *LogForwarderResource) Update(ctx context.Context, req resource.UpdateRe
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
+// Delete deletes a log forwarder from the API
 func (r *LogForwarderResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
 	var data LogForwarderResourceModel
 
@@ -282,10 +286,12 @@ func (r *LogForwarderResource) Delete(ctx context.Context, req resource.DeleteRe
 	}
 
 	// Delete log forwarder via API
-	path := r.client.BuildPath("/v1/log-forwarders/{domain}/{log_forwarder_id}", map[string]string{
-		"domain":            data.DomainName.ValueString(),
-		"log_forwarder_id": data.ID.ValueString(),
-	})
+	path := r.client.BuildPath(
+		"/v1/log-forwarders/{domain}/{log_forwarder_id}", map[string]string{
+			"domain":           data.DomainName.ValueString(),
+			"log_forwarder_id": data.ID.ValueString(),
+		},
+	)
 
 	err := r.client.Delete(ctx, path)
 	if err != nil {
@@ -294,7 +300,9 @@ func (r *LogForwarderResource) Delete(ctx context.Context, req resource.DeleteRe
 	}
 }
 
-func (r *LogForwarderResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
+// ImportState imports a log forwarder from the API
+func (r *LogForwarderResource) ImportState(ctx context.Context, req resource.ImportStateRequest,
+	resp *resource.ImportStateResponse) {
 	// Import format: domain_name:log_forwarder_id
 	parts := strings.Split(req.ID, ":")
 	if len(parts) != 2 {
@@ -310,7 +318,8 @@ func (r *LogForwarderResource) ImportState(ctx context.Context, req resource.Imp
 }
 
 // mapLogForwarderToModel maps a LogForwarder API response to the Terraform model
-func (r *LogForwarderResource) mapLogForwarderToModel(ctx context.Context, lf *models.LogForwarder, data *LogForwarderResourceModel, diags *diag.Diagnostics) {
+func (r *LogForwarderResource) mapLogForwarderToModel(ctx context.Context, lf *models.LogForwarder,
+	data *LogForwarderResourceModel, diags *diag.Diagnostics) {
 	data.ID = types.StringValue(lf.ID)
 	data.Name = types.StringValue(lf.Name)
 	data.Type = types.StringValue(lf.Type)

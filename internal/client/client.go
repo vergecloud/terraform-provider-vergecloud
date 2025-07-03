@@ -1,3 +1,4 @@
+// Package client provides HTTP client functionality for the VergeCloud API.
 package client
 
 import (
@@ -52,23 +53,46 @@ func (c *Client) makeRequest(ctx context.Context, method, path string, body inte
 		return nil, fmt.Errorf("invalid path: %w", err)
 	}
 
-	var reqBody io.Reader
-	if body != nil {
-		jsonBody, err := json.Marshal(body)
-		if err != nil {
-			return nil, fmt.Errorf("failed to marshal request body: %w", err)
-		}
-		reqBody = bytes.NewBuffer(jsonBody)
-
-		// Log request body for debugging (without sensitive data)
-		tflog.Debug(ctx, "API request body", map[string]interface{}{
-			"method": method,
-			"path":   path,
-			"body":   string(jsonBody),
-		})
+	// Prepare request body
+	reqBody, err := c.prepareRequestBody(ctx, method, path, body)
+	if err != nil {
+		return nil, err
 	}
 
-	req, err := http.NewRequestWithContext(ctx, method, u.String(), reqBody)
+	// Create and configure request
+	req, err := c.createRequest(ctx, method, u.String(), reqBody)
+	if err != nil {
+		return nil, err
+	}
+
+	// Execute request and handle response
+	return c.executeRequest(ctx, req, u.String())
+}
+
+// prepareRequestBody marshals the request body and logs it for debugging.
+func (c *Client) prepareRequestBody(ctx context.Context, method, path string, body interface{}) (io.Reader, error) {
+	if body == nil {
+		return nil, nil
+	}
+
+	jsonBody, err := json.Marshal(body)
+	if err != nil {
+		return nil, fmt.Errorf("failed to marshal request body: %w", err)
+	}
+
+	// Log request body for debugging (without sensitive data)
+	tflog.Debug(ctx, "API request body", map[string]interface{}{
+		"method": method,
+		"path":   path,
+		"body":   string(jsonBody),
+	})
+
+	return bytes.NewBuffer(jsonBody), nil
+}
+
+// createRequest creates and configures an HTTP request with proper headers.
+func (c *Client) createRequest(ctx context.Context, method, url string, body io.Reader) (*http.Request, error) {
+	req, err := http.NewRequestWithContext(ctx, method, url, body)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create request: %w", err)
 	}
@@ -79,17 +103,22 @@ func (c *Client) makeRequest(ctx context.Context, method, path string, body inte
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("User-Agent", "terraform-provider-vergecloud")
 
+	return req, nil
+}
+
+// executeRequest performs the HTTP request and handles the response.
+func (c *Client) executeRequest(ctx context.Context, req *http.Request, url string) (*http.Response, error) {
 	// Log request details
 	tflog.Debug(ctx, "Making API request", map[string]interface{}{
-		"method": method,
-		"url":    u.String(),
+		"method": req.Method,
+		"url":    url,
 	})
 
 	resp, err := c.HTTPClient.Do(req)
 	if err != nil {
 		tflog.Error(ctx, "API request failed", map[string]interface{}{
 			"error": err.Error(),
-			"url":   u.String(),
+			"url":   url,
 		})
 		return nil, fmt.Errorf("request failed: %w", err)
 	}
@@ -102,28 +131,39 @@ func (c *Client) makeRequest(ctx context.Context, method, path string, body inte
 
 	// Check for API errors
 	if resp.StatusCode >= 400 {
-		defer resp.Body.Close()
-
-		var apiErr APIError
-		if err := json.NewDecoder(resp.Body).Decode(&apiErr); err != nil {
-			// If we can't decode the error, create a generic one
-			apiErr = APIError{
-				StatusCode: resp.StatusCode,
-				Message:    resp.Status,
-			}
-		}
-		apiErr.StatusCode = resp.StatusCode
-
-		tflog.Error(ctx, "API error response", map[string]interface{}{
-			"status_code": apiErr.StatusCode,
-			"message":     apiErr.Message,
-			"detail":      apiErr.Detail,
-		})
-
-		return nil, &apiErr
+		return nil, c.handleErrorResponse(ctx, resp)
 	}
 
 	return resp, nil
+}
+
+// handleErrorResponse processes error responses from the API.
+func (c *Client) handleErrorResponse(ctx context.Context, resp *http.Response) error {
+	defer func() {
+		if closeErr := resp.Body.Close(); closeErr != nil {
+			tflog.Warn(ctx, "Failed to close response body", map[string]interface{}{
+				"error": closeErr.Error(),
+			})
+		}
+	}()
+
+	var apiErr APIError
+	if err := json.NewDecoder(resp.Body).Decode(&apiErr); err != nil {
+		// If we can't decode the error, create a generic one
+		apiErr = APIError{
+			StatusCode: resp.StatusCode,
+			Message:    resp.Status,
+		}
+	}
+	apiErr.StatusCode = resp.StatusCode
+
+	tflog.Error(ctx, "API error response", map[string]interface{}{
+		"status_code": apiErr.StatusCode,
+		"message":     apiErr.Message,
+		"detail":      apiErr.Detail,
+	})
+
+	return &apiErr
 }
 
 // Get performs a GET request
@@ -132,7 +172,13 @@ func (c *Client) Get(ctx context.Context, path string, result interface{}) error
 	if err != nil {
 		return err
 	}
-	defer resp.Body.Close()
+	defer func() {
+		if closeErr := resp.Body.Close(); closeErr != nil {
+			tflog.Warn(ctx, "Failed to close response body", map[string]interface{}{
+				"error": closeErr.Error(),
+			})
+		}
+	}()
 
 	if result != nil {
 		if err := json.NewDecoder(resp.Body).Decode(result); err != nil {
@@ -149,7 +195,13 @@ func (c *Client) Post(ctx context.Context, path string, body interface{}, result
 	if err != nil {
 		return err
 	}
-	defer resp.Body.Close()
+	defer func() {
+		if closeErr := resp.Body.Close(); closeErr != nil {
+			tflog.Warn(ctx, "Failed to close response body", map[string]interface{}{
+				"error": closeErr.Error(),
+			})
+		}
+	}()
 
 	if result != nil {
 		if err := json.NewDecoder(resp.Body).Decode(result); err != nil {
@@ -166,7 +218,13 @@ func (c *Client) Put(ctx context.Context, path string, body interface{}, result 
 	if err != nil {
 		return err
 	}
-	defer resp.Body.Close()
+	defer func() {
+		if closeErr := resp.Body.Close(); closeErr != nil {
+			tflog.Warn(ctx, "Failed to close response body", map[string]interface{}{
+				"error": closeErr.Error(),
+			})
+		}
+	}()
 
 	if result != nil {
 		if err := json.NewDecoder(resp.Body).Decode(result); err != nil {
@@ -183,7 +241,13 @@ func (c *Client) Delete(ctx context.Context, path string) error {
 	if err != nil {
 		return err
 	}
-	defer resp.Body.Close()
+	defer func() {
+		if closeErr := resp.Body.Close(); closeErr != nil {
+			tflog.Warn(ctx, "Failed to close response body", map[string]interface{}{
+				"error": closeErr.Error(),
+			})
+		}
+	}()
 
 	return nil
 }
@@ -195,4 +259,12 @@ func (c *Client) BuildPath(pathTemplate string, params map[string]string) string
 		path = strings.ReplaceAll(path, "{"+key+"}", value)
 	}
 	return path
+}
+
+// IsNotFoundError checks if an error is a 404 Not Found error
+func (c *Client) IsNotFoundError(err error) bool {
+	if apiErr, ok := err.(*APIError); ok {
+		return apiErr.StatusCode == 404
+	}
+	return false
 }

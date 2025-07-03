@@ -30,49 +30,69 @@ type VergeCloudProviderModel struct {
 	Token    types.String `tfsdk:"token"`
 }
 
-func (p *VergeCloudProvider) Metadata(ctx context.Context, req provider.MetadataRequest, resp *provider.MetadataResponse) {
+// Metadata sets the provider type name.
+func (p *VergeCloudProvider) Metadata(_ context.Context, _ provider.MetadataRequest, resp *provider.MetadataResponse) {
 	resp.TypeName = "vergecloud"
 	resp.Version = p.version
 }
 
-func (p *VergeCloudProvider) Schema(ctx context.Context, req provider.SchemaRequest, resp *provider.SchemaResponse) {
+// Schema defines the provider schema.
+func (p *VergeCloudProvider) Schema(_ context.Context, _ provider.SchemaRequest, resp *provider.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		Attributes: map[string]schema.Attribute{
 			"endpoint": schema.StringAttribute{
-				MarkdownDescription: "VergeCloud API endpoint URL. Can also be set via the `VERGECLOUD_ENDPOINT` environment variable.",
-				Optional:            true,
+				MarkdownDescription: "VergeCloud API endpoint URL. Can also be set via the " +
+					"`VERGECLOUD_ENDPOINT` environment variable.",
+				Optional: true,
 			},
 			"token": schema.StringAttribute{
-				MarkdownDescription: "VergeCloud API token for authentication. Can also be set via the `VERGECLOUD_TOKEN` environment variable.",
-				Optional:            true,
-				Sensitive:           true,
+				MarkdownDescription: "VergeCloud API token for authentication. Can also be set via the " +
+					"`VERGECLOUD_TOKEN` environment variable.",
+				Optional:  true,
+				Sensitive: true,
 			},
 		},
 	}
 }
 
-func (p *VergeCloudProvider) Configure(ctx context.Context, req provider.ConfigureRequest, resp *provider.ConfigureResponse) {
+// Configure configures the provider with API credentials and settings.
+func (p *VergeCloudProvider) Configure(ctx context.Context, req provider.ConfigureRequest,
+	resp *provider.ConfigureResponse) {
 	var data VergeCloudProviderModel
 
 	resp.Diagnostics.Append(req.Config.Get(ctx, &data)...)
-
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
-	// Configuration values are now available.
-	endpoint := data.Endpoint.ValueString()
-	token := data.Token.ValueString()
+	// Validate configuration values
+	if !p.validateConfigurationValues(&data, resp) {
+		return
+	}
 
-	// If practitioner provided a configuration value for any of the
-	// attributes, it must be a known value.
+	// Get configuration values with environment variable fallbacks
+	endpoint, token := p.getConfigurationValues(&data)
 
+	// Validate required values are present
+	if !p.validateRequiredValues(endpoint, token, resp) {
+		return
+	}
+
+	// Create and configure client
+	p.createAndConfigureClient(endpoint, token, resp)
+}
+
+// validateConfigurationValues checks if configuration values are known.
+func (p *VergeCloudProvider) validateConfigurationValues(
+	data *VergeCloudProviderModel, resp *provider.ConfigureResponse) bool {
 	if data.Endpoint.IsUnknown() {
 		resp.Diagnostics.AddAttributeError(
 			path.Root("endpoint"),
 			"Unknown VergeCloud API Endpoint",
-			"The provider cannot create the VergeCloud API client as there is an unknown configuration value for the VergeCloud API endpoint. "+
-				"Either target apply the source of the value first, set the value statically in the configuration, or use the VERGECLOUD_ENDPOINT environment variable.",
+			"The provider cannot create the VergeCloud API client as there is an unknown "+
+				"configuration value for the VergeCloud API endpoint. Either target apply the source "+
+				"of the value first, set the value statically in the configuration, or use the "+
+				"VERGECLOUD_ENDPOINT environment variable.",
 		)
 	}
 
@@ -80,18 +100,23 @@ func (p *VergeCloudProvider) Configure(ctx context.Context, req provider.Configu
 		resp.Diagnostics.AddAttributeError(
 			path.Root("token"),
 			"Unknown VergeCloud API Token",
-			"The provider cannot create the VergeCloud API client as there is an unknown configuration value for the VergeCloud API token. "+
-				"Either target apply the source of the value first, set the value statically in the configuration, or use the VERGECLOUD_TOKEN environment variable.",
+			"The provider cannot create the VergeCloud API client as there is an unknown "+
+				"configuration value for the VergeCloud API token. Either target apply the source "+
+				"of the value first, set the value statically in the configuration, or use the "+
+				"VERGECLOUD_TOKEN environment variable.",
 		)
 	}
 
-	if resp.Diagnostics.HasError() {
-		return
-	}
+	return !resp.Diagnostics.HasError()
+}
+
+// getConfigurationValues extracts configuration values with environment variable fallbacks.
+func (p *VergeCloudProvider) getConfigurationValues(data *VergeCloudProviderModel) (string, string) {
+	endpoint := data.Endpoint.ValueString()
+	token := data.Token.ValueString()
 
 	// Default values to environment variables, but override
 	// with Terraform configuration value if set.
-
 	if endpoint == "" {
 		endpoint = os.Getenv("VERGECLOUD_ENDPOINT")
 	}
@@ -100,9 +125,11 @@ func (p *VergeCloudProvider) Configure(ctx context.Context, req provider.Configu
 		token = os.Getenv("VERGECLOUD_TOKEN")
 	}
 
-	// If any of the expected configurations are missing, return
-	// errors with provider-specific guidance.
+	return endpoint, token
+}
 
+// validateRequiredValues checks if required configuration values are present.
+func (p *VergeCloudProvider) validateRequiredValues(endpoint, token string, resp *provider.ConfigureResponse) bool {
 	if endpoint == "" {
 		resp.Diagnostics.AddAttributeError(
 			path.Root("endpoint"),
@@ -123,10 +150,11 @@ func (p *VergeCloudProvider) Configure(ctx context.Context, req provider.Configu
 		)
 	}
 
-	if resp.Diagnostics.HasError() {
-		return
-	}
+	return !resp.Diagnostics.HasError()
+}
 
+// createAndConfigureClient creates the API client and makes it available to resources and data sources.
+func (p *VergeCloudProvider) createAndConfigureClient(endpoint, token string, resp *provider.ConfigureResponse) {
 	// Create a new VergeCloud client using the configuration values
 	client, err := client.NewClient(endpoint, token)
 	if err != nil {
@@ -145,7 +173,8 @@ func (p *VergeCloudProvider) Configure(ctx context.Context, req provider.Configu
 	resp.ResourceData = client
 }
 
-func (p *VergeCloudProvider) Resources(ctx context.Context) []func() resource.Resource {
+// Resources returns the list of resources supported by this provider.
+func (p *VergeCloudProvider) Resources(_ context.Context) []func() resource.Resource {
 	return []func() resource.Resource{
 		NewDomainResource,
 		NewDNSRecordResource,
@@ -161,7 +190,8 @@ func (p *VergeCloudProvider) Resources(ctx context.Context) []func() resource.Re
 	}
 }
 
-func (p *VergeCloudProvider) DataSources(ctx context.Context) []func() datasource.DataSource {
+// DataSources returns the list of data sources supported by this provider.
+func (p *VergeCloudProvider) DataSources(_ context.Context) []func() datasource.DataSource {
 	return []func() datasource.DataSource{
 		NewDomainDataSource,
 		NewDomainsDataSource,
@@ -184,6 +214,7 @@ func (p *VergeCloudProvider) DataSources(ctx context.Context) []func() datasourc
 	}
 }
 
+// New creates a new instance of the VergeCloud provider.
 func New(version string) func() provider.Provider {
 	return func() provider.Provider {
 		return &VergeCloudProvider{

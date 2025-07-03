@@ -208,8 +208,8 @@ output "dns_records" {
 output "firewall_rules" {
   description = "Created firewall rules"
   value = {
-    block_countries   = vergecloud_firewall_rule.block_bad_countries.id
-    block_bots       = vergecloud_firewall_rule.block_bad_bots.id
+    block_countries      = vergecloud_firewall_rule.block_bad_countries.id
+    block_bots           = vergecloud_firewall_rule.block_bad_bots.id
     challenge_suspicious = vergecloud_firewall_rule.challenge_suspicious.id
   }
 }

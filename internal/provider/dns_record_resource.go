@@ -20,6 +20,7 @@ import (
 var _ resource.Resource = &DNSRecordResource{}
 var _ resource.ResourceWithImportState = &DNSRecordResource{}
 
+// NewDNSRecordResource creates a new DNS record resource.
 func NewDNSRecordResource() resource.Resource {
 	return &DNSRecordResource{}
 }
@@ -41,11 +42,13 @@ type DNSRecordResourceModel struct {
 	Proxied    types.Bool   `tfsdk:"proxied"`
 }
 
-func (r *DNSRecordResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
+// Metadata sets the resource type name.
+func (r *DNSRecordResource) Metadata(_ context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
 	resp.TypeName = req.ProviderTypeName + "_dns_record"
 }
 
-func (r *DNSRecordResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
+// Schema defines the schema for the DNS record resource.
+func (r *DNSRecordResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "DNS record resource for VergeCloud CDN",
 
@@ -98,7 +101,9 @@ func (r *DNSRecordResource) Schema(ctx context.Context, req resource.SchemaReque
 	}
 }
 
-func (r *DNSRecordResource) Configure(ctx context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
+// Configure sets up the DNS record resource with the provider client.
+func (r *DNSRecordResource) Configure(_ context.Context, req resource.ConfigureRequest,
+	resp *resource.ConfigureResponse) {
 	if req.ProviderData == nil {
 		return
 	}
@@ -107,7 +112,7 @@ func (r *DNSRecordResource) Configure(ctx context.Context, req resource.Configur
 	if !ok {
 		resp.Diagnostics.AddError(
 			"Unexpected Resource Configure Type",
-			fmt.Sprintf("Expected *client.Client, got: %T. Please report this issue to the provider developers.", req.ProviderData),
+			CreateClientTypeErrorMessage(req.ProviderData),
 		)
 		return
 	}
@@ -115,6 +120,7 @@ func (r *DNSRecordResource) Configure(ctx context.Context, req resource.Configur
 	r.client = client
 }
 
+// Create creates a new DNS record resource.
 func (r *DNSRecordResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	var data DNSRecordResourceModel
 
@@ -133,9 +139,11 @@ func (r *DNSRecordResource) Create(ctx context.Context, req resource.CreateReque
 	}
 
 	var record models.DNSRecord
-	path := r.client.BuildPath("/v1/dns/{domain}/records", map[string]string{
-		"domain": data.DomainName.ValueString(),
-	})
+	path := r.client.BuildPath(
+		"/v1/dns/{domain}/records", map[string]string{
+			"domain": data.DomainName.ValueString(),
+		},
+	)
 
 	err := r.client.Post(ctx, path, createReq, &record)
 	if err != nil {
@@ -164,10 +172,12 @@ func (r *DNSRecordResource) Read(ctx context.Context, req resource.ReadRequest, 
 	}
 
 	var record models.DNSRecord
-	path := r.client.BuildPath("/v1/dns/{domain}/records/{id}", map[string]string{
-		"domain": data.DomainName.ValueString(),
-		"id":     data.ID.ValueString(),
-	})
+	path := r.client.BuildPath(
+		"/v1/dns/{domain}/records/{id}", map[string]string{
+			"domain": data.DomainName.ValueString(),
+			"id":     data.ID.ValueString(),
+		},
+	)
 
 	err := r.client.Get(ctx, path, &record)
 	if err != nil {
@@ -190,6 +200,7 @@ func (r *DNSRecordResource) Read(ctx context.Context, req resource.ReadRequest, 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
+// Update updates an existing DNS record resource.
 func (r *DNSRecordResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
 	var data DNSRecordResourceModel
 
@@ -208,10 +219,12 @@ func (r *DNSRecordResource) Update(ctx context.Context, req resource.UpdateReque
 	}
 
 	var record models.DNSRecord
-	path := r.client.BuildPath("/v1/dns/{domain}/records/{id}", map[string]string{
-		"domain": data.DomainName.ValueString(),
-		"id":     data.ID.ValueString(),
-	})
+	path := r.client.BuildPath(
+		"/v1/dns/{domain}/records/{id}", map[string]string{
+			"domain": data.DomainName.ValueString(),
+			"id":     data.ID.ValueString(),
+		},
+	)
 
 	err := r.client.Put(ctx, path, updateReq, &record)
 	if err != nil {
@@ -230,6 +243,7 @@ func (r *DNSRecordResource) Update(ctx context.Context, req resource.UpdateReque
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
+// Delete deletes a DNS record resource.
 func (r *DNSRecordResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
 	var data DNSRecordResourceModel
 
@@ -238,10 +252,12 @@ func (r *DNSRecordResource) Delete(ctx context.Context, req resource.DeleteReque
 		return
 	}
 
-	path := r.client.BuildPath("/v1/dns/{domain}/records/{id}", map[string]string{
-		"domain": data.DomainName.ValueString(),
-		"id":     data.ID.ValueString(),
-	})
+	path := r.client.BuildPath(
+		"/v1/dns/{domain}/records/{id}", map[string]string{
+			"domain": data.DomainName.ValueString(),
+			"id":     data.ID.ValueString(),
+		},
+	)
 
 	err := r.client.Delete(ctx, path)
 	if err != nil {
@@ -250,6 +266,8 @@ func (r *DNSRecordResource) Delete(ctx context.Context, req resource.DeleteReque
 	}
 }
 
-func (r *DNSRecordResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
+// ImportState imports an existing DNS record resource.
+func (r *DNSRecordResource) ImportState(ctx context.Context, req resource.ImportStateRequest,
+	resp *resource.ImportStateResponse) {
 	resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
 }

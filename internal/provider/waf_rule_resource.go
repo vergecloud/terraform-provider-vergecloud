@@ -21,6 +21,7 @@ import (
 var _ resource.Resource = &WAFRuleResource{}
 var _ resource.ResourceWithImportState = &WAFRuleResource{}
 
+// NewWAFRuleResource creates a new WAF rule resource
 func NewWAFRuleResource() resource.Resource {
 	return &WAFRuleResource{}
 }
@@ -32,18 +33,21 @@ type WAFRuleResource struct {
 
 // WAFRuleResourceModel describes the resource data model.
 type WAFRuleResourceModel struct {
-	ID        types.String `tfsdk:"id"`
+	ID         types.String `tfsdk:"id"`
 	DomainName types.String `tfsdk:"domain_name"`
-	RuleID    types.String `tfsdk:"rule_id"`
-	IsEnabled types.Bool   `tfsdk:"is_enabled"`
-	Action    types.String `tfsdk:"action"`
+	RuleID     types.String `tfsdk:"rule_id"`
+	IsEnabled  types.Bool   `tfsdk:"is_enabled"`
+	Action     types.String `tfsdk:"action"`
 }
 
-func (r *WAFRuleResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
+// Metadata returns the metadata for the WAF rule resource
+func (r *WAFRuleResource) Metadata(_ context.Context, req resource.MetadataRequest,
+	resp *resource.MetadataResponse) {
 	resp.TypeName = req.ProviderTypeName + "_waf_rule"
 }
 
-func (r *WAFRuleResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
+// Schema returns the schema for the WAF rule resource
+func (r *WAFRuleResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "WAF rule resource for VergeCloud CDN",
 
@@ -76,14 +80,17 @@ func (r *WAFRuleResource) Schema(ctx context.Context, req resource.SchemaRequest
 				MarkdownDescription: "Whether the WAF rule is enabled",
 			},
 			"action": schema.StringAttribute{
-				Optional:            true,
-				MarkdownDescription: "Action to take when rule matches (allow, block, challenge, js_challenge, managed_challenge, log)",
+				Optional: true,
+				MarkdownDescription: "Action to take when rule matches " +
+					"(allow, block, challenge, js_challenge, managed_challenge, log)",
 			},
 		},
 	}
 }
 
-func (r *WAFRuleResource) Configure(ctx context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
+// Configure configures the WAF rule resource
+func (r *WAFRuleResource) Configure(_ context.Context, req resource.ConfigureRequest,
+	resp *resource.ConfigureResponse) {
 	// Prevent panic if the provider has not been configured.
 	if req.ProviderData == nil {
 		return
@@ -94,7 +101,10 @@ func (r *WAFRuleResource) Configure(ctx context.Context, req resource.ConfigureR
 	if !ok {
 		resp.Diagnostics.AddError(
 			"Unexpected Resource Configure Type",
-			fmt.Sprintf("Expected *client.Client, got: %T. Please report this issue to the provider developers.", req.ProviderData),
+			fmt.Sprintf(
+				"Expected *client.Client, got: %T. Please report this issue to the provider developers.",
+				req.ProviderData,
+			),
 		)
 
 		return
@@ -103,6 +113,7 @@ func (r *WAFRuleResource) Configure(ctx context.Context, req resource.ConfigureR
 	r.client = client
 }
 
+// Create creates a WAF rule in the API
 func (r *WAFRuleResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	var data WAFRuleResourceModel
 
@@ -122,9 +133,11 @@ func (r *WAFRuleResource) Create(ctx context.Context, req resource.CreateRequest
 
 	// Call API
 	var wafRule models.WAFRule
-	path := r.client.BuildPath("/v1/waf/{domain}/rules", map[string]string{
-		"domain": data.DomainName.ValueString(),
-	})
+	path := r.client.BuildPath(
+		"/v1/waf/{domain}/rules", map[string]string{
+			"domain": data.DomainName.ValueString(),
+		},
+	)
 
 	err := r.client.Post(ctx, path, createReq, &wafRule)
 	if err != nil {
@@ -142,43 +155,30 @@ func (r *WAFRuleResource) Create(ctx context.Context, req resource.CreateRequest
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
+// Read reads a WAF rule from the API
 func (r *WAFRuleResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
 	var data WAFRuleResourceModel
-
-	// Read Terraform prior state data into the model
-	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	// Get WAF rule from API
 	var wafRule models.WAFRule
-	path := r.client.BuildPath("/v1/waf/{domain}/rules/{id}", map[string]string{
-		"domain": data.DomainName.ValueString(),
-		"id":     data.ID.ValueString(),
-	})
 
-	err := r.client.Get(ctx, path, &wafRule)
-	if err != nil {
-		if client.IsNotFoundError(err) {
-			resp.State.RemoveResource(ctx)
-			return
-		}
-		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to read WAF rule, got error: %s", err))
-		return
+	config := ResourceReadConfig{
+		APIPath: "/v1/waf/{domain}/rules/{id}",
+		PathParams: func(data interface{}) map[string]string {
+			d := data.(*WAFRuleResourceModel)
+			return map[string]string{
+				"domain": d.DomainName.ValueString(),
+				"id":     d.ID.ValueString(),
+			}
+		},
+		ResourceName: "WAF rule",
+		MapToModel: func(ctx context.Context, apiResponse interface{}, data interface{}, diags *diag.Diagnostics) {
+			r.mapWAFRuleToModel(ctx, apiResponse.(*models.WAFRule), data.(*WAFRuleResourceModel), diags)
+		},
 	}
 
-	// Map response back to schema
-	r.mapWAFRuleToModel(ctx, &wafRule, &data, &resp.Diagnostics)
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	// Save updated data into Terraform state
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	GenericResourceRead(ctx, req, resp, r.client, config, &data, &wafRule)
 }
 
+// Update updates a WAF rule in the API
 func (r *WAFRuleResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
 	var data WAFRuleResourceModel
 
@@ -198,10 +198,12 @@ func (r *WAFRuleResource) Update(ctx context.Context, req resource.UpdateRequest
 
 	// Call API
 	var wafRule models.WAFRule
-	path := r.client.BuildPath("/v1/waf/{domain}/rules/{id}", map[string]string{
-		"domain": data.DomainName.ValueString(),
-		"id":     data.ID.ValueString(),
-	})
+	path := r.client.BuildPath(
+		"/v1/waf/{domain}/rules/{id}", map[string]string{
+			"domain": data.DomainName.ValueString(),
+			"id":     data.ID.ValueString(),
+		},
+	)
 
 	err := r.client.Put(ctx, path, updateReq, &wafRule)
 	if err != nil {
@@ -219,6 +221,7 @@ func (r *WAFRuleResource) Update(ctx context.Context, req resource.UpdateRequest
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
+// Delete deletes a WAF rule from the API
 func (r *WAFRuleResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
 	var data WAFRuleResourceModel
 
@@ -230,10 +233,12 @@ func (r *WAFRuleResource) Delete(ctx context.Context, req resource.DeleteRequest
 	}
 
 	// Delete WAF rule via API
-	path := r.client.BuildPath("/v1/waf/{domain}/rules/{id}", map[string]string{
-		"domain": data.DomainName.ValueString(),
-		"id":     data.ID.ValueString(),
-	})
+	path := r.client.BuildPath(
+		"/v1/waf/{domain}/rules/{id}", map[string]string{
+			"domain": data.DomainName.ValueString(),
+			"id":     data.ID.ValueString(),
+		},
+	)
 
 	err := r.client.Delete(ctx, path)
 	if err != nil {
@@ -242,7 +247,9 @@ func (r *WAFRuleResource) Delete(ctx context.Context, req resource.DeleteRequest
 	}
 }
 
-func (r *WAFRuleResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
+// ImportState imports a WAF rule from the API
+func (r *WAFRuleResource) ImportState(ctx context.Context, req resource.ImportStateRequest,
+	resp *resource.ImportStateResponse) {
 	// Import format: domain_name:waf_rule_id
 	parts := strings.Split(req.ID, ":")
 	if len(parts) != 2 {
@@ -258,7 +265,8 @@ func (r *WAFRuleResource) ImportState(ctx context.Context, req resource.ImportSt
 }
 
 // mapWAFRuleToModel maps a WAFRule API response to the Terraform model
-func (r *WAFRuleResource) mapWAFRuleToModel(ctx context.Context, wr *models.WAFRule, data *WAFRuleResourceModel, diags *diag.Diagnostics) {
+func (r *WAFRuleResource) mapWAFRuleToModel(_ context.Context, wr *models.WAFRule, data *WAFRuleResourceModel,
+	_ *diag.Diagnostics) {
 	data.ID = types.StringValue(wr.ID)
 	data.RuleID = types.StringValue(wr.RuleID)
 	data.IsEnabled = types.BoolValue(wr.IsEnabled)

@@ -1,3 +1,4 @@
+// Package models defines data structures for VergeCloud API responses and requests.
 package models
 
 import "time"

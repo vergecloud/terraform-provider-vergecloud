@@ -12,6 +12,12 @@ on:
         type: boolean
         default: true
 
+# Concurrency control for stale management
+# Run sequentially to avoid conflicts in issue/PR management
+concurrency:
+  group: stale-management
+  cancel-in-progress: false
+
 permissions:
   issues: write
   pull-requests: write

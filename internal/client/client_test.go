@@ -11,7 +11,30 @@ import (
 )
 
 func TestNewClient(t *testing.T) {
-	tests := []struct {
+	tests := getNewClientTestCases()
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			client, err := NewClient(tt.endpoint, tt.token)
+
+			if tt.expectError {
+				validateExpectedError(t, err)
+				return
+			}
+
+			validateSuccessfulClient(t, client, err, tt.endpoint, tt.token)
+		})
+	}
+}
+
+// getNewClientTestCases returns test cases for NewClient function.
+func getNewClientTestCases() []struct {
+	name        string
+	endpoint    string
+	token       string
+	expectError bool
+} {
+	return []struct {
 		name        string
 		endpoint    string
 		token       string
@@ -42,41 +65,43 @@ func TestNewClient(t *testing.T) {
 			expectError: true,
 		},
 	}
+}
 
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			client, err := NewClient(tt.endpoint, tt.token)
+// validateExpectedError checks that an error occurred when expected.
+func validateExpectedError(t *testing.T, err error) {
+	if err == nil {
+		t.Errorf("expected error but got none")
+	}
+}
 
-			if tt.expectError {
-				if err == nil {
-					t.Errorf("expected error but got none")
-				}
-				return
-			}
+// validateSuccessfulClient validates a successfully created client.
+func validateSuccessfulClient(t *testing.T, client *Client, err error, endpoint, token string) {
+	if err != nil {
+		t.Errorf("unexpected error: %v", err)
+		return
+	}
 
-			if err != nil {
-				t.Errorf("unexpected error: %v", err)
-				return
-			}
+	if client == nil {
+		t.Errorf("expected client but got nil")
+		return
+	}
 
-			if client == nil {
-				t.Errorf("expected client but got nil")
-				return
-			}
+	validateClientProperties(t, client, endpoint, token)
+}
 
-			if client.Token != tt.token {
-				t.Errorf("expected token %s, got %s", tt.token, client.Token)
-			}
+// validateClientProperties checks that client properties are set correctly.
+func validateClientProperties(t *testing.T, client *Client, endpoint, token string) {
+	if client.Token != token {
+		t.Errorf("expected token %s, got %s", token, client.Token)
+	}
 
-			expectedURL, _ := url.Parse(tt.endpoint)
-			if client.BaseURL.String() != expectedURL.String() {
-				t.Errorf("expected base URL %s, got %s", expectedURL.String(), client.BaseURL.String())
-			}
+	expectedURL, _ := url.Parse(endpoint)
+	if client.BaseURL.String() != expectedURL.String() {
+		t.Errorf("expected base URL %s, got %s", expectedURL.String(), client.BaseURL.String())
+	}
 
-			if client.HTTPClient.Timeout != 30*time.Second {
-				t.Errorf("expected timeout 30s, got %v", client.HTTPClient.Timeout)
-			}
-		})
+	if client.HTTPClient.Timeout != 30*time.Second {
+		t.Errorf("expected timeout 30s, got %v", client.HTTPClient.Timeout)
 	}
 }
 
@@ -100,7 +125,9 @@ func TestClient_Get(t *testing.T) {
 		// Return test response
 		response := map[string]string{"message": "success"}
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(response)
+		if err := json.NewEncoder(w).Encode(response); err != nil {
+			t.Errorf("Failed to encode response: %v", err)
+		}
 	}))
 	defer server.Close()
 
@@ -142,7 +169,9 @@ func TestClient_Post(t *testing.T) {
 		// Return test response
 		response := map[string]string{"id": "123", "name": "test"}
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(response)
+		if err := json.NewEncoder(w).Encode(response); err != nil {
+			t.Errorf("Failed to encode response: %v", err)
+		}
 	}))
 	defer server.Close()
 
@@ -174,7 +203,9 @@ func TestClient_Put(t *testing.T) {
 		// Return test response
 		response := map[string]string{"updated": "true"}
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(response)
+		if err := json.NewEncoder(w).Encode(response); err != nil {
+			t.Errorf("Failed to encode response: %v", err)
+		}
 	}))
 	defer server.Close()
 
@@ -262,14 +293,17 @@ func TestClient_BuildPath(t *testing.T) {
 
 func TestClient_ErrorHandling(t *testing.T) {
 	// Create a test server that returns an error
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusNotFound)
 		response := APIError{
 			StatusCode: 404,
 			Message:    "Not Found",
 			Detail:     "Resource not found",
 		}
-		json.NewEncoder(w).Encode(response)
+		if err := json.NewEncoder(w).Encode(response); err != nil {
+			// In test context, we can't access t here, so we'll just log
+			http.Error(w, "Failed to encode error response", http.StatusInternalServerError)
+		}
 	}))
 	defer server.Close()
 

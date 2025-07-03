@@ -18,6 +18,7 @@ import (
 var _ resource.Resource = &DomainResource{}
 var _ resource.ResourceWithImportState = &DomainResource{}
 
+// NewDomainResource creates a new domain resource.
 func NewDomainResource() resource.Resource {
 	return &DomainResource{}
 }
@@ -39,11 +40,13 @@ type DomainResourceModel struct {
 	UpdatedAt   types.String `tfsdk:"updated_at"`
 }
 
-func (r *DomainResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
+// Metadata sets the resource type name.
+func (r *DomainResource) Metadata(_ context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
 	resp.TypeName = req.ProviderTypeName + "_domain"
 }
 
-func (r *DomainResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
+// Schema defines the schema for the domain resource.
+func (r *DomainResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		// This description is used by the documentation generator and the language server.
 		MarkdownDescription: "Domain resource for VergeCloud CDN",
@@ -93,7 +96,8 @@ func (r *DomainResource) Schema(ctx context.Context, req resource.SchemaRequest,
 	}
 }
 
-func (r *DomainResource) Configure(ctx context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
+// Configure sets up the domain resource with the provider client.
+func (r *DomainResource) Configure(_ context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
 	// Prevent panic if the provider has not been configured.
 	if req.ProviderData == nil {
 		return
@@ -104,7 +108,7 @@ func (r *DomainResource) Configure(ctx context.Context, req resource.ConfigureRe
 	if !ok {
 		resp.Diagnostics.AddError(
 			"Unexpected Resource Configure Type",
-			fmt.Sprintf("Expected *client.Client, got: %T. Please report this issue to the provider developers.", req.ProviderData),
+			CreateClientTypeErrorMessage(req.ProviderData),
 		)
 
 		return
@@ -113,6 +117,7 @@ func (r *DomainResource) Configure(ctx context.Context, req resource.ConfigureRe
 	r.client = client
 }
 
+// Create creates a new domain resource.
 func (r *DomainResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	var data DomainResourceModel
 
@@ -184,9 +189,11 @@ func (r *DomainResource) Read(ctx context.Context, req resource.ReadRequest, res
 
 	// Get domain from API
 	var domain models.Domain
-	path := r.client.BuildPath("/v1/domains/{domain}", map[string]string{
-		"domain": data.Name.ValueString(),
-	})
+	path := r.client.BuildPath(
+		"/v1/domains/{domain}", map[string]string{
+			"domain": data.Name.ValueString(),
+		},
+	)
 
 	err := r.client.Get(ctx, path, &domain)
 	if err != nil {
@@ -233,7 +240,8 @@ func (r *DomainResource) Read(ctx context.Context, req resource.ReadRequest, res
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
-func (r *DomainResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+// Update updates an existing domain resource.
+func (r *DomainResource) Update(_ context.Context, _ resource.UpdateRequest, resp *resource.UpdateResponse) {
 	// Domain resource doesn't support updates - it requires replacement
 	resp.Diagnostics.AddError(
 		"Update Not Supported",
@@ -241,6 +249,7 @@ func (r *DomainResource) Update(ctx context.Context, req resource.UpdateRequest,
 	)
 }
 
+// Delete deletes a domain resource.
 func (r *DomainResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
 	var data DomainResourceModel
 
@@ -252,9 +261,11 @@ func (r *DomainResource) Delete(ctx context.Context, req resource.DeleteRequest,
 	}
 
 	// Delete domain via API
-	path := r.client.BuildPath("/v1/domains/{domain}", map[string]string{
-		"domain": data.Name.ValueString(),
-	})
+	path := r.client.BuildPath(
+		"/v1/domains/{domain}", map[string]string{
+			"domain": data.Name.ValueString(),
+		},
+	)
 
 	err := r.client.Delete(ctx, path)
 	if err != nil {
@@ -263,6 +274,8 @@ func (r *DomainResource) Delete(ctx context.Context, req resource.DeleteRequest,
 	}
 }
 
-func (r *DomainResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
+// ImportState imports an existing domain resource.
+func (r *DomainResource) ImportState(ctx context.Context, req resource.ImportStateRequest,
+	resp *resource.ImportStateResponse) {
 	resource.ImportStatePassthroughID(ctx, path.Root("name"), req, resp)
 }

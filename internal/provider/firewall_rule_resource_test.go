@@ -14,11 +14,13 @@ func TestAccFirewallRuleResource(t *testing.T) {
 		Steps: []resource.TestStep{
 			// Create and Read testing
 			{
-				Config: testAccFirewallRuleResourceConfig("example.com", "Block Bad Bots", "(cf.client.bot) and not (cf.verified_bot)", "block"),
+				Config: testAccFirewallRuleResourceConfig("example.com", "Block Bad Bots",
+					"(cf.client.bot) and not (cf.verified_bot)", "block"),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr("vergecloud_firewall_rule.test", "domain_name", "example.com"),
 					resource.TestCheckResourceAttr("vergecloud_firewall_rule.test", "name", "Block Bad Bots"),
-					resource.TestCheckResourceAttr("vergecloud_firewall_rule.test", "filter_expr", "(cf.client.bot) and not (cf.verified_bot)"),
+					resource.TestCheckResourceAttr("vergecloud_firewall_rule.test", "filter_expr",
+						"(cf.client.bot) and not (cf.verified_bot)"),
 					resource.TestCheckResourceAttr("vergecloud_firewall_rule.test", "action", "block"),
 					resource.TestCheckResourceAttr("vergecloud_firewall_rule.test", "is_enabled", "true"),
 					resource.TestCheckResourceAttrSet("vergecloud_firewall_rule.test", "id"),
@@ -32,7 +34,8 @@ func TestAccFirewallRuleResource(t *testing.T) {
 			},
 			// Update and Read testing
 			{
-				Config: testAccFirewallRuleResourceConfig("example.com", "Block Bad Bots Updated", "(cf.client.bot) and not (cf.verified_bot)", "challenge"),
+				Config: testAccFirewallRuleResourceConfig("example.com", "Block Bad Bots Updated",
+					"(cf.client.bot) and not (cf.verified_bot)", "challenge"),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr("vergecloud_firewall_rule.test", "name", "Block Bad Bots Updated"),
 					resource.TestCheckResourceAttr("vergecloud_firewall_rule.test", "action", "challenge"),

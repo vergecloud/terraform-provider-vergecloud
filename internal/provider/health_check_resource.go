@@ -22,6 +22,7 @@ import (
 var _ resource.Resource = &HealthCheckResource{}
 var _ resource.ResourceWithImportState = &HealthCheckResource{}
 
+// NewHealthCheckResource creates a new health check resource.
 func NewHealthCheckResource() resource.Resource {
 	return &HealthCheckResource{}
 }
@@ -48,88 +49,162 @@ type HealthCheckResourceModel struct {
 	Zone        types.String `tfsdk:"zone"`
 }
 
-func (r *HealthCheckResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
+// Metadata sets the resource type name.
+func (r *HealthCheckResource) Metadata(_ context.Context, req resource.MetadataRequest,
+	resp *resource.MetadataResponse) {
 	resp.TypeName = req.ProviderTypeName + "_health_check"
 }
 
-func (r *HealthCheckResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
+// Schema defines the schema for the health check resource.
+func (r *HealthCheckResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Health check resource for VergeCloud CDN",
+		Attributes:          r.getHealthCheckAttributes(),
+	}
+}
 
-		Attributes: map[string]schema.Attribute{
-			"id": schema.StringAttribute{
-				Computed:            true,
-				MarkdownDescription: "Health check identifier",
-				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.UseStateForUnknown(),
-				},
-			},
-			"domain_name": schema.StringAttribute{
-				Required:            true,
-				MarkdownDescription: "Domain name",
-				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.RequiresReplace(),
-				},
-			},
-			"name": schema.StringAttribute{
-				Required:            true,
-				MarkdownDescription: "Health check name",
-			},
-			"type": schema.StringAttribute{
-				Required:            true,
-				MarkdownDescription: "Health check type (http, https, tcp, ping)",
-			},
-			"address": schema.StringAttribute{
-				Required:            true,
-				MarkdownDescription: "Target address for health check",
-			},
-			"port": schema.Int64Attribute{
-				Optional:            true,
-				Computed:            true,
-				Default:             int64default.StaticInt64(80),
-				MarkdownDescription: "Target port for health check",
-			},
-			"path": schema.StringAttribute{
-				Optional:            true,
-				MarkdownDescription: "Path for HTTP/HTTPS health checks",
-			},
-			"interval": schema.Int64Attribute{
-				Optional:            true,
-				Computed:            true,
-				Default:             int64default.StaticInt64(30),
-				MarkdownDescription: "Health check interval in seconds",
-			},
-			"timeout": schema.Int64Attribute{
-				Optional:            true,
-				Computed:            true,
-				Default:             int64default.StaticInt64(5),
-				MarkdownDescription: "Health check timeout in seconds",
-			},
-			"retries": schema.Int64Attribute{
-				Optional:            true,
-				Computed:            true,
-				Default:             int64default.StaticInt64(3),
-				MarkdownDescription: "Number of retries before marking as unhealthy",
-			},
-			"enabled": schema.BoolAttribute{
-				Optional:            true,
-				Computed:            true,
-				Default:             booldefault.StaticBool(true),
-				MarkdownDescription: "Whether the health check is enabled",
-			},
-			"description": schema.StringAttribute{
-				Optional:            true,
-				MarkdownDescription: "Health check description",
-			},
-			"zone": schema.StringAttribute{
-				Optional:            true,
-				MarkdownDescription: "Health check zone",
-			},
+// getHealthCheckAttributes returns the attribute definitions for the health check resource.
+func (r *HealthCheckResource) getHealthCheckAttributes() map[string]schema.Attribute {
+	return map[string]schema.Attribute{
+		"id":          r.getIDAttribute(),
+		"domain_name": r.getDomainNameAttribute(),
+		"name":        r.getNameAttribute(),
+		"type":        r.getTypeAttribute(),
+		"address":     r.getAddressAttribute(),
+		"port":        r.getPortAttribute(),
+		"path":        r.getPathAttribute(),
+		"interval":    r.getIntervalAttribute(),
+		"timeout":     r.getTimeoutAttribute(),
+		"retries":     r.getRetriesAttribute(),
+		"enabled":     r.getEnabledAttribute(),
+		"description": r.getDescriptionAttribute(),
+		"zone":        r.getZoneAttribute(),
+	}
+}
+
+// getIDAttribute returns the ID attribute definition.
+func (r *HealthCheckResource) getIDAttribute() schema.StringAttribute {
+	return schema.StringAttribute{
+		Computed:            true,
+		MarkdownDescription: "Health check identifier",
+		PlanModifiers: []planmodifier.String{
+			stringplanmodifier.UseStateForUnknown(),
 		},
 	}
 }
 
-func (r *HealthCheckResource) Configure(ctx context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
+// getDomainNameAttribute returns the domain name attribute definition.
+func (r *HealthCheckResource) getDomainNameAttribute() schema.StringAttribute {
+	return schema.StringAttribute{
+		Required:            true,
+		MarkdownDescription: "Domain name",
+		PlanModifiers: []planmodifier.String{
+			stringplanmodifier.RequiresReplace(),
+		},
+	}
+}
+
+// getNameAttribute returns the name attribute definition.
+func (r *HealthCheckResource) getNameAttribute() schema.StringAttribute {
+	return schema.StringAttribute{
+		Required:            true,
+		MarkdownDescription: "Health check name",
+	}
+}
+
+// getTypeAttribute returns the type attribute definition.
+func (r *HealthCheckResource) getTypeAttribute() schema.StringAttribute {
+	return schema.StringAttribute{
+		Required:            true,
+		MarkdownDescription: "Health check type (http, https, tcp, ping)",
+	}
+}
+
+// getAddressAttribute returns the address attribute definition.
+func (r *HealthCheckResource) getAddressAttribute() schema.StringAttribute {
+	return schema.StringAttribute{
+		Required:            true,
+		MarkdownDescription: "Target address for health check",
+	}
+}
+
+// getPortAttribute returns the port attribute definition.
+func (r *HealthCheckResource) getPortAttribute() schema.Int64Attribute {
+	return schema.Int64Attribute{
+		Optional:            true,
+		Computed:            true,
+		Default:             int64default.StaticInt64(80),
+		MarkdownDescription: "Target port for health check",
+	}
+}
+
+// getPathAttribute returns the path attribute definition.
+func (r *HealthCheckResource) getPathAttribute() schema.StringAttribute {
+	return schema.StringAttribute{
+		Optional:            true,
+		MarkdownDescription: "Path for HTTP/HTTPS health checks",
+	}
+}
+
+// getIntervalAttribute returns the interval attribute definition.
+func (r *HealthCheckResource) getIntervalAttribute() schema.Int64Attribute {
+	return schema.Int64Attribute{
+		Optional:            true,
+		Computed:            true,
+		Default:             int64default.StaticInt64(30),
+		MarkdownDescription: "Health check interval in seconds",
+	}
+}
+
+// getTimeoutAttribute returns the timeout attribute definition.
+func (r *HealthCheckResource) getTimeoutAttribute() schema.Int64Attribute {
+	return schema.Int64Attribute{
+		Optional:            true,
+		Computed:            true,
+		Default:             int64default.StaticInt64(5),
+		MarkdownDescription: "Health check timeout in seconds",
+	}
+}
+
+// getRetriesAttribute returns the retries attribute definition.
+func (r *HealthCheckResource) getRetriesAttribute() schema.Int64Attribute {
+	return schema.Int64Attribute{
+		Optional:            true,
+		Computed:            true,
+		Default:             int64default.StaticInt64(3),
+		MarkdownDescription: "Number of retries before marking as unhealthy",
+	}
+}
+
+// getEnabledAttribute returns the enabled attribute definition.
+func (r *HealthCheckResource) getEnabledAttribute() schema.BoolAttribute {
+	return schema.BoolAttribute{
+		Optional:            true,
+		Computed:            true,
+		Default:             booldefault.StaticBool(true),
+		MarkdownDescription: "Whether the health check is enabled",
+	}
+}
+
+// getDescriptionAttribute returns the description attribute definition.
+func (r *HealthCheckResource) getDescriptionAttribute() schema.StringAttribute {
+	return schema.StringAttribute{
+		Optional:            true,
+		MarkdownDescription: "Health check description",
+	}
+}
+
+// getZoneAttribute returns the zone attribute definition.
+func (r *HealthCheckResource) getZoneAttribute() schema.StringAttribute {
+	return schema.StringAttribute{
+		Optional:            true,
+		MarkdownDescription: "Health check zone",
+	}
+}
+
+// Configure sets up the resource with the provider client.
+func (r *HealthCheckResource) Configure(_ context.Context, req resource.ConfigureRequest,
+	resp *resource.ConfigureResponse) {
 	// Prevent panic if the provider has not been configured.
 	if req.ProviderData == nil {
 		return
@@ -140,7 +215,10 @@ func (r *HealthCheckResource) Configure(ctx context.Context, req resource.Config
 	if !ok {
 		resp.Diagnostics.AddError(
 			"Unexpected Resource Configure Type",
-			fmt.Sprintf("Expected *client.Client, got: %T. Please report this issue to the provider developers.", req.ProviderData),
+			fmt.Sprintf(
+				"Expected *client.Client, got: %T. Please report this issue to the provider developers.",
+				req.ProviderData,
+			),
 		)
 
 		return
@@ -149,6 +227,7 @@ func (r *HealthCheckResource) Configure(ctx context.Context, req resource.Config
 	r.client = client
 }
 
+// Create creates a new health check.
 func (r *HealthCheckResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	var data HealthCheckResourceModel
 
@@ -176,9 +255,11 @@ func (r *HealthCheckResource) Create(ctx context.Context, req resource.CreateReq
 
 	// Call API
 	var healthCheck models.HealthCheck
-	path := r.client.BuildPath("/v1/health-checks/{domain}", map[string]string{
-		"domain": data.DomainName.ValueString(),
-	})
+	path := r.client.BuildPath(
+		"/v1/health-checks/{domain}", map[string]string{
+			"domain": data.DomainName.ValueString(),
+		},
+	)
 
 	err := r.client.Post(ctx, path, createReq, &healthCheck)
 	if err != nil {
@@ -196,43 +277,30 @@ func (r *HealthCheckResource) Create(ctx context.Context, req resource.CreateReq
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
+// Read reads a health check from the API
 func (r *HealthCheckResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
 	var data HealthCheckResourceModel
-
-	// Read Terraform prior state data into the model
-	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	// Get health check from API
 	var healthCheck models.HealthCheck
-	path := r.client.BuildPath("/v1/health-checks/{domain}/{id}", map[string]string{
-		"domain": data.DomainName.ValueString(),
-		"id":     data.ID.ValueString(),
-	})
 
-	err := r.client.Get(ctx, path, &healthCheck)
-	if err != nil {
-		if client.IsNotFoundError(err) {
-			resp.State.RemoveResource(ctx)
-			return
-		}
-		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to read health check, got error: %s", err))
-		return
+	config := ResourceReadConfig{
+		APIPath: "/v1/health-checks/{domain}/{id}",
+		PathParams: func(data interface{}) map[string]string {
+			d := data.(*HealthCheckResourceModel)
+			return map[string]string{
+				"domain": d.DomainName.ValueString(),
+				"id":     d.ID.ValueString(),
+			}
+		},
+		ResourceName: "health check",
+		MapToModel: func(ctx context.Context, apiResponse interface{}, data interface{}, diags *diag.Diagnostics) {
+			r.mapHealthCheckToModel(ctx, apiResponse.(*models.HealthCheck), data.(*HealthCheckResourceModel), diags)
+		},
 	}
 
-	// Map response back to schema
-	r.mapHealthCheckToModel(ctx, &healthCheck, &data, &resp.Diagnostics)
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	// Save updated data into Terraform state
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	GenericResourceRead(ctx, req, resp, r.client, config, &data, &healthCheck)
 }
 
+// Update updates a health check in the API
 func (r *HealthCheckResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
 	var data HealthCheckResourceModel
 
@@ -261,10 +329,12 @@ func (r *HealthCheckResource) Update(ctx context.Context, req resource.UpdateReq
 
 	// Call API
 	var healthCheck models.HealthCheck
-	path := r.client.BuildPath("/v1/health-checks/{domain}/{id}", map[string]string{
-		"domain": data.DomainName.ValueString(),
-		"id":     data.ID.ValueString(),
-	})
+	path := r.client.BuildPath(
+		"/v1/health-checks/{domain}/{id}", map[string]string{
+			"domain": data.DomainName.ValueString(),
+			"id":     data.ID.ValueString(),
+		},
+	)
 
 	err := r.client.Put(ctx, path, updateReq, &healthCheck)
 	if err != nil {
@@ -282,6 +352,7 @@ func (r *HealthCheckResource) Update(ctx context.Context, req resource.UpdateReq
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
+// Delete deletes a health check from the API
 func (r *HealthCheckResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
 	var data HealthCheckResourceModel
 
@@ -293,10 +364,12 @@ func (r *HealthCheckResource) Delete(ctx context.Context, req resource.DeleteReq
 	}
 
 	// Delete health check via API
-	path := r.client.BuildPath("/v1/health-checks/{domain}/{id}", map[string]string{
-		"domain": data.DomainName.ValueString(),
-		"id":     data.ID.ValueString(),
-	})
+	path := r.client.BuildPath(
+		"/v1/health-checks/{domain}/{id}", map[string]string{
+			"domain": data.DomainName.ValueString(),
+			"id":     data.ID.ValueString(),
+		},
+	)
 
 	err := r.client.Delete(ctx, path)
 	if err != nil {
@@ -305,7 +378,9 @@ func (r *HealthCheckResource) Delete(ctx context.Context, req resource.DeleteReq
 	}
 }
 
-func (r *HealthCheckResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
+// ImportState imports a health check from the API
+func (r *HealthCheckResource) ImportState(ctx context.Context, req resource.ImportStateRequest,
+	resp *resource.ImportStateResponse) {
 	// Import format: domain_name:health_check_id
 	parts := strings.Split(req.ID, ":")
 	if len(parts) != 2 {
@@ -321,7 +396,8 @@ func (r *HealthCheckResource) ImportState(ctx context.Context, req resource.Impo
 }
 
 // mapHealthCheckToModel maps a HealthCheck API response to the Terraform model
-func (r *HealthCheckResource) mapHealthCheckToModel(ctx context.Context, hc *models.HealthCheck, data *HealthCheckResourceModel, diags *diag.Diagnostics) {
+func (r *HealthCheckResource) mapHealthCheckToModel(_ context.Context, hc *models.HealthCheck,
+	data *HealthCheckResourceModel, _ *diag.Diagnostics) {
 	data.ID = types.StringValue(hc.ID)
 	data.Name = types.StringValue(hc.Name)
 	data.Type = types.StringValue(hc.Type)

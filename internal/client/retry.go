@@ -2,8 +2,9 @@ package client
 
 import (
 	"context"
+	"crypto/rand"
 	"math"
-	"math/rand"
+	"math/big"
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-log/tflog"
@@ -107,7 +108,8 @@ func (c *Client) calculateDelay(config *RetryConfig, attempt int) time.Duration 
 	delay := float64(config.BaseDelay) * math.Pow(config.BackoffFactor, float64(attempt-1))
 
 	// Add jitter to avoid thundering herd
-	jitter := delay * config.JitterFactor * (rand.Float64()*2 - 1) // Random value between -jitterFactor and +jitterFactor
+	randomFloat := secureRandomFloat()
+	jitter := delay * config.JitterFactor * (randomFloat*2 - 1) // Random value between -jitterFactor and +jitterFactor
 	delay += jitter
 
 	// Ensure delay doesn't exceed maximum
@@ -222,7 +224,8 @@ func ExponentialBackoff(attempt int, baseDelay, maxDelay time.Duration) time.Dur
 	delay := float64(baseDelay) * math.Pow(2, float64(attempt-1))
 
 	// Add jitter (±25%)
-	jitter := delay * 0.25 * (rand.Float64()*2 - 1)
+	randomFloat := secureRandomFloat()
+	jitter := delay * 0.25 * (randomFloat*2 - 1)
 	delay += jitter
 
 	if delay > float64(maxDelay) {
@@ -234,4 +237,19 @@ func ExponentialBackoff(attempt int, baseDelay, maxDelay time.Duration) time.Dur
 	}
 
 	return time.Duration(delay)
+}
+
+// secureRandomFloat generates a cryptographically secure random float64 between 0 and 1.
+func secureRandomFloat() float64 {
+	// Generate a random 64-bit integer
+	maxVal := big.NewInt(1 << 53) // Use 53 bits for precision (same as float64 mantissa)
+	n, err := rand.Int(rand.Reader, maxVal)
+	if err != nil {
+		// Fallback to a simple approach if crypto/rand fails
+		// This should never happen in practice
+		return 0.5
+	}
+
+	// Convert to float64 between 0 and 1
+	return float64(n.Int64()) / float64(maxVal.Int64())
 }

@@ -22,6 +22,7 @@ import (
 var _ resource.Resource = &LoadBalancerResource{}
 var _ resource.ResourceWithImportState = &LoadBalancerResource{}
 
+// NewLoadBalancerResource creates a new load balancer resource
 func NewLoadBalancerResource() resource.Resource {
 	return &LoadBalancerResource{}
 }
@@ -33,16 +34,17 @@ type LoadBalancerResource struct {
 
 // LoadBalancerResourceModel describes the resource data model.
 type LoadBalancerResourceModel struct {
-	ID          types.String                      `tfsdk:"id"`
-	DomainName  types.String                      `tfsdk:"domain_name"`
-	Name        types.String                      `tfsdk:"name"`
-	Description types.String                      `tfsdk:"description"`
-	Enabled     types.Bool                        `tfsdk:"enabled"`
-	Origins     []LoadBalancerOriginModel         `tfsdk:"origins"`
-	HealthCheck *LoadBalancerHealthCheckModel     `tfsdk:"health_check"`
-	Region      types.String                      `tfsdk:"region"`
+	ID          types.String                  `tfsdk:"id"`
+	DomainName  types.String                  `tfsdk:"domain_name"`
+	Name        types.String                  `tfsdk:"name"`
+	Description types.String                  `tfsdk:"description"`
+	Enabled     types.Bool                    `tfsdk:"enabled"`
+	Origins     []LoadBalancerOriginModel     `tfsdk:"origins"`
+	HealthCheck *LoadBalancerHealthCheckModel `tfsdk:"health_check"`
+	Region      types.String                  `tfsdk:"region"`
 }
 
+// LoadBalancerOriginModel describes the origin model
 type LoadBalancerOriginModel struct {
 	Name    types.String `tfsdk:"name"`
 	Address types.String `tfsdk:"address"`
@@ -50,123 +52,151 @@ type LoadBalancerOriginModel struct {
 	Enabled types.Bool   `tfsdk:"enabled"`
 }
 
+// LoadBalancerHealthCheckModel describes the health check model
 type LoadBalancerHealthCheckModel struct {
-	Enabled  types.Bool  `tfsdk:"enabled"`
+	Enabled  types.Bool   `tfsdk:"enabled"`
 	Path     types.String `tfsdk:"path"`
 	Interval types.Int64  `tfsdk:"interval"`
 	Timeout  types.Int64  `tfsdk:"timeout"`
 	Retries  types.Int64  `tfsdk:"retries"`
 }
 
-func (r *LoadBalancerResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
+// Metadata returns the metadata for the load balancer resource
+func (r *LoadBalancerResource) Metadata(_ context.Context, req resource.MetadataRequest,
+	resp *resource.MetadataResponse) {
 	resp.TypeName = req.ProviderTypeName + "_load_balancer"
 }
 
-func (r *LoadBalancerResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
-	resp.Schema = schema.Schema{
-		MarkdownDescription: "Load balancer resource for VergeCloud CDN",
-
-		Attributes: map[string]schema.Attribute{
-			"id": schema.StringAttribute{
-				Computed:            true,
-				MarkdownDescription: "Load balancer identifier",
-				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.UseStateForUnknown(),
-				},
-			},
-			"domain_name": schema.StringAttribute{
-				Required:            true,
-				MarkdownDescription: "Domain name",
-				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.RequiresReplace(),
-				},
-			},
-			"name": schema.StringAttribute{
-				Required:            true,
-				MarkdownDescription: "Load balancer name",
-			},
-			"description": schema.StringAttribute{
-				Optional:            true,
-				MarkdownDescription: "Load balancer description",
-			},
-			"enabled": schema.BoolAttribute{
-				Optional:            true,
-				Computed:            true,
-				Default:             booldefault.StaticBool(true),
-				MarkdownDescription: "Whether the load balancer is enabled",
-			},
-			"region": schema.StringAttribute{
-				Optional:            true,
-				MarkdownDescription: "Load balancer region",
+// buildLoadBalancerAttributes creates the main attributes for the load balancer schema.
+func (r *LoadBalancerResource) buildLoadBalancerAttributes() map[string]schema.Attribute {
+	return map[string]schema.Attribute{
+		"id": schema.StringAttribute{
+			Computed:            true,
+			MarkdownDescription: "Load balancer identifier",
+			PlanModifiers: []planmodifier.String{
+				stringplanmodifier.UseStateForUnknown(),
 			},
 		},
-
-		Blocks: map[string]schema.Block{
-			"origins": schema.ListNestedBlock{
-				MarkdownDescription: "Origin servers for the load balancer",
-				NestedObject: schema.NestedBlockObject{
-					Attributes: map[string]schema.Attribute{
-						"name": schema.StringAttribute{
-							Required:            true,
-							MarkdownDescription: "Origin name",
-						},
-						"address": schema.StringAttribute{
-							Required:            true,
-							MarkdownDescription: "Origin server address",
-						},
-						"weight": schema.Int64Attribute{
-							Optional:            true,
-							Computed:            true,
-							Default:             int64default.StaticInt64(1),
-							MarkdownDescription: "Origin weight for load balancing",
-						},
-						"enabled": schema.BoolAttribute{
-							Optional:            true,
-							Computed:            true,
-							Default:             booldefault.StaticBool(true),
-							MarkdownDescription: "Whether the origin is enabled",
-						},
-					},
-				},
+		"domain_name": schema.StringAttribute{
+			Required:            true,
+			MarkdownDescription: "Domain name",
+			PlanModifiers: []planmodifier.String{
+				stringplanmodifier.RequiresReplace(),
 			},
-			"health_check": schema.SingleNestedBlock{
-				MarkdownDescription: "Health check configuration",
-				Attributes: map[string]schema.Attribute{
-					"enabled": schema.BoolAttribute{
-						Optional:            true,
-						Computed:            true,
-						Default:             booldefault.StaticBool(false),
-						MarkdownDescription: "Whether health checks are enabled",
-					},
-					"path": schema.StringAttribute{
-						Optional:            true,
-						MarkdownDescription: "Health check path",
-					},
-					"interval": schema.Int64Attribute{
-						Optional:            true,
-						Computed:            true,
-						Default:             int64default.StaticInt64(30),
-						MarkdownDescription: "Health check interval in seconds",
-					},
-					"timeout": schema.Int64Attribute{
-						Optional:            true,
-						Computed:            true,
-						Default:             int64default.StaticInt64(5),
-						MarkdownDescription: "Health check timeout in seconds",
-					},
-					"retries": schema.Int64Attribute{
-						Optional:            true,
-						Computed:            true,
-						Default:             int64default.StaticInt64(3),
-						MarkdownDescription: "Number of health check retries",
-					},
+		},
+		"name": schema.StringAttribute{
+			Required:            true,
+			MarkdownDescription: "Load balancer name",
+		},
+		"description": schema.StringAttribute{
+			Optional:            true,
+			MarkdownDescription: "Load balancer description",
+		},
+		"enabled": schema.BoolAttribute{
+			Optional:            true,
+			Computed:            true,
+			Default:             booldefault.StaticBool(true),
+			MarkdownDescription: "Whether the load balancer is enabled",
+		},
+		"region": schema.StringAttribute{
+			Optional:            true,
+			MarkdownDescription: "Load balancer region",
+		},
+	}
+}
+
+// buildOriginBlock creates the origins block for the load balancer schema.
+func (r *LoadBalancerResource) buildOriginBlock() schema.ListNestedBlock {
+	return schema.ListNestedBlock{
+		MarkdownDescription: "Origin servers for the load balancer",
+		NestedObject: schema.NestedBlockObject{
+			Attributes: map[string]schema.Attribute{
+				"name": schema.StringAttribute{
+					Required:            true,
+					MarkdownDescription: "Origin name",
+				},
+				"address": schema.StringAttribute{
+					Required:            true,
+					MarkdownDescription: "Origin server address",
+				},
+				"weight": schema.Int64Attribute{
+					Optional:            true,
+					Computed:            true,
+					Default:             int64default.StaticInt64(1),
+					MarkdownDescription: "Origin weight for load balancing",
+				},
+				"enabled": schema.BoolAttribute{
+					Optional:            true,
+					Computed:            true,
+					Default:             booldefault.StaticBool(true),
+					MarkdownDescription: "Whether the origin is enabled",
 				},
 			},
 		},
 	}
 }
 
-func (r *LoadBalancerResource) Configure(ctx context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
+// buildHealthCheckBlock creates the health check block for the load balancer schema.
+func (r *LoadBalancerResource) buildHealthCheckBlock() schema.SingleNestedBlock {
+	return schema.SingleNestedBlock{
+		MarkdownDescription: "Health check configuration",
+		Attributes: map[string]schema.Attribute{
+			"enabled": schema.BoolAttribute{
+				Optional:            true,
+				Computed:            true,
+				Default:             booldefault.StaticBool(false),
+				MarkdownDescription: "Whether health checks are enabled",
+			},
+			"path": schema.StringAttribute{
+				Optional:            true,
+				MarkdownDescription: "Health check path",
+			},
+			"interval": schema.Int64Attribute{
+				Optional:            true,
+				Computed:            true,
+				Default:             int64default.StaticInt64(30),
+				MarkdownDescription: "Health check interval in seconds",
+			},
+			"timeout": schema.Int64Attribute{
+				Optional:            true,
+				Computed:            true,
+				Default:             int64default.StaticInt64(5),
+				MarkdownDescription: "Health check timeout in seconds",
+			},
+			"retries": schema.Int64Attribute{
+				Optional:            true,
+				Computed:            true,
+				Default:             int64default.StaticInt64(3),
+				MarkdownDescription: "Number of health check retries",
+			},
+		},
+	}
+}
+
+// buildLoadBalancerBlocks creates the nested blocks for the load balancer schema.
+func (r *LoadBalancerResource) buildLoadBalancerBlocks() map[string]schema.Block {
+	return map[string]schema.Block{
+		"origins":      r.buildOriginBlock(),
+		"health_check": r.buildHealthCheckBlock(),
+	}
+}
+
+// Schema returns the schema for the load balancer resource
+func (r *LoadBalancerResource) Schema(
+	_ context.Context,
+	_ resource.SchemaRequest,
+	resp *resource.SchemaResponse,
+) {
+	resp.Schema = schema.Schema{
+		MarkdownDescription: "Load balancer resource for VergeCloud CDN",
+		Attributes:          r.buildLoadBalancerAttributes(),
+		Blocks:              r.buildLoadBalancerBlocks(),
+	}
+}
+
+// Configure configures the load balancer resource
+func (r *LoadBalancerResource) Configure(_ context.Context, req resource.ConfigureRequest,
+	resp *resource.ConfigureResponse) {
 	// Prevent panic if the provider has not been configured.
 	if req.ProviderData == nil {
 		return
@@ -177,7 +207,10 @@ func (r *LoadBalancerResource) Configure(ctx context.Context, req resource.Confi
 	if !ok {
 		resp.Diagnostics.AddError(
 			"Unexpected Resource Configure Type",
-			fmt.Sprintf("Expected *client.Client, got: %T. Please report this issue to the provider developers.", req.ProviderData),
+			fmt.Sprintf(
+				"Expected *client.Client, got: %T. Please report this issue to the provider developers.",
+				req.ProviderData,
+			),
 		)
 
 		return
@@ -186,6 +219,7 @@ func (r *LoadBalancerResource) Configure(ctx context.Context, req resource.Confi
 	r.client = client
 }
 
+// Create creates a load balancer in the API
 func (r *LoadBalancerResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	var data LoadBalancerResourceModel
 
@@ -199,12 +233,14 @@ func (r *LoadBalancerResource) Create(ctx context.Context, req resource.CreateRe
 	// Convert origins
 	var origins []models.LoadBalancerOrigin
 	for _, origin := range data.Origins {
-		origins = append(origins, models.LoadBalancerOrigin{
-			Name:    origin.Name.ValueString(),
-			Address: origin.Address.ValueString(),
-			Weight:  int(origin.Weight.ValueInt64()),
-			Enabled: origin.Enabled.ValueBool(),
-		})
+		origins = append(
+			origins, models.LoadBalancerOrigin{
+				Name:    origin.Name.ValueString(),
+				Address: origin.Address.ValueString(),
+				Weight:  int(origin.Weight.ValueInt64()),
+				Enabled: origin.Enabled.ValueBool(),
+			},
+		)
 	}
 
 	// Convert health check
@@ -231,9 +267,11 @@ func (r *LoadBalancerResource) Create(ctx context.Context, req resource.CreateRe
 
 	// Call API
 	var loadBalancer models.LoadBalancer
-	path := r.client.BuildPath("/v1/load-balancers/{domain}", map[string]string{
-		"domain": data.DomainName.ValueString(),
-	})
+	path := r.client.BuildPath(
+		"/v1/load-balancers/{domain}", map[string]string{
+			"domain": data.DomainName.ValueString(),
+		},
+	)
 
 	err := r.client.Post(ctx, path, createReq, &loadBalancer)
 	if err != nil {
@@ -251,44 +289,65 @@ func (r *LoadBalancerResource) Create(ctx context.Context, req resource.CreateRe
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
+// Read reads a load balancer from the API
 func (r *LoadBalancerResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
 	var data LoadBalancerResourceModel
-
-	// Read Terraform prior state data into the model
-	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	// Get load balancer from API
 	var loadBalancer models.LoadBalancer
-	path := r.client.BuildPath("/v1/load-balancers/{domain}/{load_balancer_id}", map[string]string{
-		"domain":            data.DomainName.ValueString(),
-		"load_balancer_id": data.ID.ValueString(),
-	})
 
-	err := r.client.Get(ctx, path, &loadBalancer)
-	if err != nil {
-		if client.IsNotFoundError(err) {
-			resp.State.RemoveResource(ctx)
-			return
-		}
-		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to read load balancer, got error: %s", err))
-		return
+	config := ResourceReadConfig{
+		APIPath: "/v1/load-balancers/{domain}/{load_balancer_id}",
+		PathParams: func(data interface{}) map[string]string {
+			d := data.(*LoadBalancerResourceModel)
+			return map[string]string{
+				"domain":           d.DomainName.ValueString(),
+				"load_balancer_id": d.ID.ValueString(),
+			}
+		},
+		ResourceName: "load balancer",
+		MapToModel: func(ctx context.Context, apiResponse interface{}, data interface{}, diags *diag.Diagnostics) {
+			r.mapLoadBalancerToModel(ctx, apiResponse.(*models.LoadBalancer), data.(*LoadBalancerResourceModel), diags)
+		},
 	}
 
-	// Map response back to schema
-	r.mapLoadBalancerToModel(ctx, &loadBalancer, &data, &resp.Diagnostics)
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	// Save updated data into Terraform state
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	GenericResourceRead(ctx, req, resp, r.client, config, &data, &loadBalancer)
 }
 
-func (r *LoadBalancerResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+// convertOriginsToAPI converts Terraform origins to API format.
+func (r *LoadBalancerResource) convertOriginsToAPI(data *LoadBalancerResourceModel) []models.LoadBalancerOrigin {
+	var origins []models.LoadBalancerOrigin
+	for _, origin := range data.Origins {
+		origins = append(
+			origins, models.LoadBalancerOrigin{
+				Name:    origin.Name.ValueString(),
+				Address: origin.Address.ValueString(),
+				Weight:  int(origin.Weight.ValueInt64()),
+				Enabled: origin.Enabled.ValueBool(),
+			},
+		)
+	}
+	return origins
+}
+
+// convertHealthCheckToAPI converts Terraform health check to API format.
+func (r *LoadBalancerResource) convertHealthCheckToAPI(
+	data *LoadBalancerResourceModel,
+) *models.LoadBalancerHealthCheck {
+	if data.HealthCheck == nil {
+		return nil
+	}
+	return &models.LoadBalancerHealthCheck{
+		Enabled:  data.HealthCheck.Enabled.ValueBool(),
+		Path:     data.HealthCheck.Path.ValueString(),
+		Interval: int(data.HealthCheck.Interval.ValueInt64()),
+		Timeout:  int(data.HealthCheck.Timeout.ValueInt64()),
+		Retries:  int(data.HealthCheck.Retries.ValueInt64()),
+	}
+}
+
+// Update updates a load balancer in the API
+func (r *LoadBalancerResource) Update(
+	ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse,
+) {
 	var data LoadBalancerResourceModel
 
 	// Read Terraform plan data into the model
@@ -298,28 +357,9 @@ func (r *LoadBalancerResource) Update(ctx context.Context, req resource.UpdateRe
 		return
 	}
 
-	// Convert origins
-	var origins []models.LoadBalancerOrigin
-	for _, origin := range data.Origins {
-		origins = append(origins, models.LoadBalancerOrigin{
-			Name:    origin.Name.ValueString(),
-			Address: origin.Address.ValueString(),
-			Weight:  int(origin.Weight.ValueInt64()),
-			Enabled: origin.Enabled.ValueBool(),
-		})
-	}
-
-	// Convert health check
-	var healthCheck *models.LoadBalancerHealthCheck
-	if data.HealthCheck != nil {
-		healthCheck = &models.LoadBalancerHealthCheck{
-			Enabled:  data.HealthCheck.Enabled.ValueBool(),
-			Path:     data.HealthCheck.Path.ValueString(),
-			Interval: int(data.HealthCheck.Interval.ValueInt64()),
-			Timeout:  int(data.HealthCheck.Timeout.ValueInt64()),
-			Retries:  int(data.HealthCheck.Retries.ValueInt64()),
-		}
-	}
+	// Convert origins and health check
+	origins := r.convertOriginsToAPI(&data)
+	healthCheck := r.convertHealthCheckToAPI(&data)
 
 	// Create API request
 	enabled := data.Enabled.ValueBool()
@@ -334,10 +374,12 @@ func (r *LoadBalancerResource) Update(ctx context.Context, req resource.UpdateRe
 
 	// Call API
 	var loadBalancer models.LoadBalancer
-	path := r.client.BuildPath("/v1/load-balancers/{domain}/{load_balancer_id}", map[string]string{
-		"domain":            data.DomainName.ValueString(),
-		"load_balancer_id": data.ID.ValueString(),
-	})
+	path := r.client.BuildPath(
+		"/v1/load-balancers/{domain}/{load_balancer_id}", map[string]string{
+			"domain":           data.DomainName.ValueString(),
+			"load_balancer_id": data.ID.ValueString(),
+		},
+	)
 
 	err := r.client.Put(ctx, path, updateReq, &loadBalancer)
 	if err != nil {
@@ -355,6 +397,7 @@ func (r *LoadBalancerResource) Update(ctx context.Context, req resource.UpdateRe
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
+// Delete deletes a load balancer from the API
 func (r *LoadBalancerResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
 	var data LoadBalancerResourceModel
 
@@ -366,10 +409,12 @@ func (r *LoadBalancerResource) Delete(ctx context.Context, req resource.DeleteRe
 	}
 
 	// Delete load balancer via API
-	path := r.client.BuildPath("/v1/load-balancers/{domain}/{load_balancer_id}", map[string]string{
-		"domain":            data.DomainName.ValueString(),
-		"load_balancer_id": data.ID.ValueString(),
-	})
+	path := r.client.BuildPath(
+		"/v1/load-balancers/{domain}/{load_balancer_id}", map[string]string{
+			"domain":           data.DomainName.ValueString(),
+			"load_balancer_id": data.ID.ValueString(),
+		},
+	)
 
 	err := r.client.Delete(ctx, path)
 	if err != nil {
@@ -378,7 +423,9 @@ func (r *LoadBalancerResource) Delete(ctx context.Context, req resource.DeleteRe
 	}
 }
 
-func (r *LoadBalancerResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
+// ImportState imports a load balancer from the API
+func (r *LoadBalancerResource) ImportState(ctx context.Context, req resource.ImportStateRequest,
+	resp *resource.ImportStateResponse) {
 	// Import format: domain_name:load_balancer_id
 	parts := strings.Split(req.ID, ":")
 	if len(parts) != 2 {
@@ -394,7 +441,8 @@ func (r *LoadBalancerResource) ImportState(ctx context.Context, req resource.Imp
 }
 
 // mapLoadBalancerToModel maps a LoadBalancer API response to the Terraform model
-func (r *LoadBalancerResource) mapLoadBalancerToModel(ctx context.Context, lb *models.LoadBalancer, data *LoadBalancerResourceModel, diags *diag.Diagnostics) {
+func (r *LoadBalancerResource) mapLoadBalancerToModel(_ context.Context, lb *models.LoadBalancer,
+	data *LoadBalancerResourceModel, _ *diag.Diagnostics) {
 	data.ID = types.StringValue(lb.ID)
 	data.Name = types.StringValue(lb.Name)
 	data.Description = types.StringValue(lb.Description)

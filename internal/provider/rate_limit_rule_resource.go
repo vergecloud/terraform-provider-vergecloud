@@ -22,6 +22,7 @@ import (
 var _ resource.Resource = &RateLimitRuleResource{}
 var _ resource.ResourceWithImportState = &RateLimitRuleResource{}
 
+// NewRateLimitRuleResource creates a new rate limit rule resource
 func NewRateLimitRuleResource() resource.Resource {
 	return &RateLimitRuleResource{}
 }
@@ -47,82 +48,151 @@ type RateLimitRuleResourceModel struct {
 	ExcludeSources types.List   `tfsdk:"exclude_sources"`
 }
 
-func (r *RateLimitRuleResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
+// Metadata returns the metadata for the rate limit rule resource
+func (r *RateLimitRuleResource) Metadata(_ context.Context, req resource.MetadataRequest,
+	resp *resource.MetadataResponse) {
 	resp.TypeName = req.ProviderTypeName + "_rate_limit_rule"
 }
 
-func (r *RateLimitRuleResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
+// Schema defines the schema for the rate limit rule resource.
+func (r *RateLimitRuleResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Rate limit rule resource for VergeCloud CDN",
+		Attributes:          r.buildSchemaAttributes(),
+	}
+}
 
-		Attributes: map[string]schema.Attribute{
-			"id": schema.StringAttribute{
-				Computed:            true,
-				MarkdownDescription: "Rate limit rule identifier",
-				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.UseStateForUnknown(),
-				},
-			},
-			"domain_name": schema.StringAttribute{
-				Required:            true,
-				MarkdownDescription: "Domain name",
-				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.RequiresReplace(),
-				},
-			},
-			"url_pattern": schema.StringAttribute{
-				Required:            true,
-				MarkdownDescription: "URL pattern to apply rate limiting to",
-			},
-			"rate": schema.Int64Attribute{
-				Required:            true,
-				MarkdownDescription: "Number of requests allowed per time duration",
-			},
-			"time_duration": schema.Int64Attribute{
-				Required:            true,
-				MarkdownDescription: "Time duration in seconds for rate limiting window",
-			},
-			"burst": schema.Int64Attribute{
-				Optional:            true,
-				Computed:            true,
-				Default:             int64default.StaticInt64(0),
-				MarkdownDescription: "Burst capacity for rate limiting",
-			},
-			"block_duration": schema.Int64Attribute{
-				Optional:            true,
-				Computed:            true,
-				Default:             int64default.StaticInt64(300),
-				MarkdownDescription: "Duration in seconds to block requests after rate limit is exceeded",
-			},
-			"action": schema.StringAttribute{
-				Optional:            true,
-				MarkdownDescription: "Action to take when rate limit is exceeded (block, challenge, js_challenge)",
-			},
-			"is_enabled": schema.BoolAttribute{
-				Optional:            true,
-				Computed:            true,
-				Default:             booldefault.StaticBool(true),
-				MarkdownDescription: "Whether the rate limit rule is enabled",
-			},
-			"description": schema.StringAttribute{
-				Optional:            true,
-				MarkdownDescription: "Description of the rate limit rule",
-			},
-			"allowed_methods": schema.ListAttribute{
-				ElementType:         types.StringType,
-				Optional:            true,
-				MarkdownDescription: "HTTP methods to apply rate limiting to",
-			},
-			"exclude_sources": schema.ListAttribute{
-				ElementType:         types.StringType,
-				Optional:            true,
-				MarkdownDescription: "IP addresses or ranges to exclude from rate limiting",
-			},
+// buildSchemaAttributes creates the schema attributes for the rate limit rule resource.
+func (r *RateLimitRuleResource) buildSchemaAttributes() map[string]schema.Attribute {
+	return map[string]schema.Attribute{
+		"id":               r.buildIDAttribute(),
+		"domain_name":      r.buildDomainNameAttribute(),
+		"url_pattern":      r.buildURLPatternAttribute(),
+		"rate":             r.buildRateAttribute(),
+		"time_duration":    r.buildTimeDurationAttribute(),
+		"burst":            r.buildBurstAttribute(),
+		"block_duration":   r.buildBlockDurationAttribute(),
+		"action":           r.buildActionAttribute(),
+		"is_enabled":       r.buildIsEnabledAttribute(),
+		"description":      r.buildDescriptionAttribute(),
+		"allowed_methods":  r.buildAllowedMethodsAttribute(),
+		"exclude_sources":  r.buildExcludeSourcesAttribute(),
+	}
+}
+
+// buildIDAttribute creates the ID attribute schema.
+func (r *RateLimitRuleResource) buildIDAttribute() schema.StringAttribute {
+	return schema.StringAttribute{
+		Computed:            true,
+		MarkdownDescription: "Rate limit rule identifier",
+		PlanModifiers: []planmodifier.String{
+			stringplanmodifier.UseStateForUnknown(),
 		},
 	}
 }
 
-func (r *RateLimitRuleResource) Configure(ctx context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
+// buildDomainNameAttribute creates the domain name attribute schema.
+func (r *RateLimitRuleResource) buildDomainNameAttribute() schema.StringAttribute {
+	return schema.StringAttribute{
+		Required:            true,
+		MarkdownDescription: "Domain name",
+		PlanModifiers: []planmodifier.String{
+			stringplanmodifier.RequiresReplace(),
+		},
+	}
+}
+
+// buildURLPatternAttribute creates the URL pattern attribute schema.
+func (r *RateLimitRuleResource) buildURLPatternAttribute() schema.StringAttribute {
+	return schema.StringAttribute{
+		Required:            true,
+		MarkdownDescription: "URL pattern to apply rate limiting to",
+	}
+}
+
+// buildRateAttribute creates the rate attribute schema.
+func (r *RateLimitRuleResource) buildRateAttribute() schema.Int64Attribute {
+	return schema.Int64Attribute{
+		Required:            true,
+		MarkdownDescription: "Number of requests allowed per time duration",
+	}
+}
+
+// buildTimeDurationAttribute creates the time duration attribute schema.
+func (r *RateLimitRuleResource) buildTimeDurationAttribute() schema.Int64Attribute {
+	return schema.Int64Attribute{
+		Required:            true,
+		MarkdownDescription: "Time duration in seconds for rate limiting window",
+	}
+}
+
+// buildBurstAttribute creates the burst attribute schema.
+func (r *RateLimitRuleResource) buildBurstAttribute() schema.Int64Attribute {
+	return schema.Int64Attribute{
+		Optional:            true,
+		Computed:            true,
+		Default:             int64default.StaticInt64(0),
+		MarkdownDescription: "Burst capacity for rate limiting",
+	}
+}
+
+// buildBlockDurationAttribute creates the block duration attribute schema.
+func (r *RateLimitRuleResource) buildBlockDurationAttribute() schema.Int64Attribute {
+	return schema.Int64Attribute{
+		Optional:            true,
+		Computed:            true,
+		Default:             int64default.StaticInt64(300),
+		MarkdownDescription: "Duration in seconds to block requests after rate limit is exceeded",
+	}
+}
+
+// buildActionAttribute creates the action attribute schema.
+func (r *RateLimitRuleResource) buildActionAttribute() schema.StringAttribute {
+	return schema.StringAttribute{
+		Optional:            true,
+		MarkdownDescription: "Action to take when rate limit is exceeded (block, challenge, js_challenge)",
+	}
+}
+
+// buildIsEnabledAttribute creates the is_enabled attribute schema.
+func (r *RateLimitRuleResource) buildIsEnabledAttribute() schema.BoolAttribute {
+	return schema.BoolAttribute{
+		Optional:            true,
+		Computed:            true,
+		Default:             booldefault.StaticBool(true),
+		MarkdownDescription: "Whether the rate limit rule is enabled",
+	}
+}
+
+// buildDescriptionAttribute creates the description attribute schema.
+func (r *RateLimitRuleResource) buildDescriptionAttribute() schema.StringAttribute {
+	return schema.StringAttribute{
+		Optional:            true,
+		MarkdownDescription: "Description of the rate limit rule",
+	}
+}
+
+// buildAllowedMethodsAttribute creates the allowed methods attribute schema.
+func (r *RateLimitRuleResource) buildAllowedMethodsAttribute() schema.ListAttribute {
+	return schema.ListAttribute{
+		ElementType:         types.StringType,
+		Optional:            true,
+		MarkdownDescription: "HTTP methods to apply rate limiting to",
+	}
+}
+
+// buildExcludeSourcesAttribute creates the exclude sources attribute schema.
+func (r *RateLimitRuleResource) buildExcludeSourcesAttribute() schema.ListAttribute {
+	return schema.ListAttribute{
+		ElementType:         types.StringType,
+		Optional:            true,
+		MarkdownDescription: "IP addresses or ranges to exclude from rate limiting",
+	}
+}
+
+// Configure configures the rate limit rule resource
+func (r *RateLimitRuleResource) Configure(_ context.Context, req resource.ConfigureRequest,
+	resp *resource.ConfigureResponse) {
 	// Prevent panic if the provider has not been configured.
 	if req.ProviderData == nil {
 		return
@@ -133,7 +203,10 @@ func (r *RateLimitRuleResource) Configure(ctx context.Context, req resource.Conf
 	if !ok {
 		resp.Diagnostics.AddError(
 			"Unexpected Resource Configure Type",
-			fmt.Sprintf("Expected *client.Client, got: %T. Please report this issue to the provider developers.", req.ProviderData),
+			fmt.Sprintf(
+				"Expected *client.Client, got: %T. Please report this issue to the provider developers.",
+				req.ProviderData,
+			),
 		)
 
 		return
@@ -142,6 +215,7 @@ func (r *RateLimitRuleResource) Configure(ctx context.Context, req resource.Conf
 	r.client = client
 }
 
+// Create creates a rate limit rule in the API
 func (r *RateLimitRuleResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	var data RateLimitRuleResourceModel
 
@@ -185,9 +259,11 @@ func (r *RateLimitRuleResource) Create(ctx context.Context, req resource.CreateR
 
 	// Call API
 	var rateLimitRule models.RateLimitRule
-	path := r.client.BuildPath("/v1/rate-limits/{domain}", map[string]string{
-		"domain": data.DomainName.ValueString(),
-	})
+	path := r.client.BuildPath(
+		"/v1/rate-limits/{domain}", map[string]string{
+			"domain": data.DomainName.ValueString(),
+		},
+	)
 
 	err := r.client.Post(ctx, path, createReq, &rateLimitRule)
 	if err != nil {
@@ -205,43 +281,30 @@ func (r *RateLimitRuleResource) Create(ctx context.Context, req resource.CreateR
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
+// Read reads a rate limit rule from the API
 func (r *RateLimitRuleResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
 	var data RateLimitRuleResourceModel
-
-	// Read Terraform prior state data into the model
-	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	// Get rate limit rule from API
 	var rateLimitRule models.RateLimitRule
-	path := r.client.BuildPath("/v1/rate-limits/{domain}/{id}", map[string]string{
-		"domain": data.DomainName.ValueString(),
-		"id":     data.ID.ValueString(),
-	})
 
-	err := r.client.Get(ctx, path, &rateLimitRule)
-	if err != nil {
-		if client.IsNotFoundError(err) {
-			resp.State.RemoveResource(ctx)
-			return
-		}
-		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to read rate limit rule, got error: %s", err))
-		return
+	config := ResourceReadConfig{
+		APIPath: "/v1/rate-limits/{domain}/{id}",
+		PathParams: func(data interface{}) map[string]string {
+			d := data.(*RateLimitRuleResourceModel)
+			return map[string]string{
+				"domain": d.DomainName.ValueString(),
+				"id":     d.ID.ValueString(),
+			}
+		},
+		ResourceName: "rate limit rule",
+		MapToModel: func(ctx context.Context, apiResponse interface{}, data interface{}, diags *diag.Diagnostics) {
+			r.mapRateLimitRuleToModel(ctx, apiResponse.(*models.RateLimitRule), data.(*RateLimitRuleResourceModel), diags)
+		},
 	}
 
-	// Map response back to schema
-	r.mapRateLimitRuleToModel(ctx, &rateLimitRule, &data, &resp.Diagnostics)
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	// Save updated data into Terraform state
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	GenericResourceRead(ctx, req, resp, r.client, config, &data, &rateLimitRule)
 }
 
+// Update updates a rate limit rule in the API
 func (r *RateLimitRuleResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
 	var data RateLimitRuleResourceModel
 
@@ -286,10 +349,12 @@ func (r *RateLimitRuleResource) Update(ctx context.Context, req resource.UpdateR
 
 	// Call API
 	var rateLimitRule models.RateLimitRule
-	path := r.client.BuildPath("/v1/rate-limits/{domain}/{id}", map[string]string{
-		"domain": data.DomainName.ValueString(),
-		"id":     data.ID.ValueString(),
-	})
+	path := r.client.BuildPath(
+		"/v1/rate-limits/{domain}/{id}", map[string]string{
+			"domain": data.DomainName.ValueString(),
+			"id":     data.ID.ValueString(),
+		},
+	)
 
 	err := r.client.Put(ctx, path, updateReq, &rateLimitRule)
 	if err != nil {
@@ -307,6 +372,7 @@ func (r *RateLimitRuleResource) Update(ctx context.Context, req resource.UpdateR
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
+// Delete deletes a rate limit rule from the API
 func (r *RateLimitRuleResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
 	var data RateLimitRuleResourceModel
 
@@ -318,10 +384,12 @@ func (r *RateLimitRuleResource) Delete(ctx context.Context, req resource.DeleteR
 	}
 
 	// Delete rate limit rule via API
-	path := r.client.BuildPath("/v1/rate-limits/{domain}/{id}", map[string]string{
-		"domain": data.DomainName.ValueString(),
-		"id":     data.ID.ValueString(),
-	})
+	path := r.client.BuildPath(
+		"/v1/rate-limits/{domain}/{id}", map[string]string{
+			"domain": data.DomainName.ValueString(),
+			"id":     data.ID.ValueString(),
+		},
+	)
 
 	err := r.client.Delete(ctx, path)
 	if err != nil {
@@ -330,7 +398,9 @@ func (r *RateLimitRuleResource) Delete(ctx context.Context, req resource.DeleteR
 	}
 }
 
-func (r *RateLimitRuleResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
+// ImportState imports a rate limit rule from the API
+func (r *RateLimitRuleResource) ImportState(ctx context.Context, req resource.ImportStateRequest,
+	resp *resource.ImportStateResponse) {
 	// Import format: domain_name:rate_limit_rule_id
 	parts := strings.Split(req.ID, ":")
 	if len(parts) != 2 {
@@ -346,7 +416,8 @@ func (r *RateLimitRuleResource) ImportState(ctx context.Context, req resource.Im
 }
 
 // mapRateLimitRuleToModel maps a RateLimitRule API response to the Terraform model
-func (r *RateLimitRuleResource) mapRateLimitRuleToModel(ctx context.Context, rlr *models.RateLimitRule, data *RateLimitRuleResourceModel, diags *diag.Diagnostics) {
+func (r *RateLimitRuleResource) mapRateLimitRuleToModel(ctx context.Context, rlr *models.RateLimitRule,
+	data *RateLimitRuleResourceModel, diags *diag.Diagnostics) {
 	data.ID = types.StringValue(rlr.ID)
 	data.URLPattern = types.StringValue(rlr.URLPattern)
 	data.Rate = types.Int64Value(int64(rlr.Rate))
