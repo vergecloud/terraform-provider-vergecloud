@@ -18,7 +18,41 @@ Load balancer resource for VergeCloud CDN
 ### Required
 
 - `domain_name` (String) Domain name
+- `name` (String) Load balancer name
+
+### Optional
+
+- `description` (String) Load balancer description
+- `enabled` (Boolean) Whether the load balancer is enabled
+- `health_check` (Block, Optional) Health check configuration (see [below for nested schema](#nestedblock--health_check))
+- `origins` (Block List) Origin servers for the load balancer (see [below for nested schema](#nestedblock--origins))
+- `region` (String) Load balancer region
 
 ### Read-Only
 
 - `id` (String) Load balancer identifier
+
+<a id="nestedblock--health_check"></a>
+### Nested Schema for `health_check`
+
+Optional:
+
+- `enabled` (Boolean) Whether health checks are enabled
+- `interval` (Number) Health check interval in seconds
+- `path` (String) Health check path
+- `retries` (Number) Number of health check retries
+- `timeout` (Number) Health check timeout in seconds
+
+
+<a id="nestedblock--origins"></a>
+### Nested Schema for `origins`
+
+Required:
+
+- `address` (String) Origin server address
+- `name` (String) Origin name
+
+Optional:
+
+- `enabled` (Boolean) Whether the origin is enabled
+- `weight` (Number) Origin weight for load balancing

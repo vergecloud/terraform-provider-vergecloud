@@ -17,7 +17,16 @@ Log forwarder resource for VergeCloud CDN
 
 ### Required
 
+- `destination` (String) Log destination (URL, endpoint, etc.)
 - `domain_name` (String) Domain name
+- `name` (String) Log forwarder name
+- `type` (String) Log forwarder type (syslog, http, s3, elasticsearch, etc.)
+
+### Optional
+
+- `config` (Map of String) Log forwarder configuration parameters
+- `description` (String) Log forwarder description
+- `enabled` (Boolean) Whether the log forwarder is enabled
 
 ### Read-Only
 

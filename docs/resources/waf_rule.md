@@ -18,6 +18,12 @@ WAF rule resource for VergeCloud CDN
 ### Required
 
 - `domain_name` (String) Domain name
+- `rule_id` (String) WAF rule ID to configure
+
+### Optional
+
+- `action` (String) Action to take when rule matches (allow, block, challenge, js_challenge, managed_challenge, log)
+- `is_enabled` (Boolean) Whether the WAF rule is enabled
 
 ### Read-Only
 

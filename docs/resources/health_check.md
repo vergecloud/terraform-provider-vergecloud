@@ -17,7 +17,21 @@ Health check resource for VergeCloud CDN
 
 ### Required
 
+- `address` (String) Target address for health check
 - `domain_name` (String) Domain name
+- `name` (String) Health check name
+- `type` (String) Health check type (http, https, tcp, ping)
+
+### Optional
+
+- `description` (String) Health check description
+- `enabled` (Boolean) Whether the health check is enabled
+- `interval` (Number) Health check interval in seconds
+- `path` (String) Path for HTTP/HTTPS health checks
+- `port` (Number) Target port for health check
+- `retries` (Number) Number of retries before marking as unhealthy
+- `timeout` (Number) Health check timeout in seconds
+- `zone` (String) Health check zone
 
 ### Read-Only
 

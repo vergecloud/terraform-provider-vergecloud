@@ -18,8 +18,19 @@ Page rule resource for VergeCloud CDN
 ### Required
 
 - `domain_name` (String) Domain name
-- `status` (Boolean) Whether the rule is enabled
-- `url` (String) URL pattern
+- `url` (String) URL pattern for the page rule
+
+### Optional
+
+- `cache_browser` (String) Browser cache TTL
+- `cache_level` (String) Cache level (bypass, basic, simplified, aggressive, cache_everything)
+- `cache_max_age` (String) Cache max age (e.g., '1h', '1d', '1w')
+- `cors_header` (String) CORS header configuration
+- `load_balancer` (String) Load balancer ID to use for this page rule
+- `origin_cache_control` (Boolean) Respect origin cache control headers
+- `rewrite_url` (String) URL rewrite pattern
+- `status` (Boolean) Whether the page rule is enabled
+- `waf_status` (Boolean) Enable WAF for this page rule
 
 ### Read-Only
 

@@ -1,0 +1,40 @@
+# Example terraform.tfvars file
+# Copy this file to terraform.tfvars and customize the values
+
+# Domain configuration
+domain_name = "example.com"
+origin_ip   = "192.0.2.1"
+api_ip      = "192.0.2.2"
+
+# Feature toggles
+enable_waf             = true
+enable_rate_limiting   = true
+enable_load_balancer   = false
+enable_health_checks   = true
+enable_log_forwarding  = false
+
+# Security settings
+blocked_countries = ["CN", "RU", "KP", "IR"]
+
+# Rate limiting
+api_rate_limit   = 1000  # requests per minute
+login_rate_limit = 5     # attempts per minute
+
+# SSL configuration
+ssl_certificate_type = "universal"
+
+# DNS settings
+dns_ttl            = 300
+proxy_dns_records  = true
+
+# Environment
+environment = "production"
+
+# Tags
+tags = {
+  "managed-by"  = "terraform"
+  "provider"    = "vergecloud"
+  "environment" = "production"
+  "project"     = "my-website"
+  "owner"       = "devops-team"
+}

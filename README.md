@@ -1,45 +1,49 @@
 # Terraform Provider for VergeCloud
 
-This is a Terraform provider for managing VergeCloud CDN resources.
+[![Release](https://img.shields.io/github/v/release/vergecloud/terraform-provider-vergecloud)](https://github.com/vergecloud/terraform-provider-vergecloud/releases)
+[![Registry](https://img.shields.io/badge/registry-terraform-blue)](https://registry.terraform.io/providers/vergecloud/vergecloud)
+[![License](https://img.shields.io/badge/license-MPL--2.0-blue)](LICENSE)
+[![Go Report Card](https://goreportcard.com/badge/github.com/vergecloud/terraform-provider-vergecloud)](https://goreportcard.com/report/github.com/vergecloud/terraform-provider-vergecloud)
 
-## Features
+The official Terraform provider for [VergeCloud](https://vergecloud.com), a comprehensive edge computing and CDN platform. This provider allows you to manage your VergeCloud infrastructure using Infrastructure as Code (IaC) principles.
+
+## 🚀 Features
 
 The VergeCloud Terraform provider supports managing the following resources:
 
-### Resources
-- **Domains** - Manage CDN domains
-- **DNS Records** - Manage DNS records for domains
-- **Firewall Rules** - Configure firewall rules
-- **WAF Packages** - Manage Web Application Firewall packages
-- **WAF Rules** - Configure WAF rules
-- **SSL Certificates** - Issue and manage SSL certificates
-- **Load Balancers** - Configure load balancers
-- **Page Rules** - Set up page rules for caching and performance
-- **Rate Limit Rules** - Configure rate limiting
-- **Health Checks** - Set up health monitoring
-- **Log Forwarders** - Configure log forwarding
+### 📦 Resources
+- **🌐 Domains** - Manage CDN domains and domain settings
+- **🔗 DNS Records** - Full DNS management (A, AAAA, CNAME, MX, TXT, etc.)
+- **🛡️ Firewall Rules** - Configure security rules and access controls
+- **🔒 WAF Packages** - Manage Web Application Firewall packages
+- **⚡ WAF Rules** - Configure custom WAF rules
+- **🔐 SSL Certificates** - Automated SSL/TLS certificate management
+- **⚖️ Load Balancers** - Configure load balancing and failover
+- **📄 Page Rules** - Set up caching and performance rules
+- **🚦 Rate Limit Rules** - Configure rate limiting and DDoS protection
+- **💓 Health Checks** - Set up health monitoring and alerts
+- **📊 Log Forwarders** - Configure log forwarding and analytics
 
-### Data Sources
-- **Domain** - Get information about a specific domain
-- **Domains** - List all domains
-- **DNS Records** - List DNS records for a domain
-- **Firewall Rules** - List firewall rules for a domain
-- **WAF Packages** - List WAF packages for a domain
-- **SSL Certificates** - List SSL certificates for a domain
-- **Load Balancers** - List load balancers for a domain
-- **Countries** - Get list of countries for geo-filtering
-- **Features** - Get available features for a domain
-- **Settings** - Get various settings (firewall, WAF, rate limit, SSL, cache, acceleration)
-- **Health Check Zones** - Get available health check zones
-- **Load Balancer Regions** - Get available load balancer regions
-- **WAF Package Details** - Get detailed information about WAF packages
+### 📋 Data Sources
+- **🌐 Domain/Domains** - Retrieve domain information
+- **🔗 DNS Records** - Query DNS records
+- **🛡️ Firewall Rules** - List security rules
+- **🔒 WAF Packages** - Query WAF configurations
+- **🔐 SSL Certificates** - List SSL certificates
+- **⚖️ Load Balancers** - Query load balancer configurations
+- **🌍 Countries** - Get available countries for geo-filtering
+- **⚙️ Features** - Get available platform features
+- **🔧 Settings** - Query various configuration settings
+- **🏥 Health Check Zones** - Get available monitoring zones
+- **🌎 Load Balancer Regions** - Get available regions
 
-## Requirements
+## 📋 Requirements
 
 - [Terraform](https://www.terraform.io/downloads.html) >= 1.0
 - [Go](https://golang.org/doc/install) >= 1.21 (for development)
+- VergeCloud account with API access
 
-## Installation
+## 📦 Installation
 
 ### From Terraform Registry (Recommended)
 
@@ -47,6 +51,7 @@ The VergeCloud provider is available on the [Terraform Registry](https://registr
 
 ```hcl
 terraform {
+  required_version = ">= 1.0"
   required_providers {
     vergecloud = {
       source  = "vergecloud/vergecloud"
@@ -60,37 +65,49 @@ terraform {
 
 For development or testing purposes, you can install the provider manually:
 
-## Building the Provider
+```bash
+# Clone the repository
+git clone https://github.com/vergecloud/terraform-provider-vergecloud.git
+cd terraform-provider-vergecloud
 
-1. Clone the repository
-2. Enter the repository directory
-3. Build the provider using the Go `install` command:
-
-```shell
+# Build and install
 go install
 ```
 
-## Using the Provider
+## 🔧 Configuration
 
 ### Authentication
 
-The provider requires a VergeCloud API token for authentication. You can provide this in several ways:
+The provider requires a VergeCloud API token for authentication. You can obtain an API token from your [VergeCloud Dashboard](https://dashboard.vergecloud.com).
 
-1. **Environment variable** (recommended):
-   ```shell
-   export VERGECLOUD_TOKEN="your-api-token"
-   export VERGECLOUD_ENDPOINT="https://api.vergecloud.com"
-   ```
+#### Option 1: Environment Variables (Recommended)
+```bash
+export VERGECLOUD_TOKEN="your-api-token"
+export VERGECLOUD_ENDPOINT="https://api.vergecloud.com"
+```
 
-2. **Provider configuration**:
-   ```hcl
-   provider "vergecloud" {
-     token    = "your-api-token"
-     endpoint = "https://api.vergecloud.com"
-   }
-   ```
+#### Option 2: Provider Configuration
+```hcl
+provider "vergecloud" {
+  token    = var.vergecloud_token  # Use variables for sensitive data
+  endpoint = "https://api.vergecloud.com"
+}
+```
 
-### Example Usage
+#### Option 3: Terraform Variables
+```hcl
+# variables.tf
+variable "vergecloud_token" {
+  description = "VergeCloud API token"
+  type        = string
+  sensitive   = true
+}
+
+# terraform.tfvars (don't commit this file)
+vergecloud_token = "your-api-token"
+```
+
+## 🚀 Quick Start
 
 ```hcl
 terraform {
