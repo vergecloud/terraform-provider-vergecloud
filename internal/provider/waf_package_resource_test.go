@@ -9,19 +9,34 @@ import (
 
 func TestAccWAFPackageResource(t *testing.T) {
 	resource.Test(t, resource.TestCase{
-		PreCheck:                 func() { testAccPreCheck(t) },
-		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		PreCheck:                 func() { TestAccPreCheck(t) },
+		ProtoV6ProviderFactories: TestAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
 			// Create and Read testing
 			{
 				Config: testAccWAFPackageResourceConfig("example.com", "owasp_core_ruleset"),
 				Check: resource.ComposeAggregateTestCheckFunc(
-					resource.TestCheckResourceAttr("vergecloud_waf_package.test", "domain_name", "example.com"),
-					resource.TestCheckResourceAttr("vergecloud_waf_package.test", "package_id", "owasp_core_ruleset"),
-					resource.TestCheckResourceAttr("vergecloud_waf_package.test", "is_enabled", "true"),
+					resource.TestCheckResourceAttr(
+						"vergecloud_waf_package.test",
+						"domain_name",
+						"example.com",
+					),
+					resource.TestCheckResourceAttr(
+						"vergecloud_waf_package.test",
+						"package_id",
+						"owasp_core_ruleset",
+					),
+					resource.TestCheckResourceAttr(
+						"vergecloud_waf_package.test",
+						"is_enabled",
+						"true",
+					),
 					resource.TestCheckResourceAttrSet("vergecloud_waf_package.test", "id"),
 					resource.TestCheckResourceAttrSet("vergecloud_waf_package.test", "name"),
-					resource.TestCheckResourceAttrSet("vergecloud_waf_package.test", "package_provider"),
+					resource.TestCheckResourceAttrSet(
+						"vergecloud_waf_package.test",
+						"package_provider",
+					),
 				),
 			},
 			// ImportState testing
@@ -32,9 +47,16 @@ func TestAccWAFPackageResource(t *testing.T) {
 			},
 			// Update and Read testing
 			{
-				Config: testAccWAFPackageResourceConfigDisabled("example.com", "owasp_core_ruleset"),
+				Config: testAccWAFPackageResourceConfigDisabled(
+					"example.com",
+					"owasp_core_ruleset",
+				),
 				Check: resource.ComposeAggregateTestCheckFunc(
-					resource.TestCheckResourceAttr("vergecloud_waf_package.test", "is_enabled", "false"),
+					resource.TestCheckResourceAttr(
+						"vergecloud_waf_package.test",
+						"is_enabled",
+						"false",
+					),
 				),
 			},
 			// Delete testing automatically occurs in TestCase
@@ -44,16 +66,32 @@ func TestAccWAFPackageResource(t *testing.T) {
 
 func TestAccWAFPackageResource_WithDisabledRules(t *testing.T) {
 	resource.Test(t, resource.TestCase{
-		PreCheck:                 func() { testAccPreCheck(t) },
-		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		PreCheck:                 func() { TestAccPreCheck(t) },
+		ProtoV6ProviderFactories: TestAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
 			{
 				Config: testAccWAFPackageResourceConfigWithDisabledRules("example.com"),
 				Check: resource.ComposeAggregateTestCheckFunc(
-					resource.TestCheckResourceAttr("vergecloud_waf_package.test", "domain_name", "example.com"),
-					resource.TestCheckResourceAttr("vergecloud_waf_package.test", "disabled_rules.#", "2"),
-					resource.TestCheckResourceAttr("vergecloud_waf_package.test", "disabled_rules.0", "rule_001"),
-					resource.TestCheckResourceAttr("vergecloud_waf_package.test", "disabled_rules.1", "rule_002"),
+					resource.TestCheckResourceAttr(
+						"vergecloud_waf_package.test",
+						"domain_name",
+						"example.com",
+					),
+					resource.TestCheckResourceAttr(
+						"vergecloud_waf_package.test",
+						"disabled_rules.#",
+						"2",
+					),
+					resource.TestCheckResourceAttr(
+						"vergecloud_waf_package.test",
+						"disabled_rules.0",
+						"rule_001",
+					),
+					resource.TestCheckResourceAttr(
+						"vergecloud_waf_package.test",
+						"disabled_rules.1",
+						"rule_002",
+					),
 				),
 			},
 		},
@@ -62,14 +100,22 @@ func TestAccWAFPackageResource_WithDisabledRules(t *testing.T) {
 
 func TestAccWAFPackageResource_WithParams(t *testing.T) {
 	resource.Test(t, resource.TestCase{
-		PreCheck:                 func() { testAccPreCheck(t) },
-		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		PreCheck:                 func() { TestAccPreCheck(t) },
+		ProtoV6ProviderFactories: TestAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
 			{
 				Config: testAccWAFPackageResourceConfigWithParams("example.com"),
 				Check: resource.ComposeAggregateTestCheckFunc(
-					resource.TestCheckResourceAttr("vergecloud_waf_package.test", "params.paranoia_level", "2"),
-					resource.TestCheckResourceAttr("vergecloud_waf_package.test", "params.anomaly_threshold", "5"),
+					resource.TestCheckResourceAttr(
+						"vergecloud_waf_package.test",
+						"params.paranoia_level",
+						"2",
+					),
+					resource.TestCheckResourceAttr(
+						"vergecloud_waf_package.test",
+						"params.anomaly_threshold",
+						"5",
+					),
 				),
 			},
 		},

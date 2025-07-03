@@ -3,25 +3,25 @@ package models
 
 import "time"
 
-// Domain represents a domain in VergeCloud
+// Domain represents a domain in VergeCloud.
 type Domain struct {
+	CreatedAt   time.Time `json:"created_at,omitempty"`
+	UpdatedAt   time.Time `json:"updated_at,omitempty"`
 	ID          string    `json:"id,omitempty"`
 	Name        string    `json:"name"`
 	DomainType  string    `json:"domain_type,omitempty"`
 	Status      string    `json:"status,omitempty"`
-	CreatedAt   time.Time `json:"created_at,omitempty"`
-	UpdatedAt   time.Time `json:"updated_at,omitempty"`
-	IsActive    bool      `json:"is_active,omitempty"`
 	NameServers []string  `json:"name_servers,omitempty"`
+	IsActive    bool      `json:"is_active,omitempty"`
 }
 
-// CreateDomainRequest represents the request to create a domain
+// CreateDomainRequest represents the request to create a domain.
 type CreateDomainRequest struct {
 	Domain     string `json:"domain"`
 	DomainType string `json:"domain_type,omitempty"`
 }
 
-// DNSRecord represents a DNS record
+// DNSRecord represents a DNS record.
 type DNSRecord struct {
 	ID       string `json:"id,omitempty"`
 	Name     string `json:"name"`
@@ -32,7 +32,7 @@ type DNSRecord struct {
 	Proxied  bool   `json:"proxied,omitempty"`
 }
 
-// CreateDNSRecordRequest represents the request to create a DNS record
+// CreateDNSRecordRequest represents the request to create a DNS record.
 type CreateDNSRecordRequest struct {
 	Name     string `json:"name"`
 	Type     string `json:"type"`
@@ -42,7 +42,7 @@ type CreateDNSRecordRequest struct {
 	Proxied  bool   `json:"proxied,omitempty"`
 }
 
-// UpdateDNSRecordRequest represents the request to update a DNS record
+// UpdateDNSRecordRequest represents the request to update a DNS record.
 type UpdateDNSRecordRequest struct {
 	Name     string `json:"name,omitempty"`
 	Type     string `json:"type,omitempty"`
@@ -52,118 +52,118 @@ type UpdateDNSRecordRequest struct {
 	Proxied  bool   `json:"proxied,omitempty"`
 }
 
-// FirewallRule represents a firewall rule
+// FirewallRule represents a firewall rule.
 type FirewallRule struct {
-	ID            string                 `json:"id,omitempty"`
-	Name          string                 `json:"name"`
-	FilterExpr    string                 `json:"filter_expr"`
-	Action        string                 `json:"action"`
-	ActionDetails map[string]interface{} `json:"action_details,omitempty"`
-	IsEnabled     bool                   `json:"is_enabled"`
-	Priority      int                    `json:"priority,omitempty"`
-	Note          string                 `json:"note,omitempty"`
+	ActionDetails map[string]any `json:"action_details,omitempty"`
+	ID            string         `json:"id,omitempty"`
+	Name          string         `json:"name"`
+	FilterExpr    string         `json:"filter_expr"`
+	Action        string         `json:"action"`
+	Note          string         `json:"note,omitempty"`
+	Priority      int            `json:"priority,omitempty"`
+	IsEnabled     bool           `json:"is_enabled"`
 }
 
-// CreateFirewallRuleRequest represents the request to create a firewall rule
+// CreateFirewallRuleRequest represents the request to create a firewall rule.
 type CreateFirewallRuleRequest struct {
-	Name          string                 `json:"name"`
-	FilterExpr    string                 `json:"filter_expr"`
-	Action        string                 `json:"action"`
-	ActionDetails map[string]interface{} `json:"action_details,omitempty"`
-	IsEnabled     bool                   `json:"is_enabled"`
-	Priority      int                    `json:"priority,omitempty"`
-	Note          string                 `json:"note,omitempty"`
+	ActionDetails map[string]any `json:"action_details,omitempty"`
+	Name          string         `json:"name"`
+	FilterExpr    string         `json:"filter_expr"`
+	Action        string         `json:"action"`
+	Note          string         `json:"note,omitempty"`
+	Priority      int            `json:"priority,omitempty"`
+	IsEnabled     bool           `json:"is_enabled"`
 }
 
-// UpdateFirewallRuleRequest represents the request to update a firewall rule
+// UpdateFirewallRuleRequest represents the request to update a firewall rule.
 type UpdateFirewallRuleRequest struct {
-	Name          string                 `json:"name,omitempty"`
-	FilterExpr    string                 `json:"filter_expr,omitempty"`
-	Action        string                 `json:"action,omitempty"`
-	ActionDetails map[string]interface{} `json:"action_details,omitempty"`
-	IsEnabled     *bool                  `json:"is_enabled,omitempty"`
-	Priority      int                    `json:"priority,omitempty"`
-	Note          string                 `json:"note,omitempty"`
+	ActionDetails map[string]any `json:"action_details,omitempty"`
+	IsEnabled     *bool          `json:"is_enabled,omitempty"`
+	Name          string         `json:"name,omitempty"`
+	FilterExpr    string         `json:"filter_expr,omitempty"`
+	Action        string         `json:"action,omitempty"`
+	Note          string         `json:"note,omitempty"`
+	Priority      int            `json:"priority,omitempty"`
 }
 
-// WAFPackage represents a WAF package
+// WAFPackage represents a WAF package.
 type WAFPackage struct {
-	ID               string                 `json:"id,omitempty"`
-	Name             string                 `json:"name"`
-	IsEnabled        bool                   `json:"is_enabled"`
-	Provider         string                 `json:"provider,omitempty"`
-	DisabledRules    []string               `json:"disabled_rules,omitempty"`
-	DisabledRulesets []string               `json:"disabled_rulesets,omitempty"`
-	Params           map[string]interface{} `json:"params,omitempty"`
-	ParamsSchema     map[string]interface{} `json:"params_schema,omitempty"`
+	Params           map[string]any `json:"params,omitempty"`
+	ParamsSchema     map[string]any `json:"params_schema,omitempty"`
+	ID               string         `json:"id,omitempty"`
+	Name             string         `json:"name"`
+	Provider         string         `json:"provider,omitempty"`
+	DisabledRules    []string       `json:"disabled_rules,omitempty"`
+	DisabledRulesets []string       `json:"disabled_rulesets,omitempty"`
+	IsEnabled        bool           `json:"is_enabled"`
 }
 
-// CreateWAFPackageRequest represents the request to create a WAF package
+// CreateWAFPackageRequest represents the request to create a WAF package.
 type CreateWAFPackageRequest struct {
 	ID string `json:"id"`
 }
 
-// UpdateWAFPackageRequest represents the request to update a WAF package
+// UpdateWAFPackageRequest represents the request to update a WAF package.
 type UpdateWAFPackageRequest struct {
-	IsEnabled        *bool                  `json:"is_enabled,omitempty"`
-	DisabledRules    []string               `json:"disabled_rules,omitempty"`
-	DisabledRulesets []string               `json:"disabled_rulesets,omitempty"`
-	Params           map[string]interface{} `json:"params,omitempty"`
+	IsEnabled        *bool          `json:"is_enabled,omitempty"`
+	Params           map[string]any `json:"params,omitempty"`
+	DisabledRules    []string       `json:"disabled_rules,omitempty"`
+	DisabledRulesets []string       `json:"disabled_rulesets,omitempty"`
 }
 
-// WAFRule represents a WAF rule
+// WAFRule represents a WAF rule.
 type WAFRule struct {
 	ID        string `json:"id,omitempty"`
 	RuleID    string `json:"rule_id"`
-	IsEnabled bool   `json:"is_enabled"`
 	Action    string `json:"action,omitempty"`
+	IsEnabled bool   `json:"is_enabled"`
 }
 
-// CreateWAFRuleRequest represents the request to create a WAF rule
+// CreateWAFRuleRequest represents the request to create a WAF rule.
 type CreateWAFRuleRequest struct {
 	RuleID    string `json:"rule_id"`
-	IsEnabled bool   `json:"is_enabled"`
 	Action    string `json:"action,omitempty"`
+	IsEnabled bool   `json:"is_enabled"`
 }
 
-// UpdateWAFRuleRequest represents the request to update a WAF rule
+// UpdateWAFRuleRequest represents the request to update a WAF rule.
 type UpdateWAFRuleRequest struct {
 	IsEnabled *bool  `json:"is_enabled,omitempty"`
 	Action    string `json:"action,omitempty"`
 }
 
-// SSLCertificate represents an SSL certificate
+// SSLCertificate represents an SSL certificate.
 type SSLCertificate struct {
-	ID          string    `json:"id,omitempty"`
-	DomainNames []string  `json:"domain_names,omitempty"`
-	Type        string    `json:"type,omitempty"`
-	Issuer      string    `json:"issuer,omitempty"`
-	KeyType     string    `json:"key_type,omitempty"`
-	Active      bool      `json:"active,omitempty"`
-	IsRevoked   bool      `json:"is_revoked,omitempty"`
 	CreatedAt   time.Time `json:"created_at,omitempty"`
 	UpdatedAt   time.Time `json:"updated_at,omitempty"`
 	ExpiryDate  time.Time `json:"expiry_date,omitempty"`
+	ID          string    `json:"id,omitempty"`
+	Type        string    `json:"type,omitempty"`
+	Issuer      string    `json:"issuer,omitempty"`
+	KeyType     string    `json:"key_type,omitempty"`
+	DomainNames []string  `json:"domain_names,omitempty"`
+	Active      bool      `json:"active,omitempty"`
+	IsRevoked   bool      `json:"is_revoked,omitempty"`
 }
 
-// CreateSSLCertificateRequest represents the request to issue an SSL certificate
+// CreateSSLCertificateRequest represents the request to issue an SSL certificate.
 type CreateSSLCertificateRequest struct {
-	DomainNames []string `json:"domain_names"`
 	KeyType     string   `json:"key_type,omitempty"`
+	DomainNames []string `json:"domain_names"`
 }
 
-// LoadBalancer represents a load balancer
+// LoadBalancer represents a load balancer.
 type LoadBalancer struct {
+	HealthCheck *LoadBalancerHealthCheck `json:"health_check,omitempty"`
 	ID          string                   `json:"id,omitempty"`
 	Name        string                   `json:"name"`
 	Description string                   `json:"description,omitempty"`
-	Enabled     bool                     `json:"enabled"`
-	Origins     []LoadBalancerOrigin     `json:"origins"`
-	HealthCheck *LoadBalancerHealthCheck `json:"health_check,omitempty"`
 	Region      string                   `json:"region,omitempty"`
+	Origins     []LoadBalancerOrigin     `json:"origins"`
+	Enabled     bool                     `json:"enabled"`
 }
 
-// LoadBalancerOrigin represents an origin server in a load balancer
+// LoadBalancerOrigin represents an origin server in a load balancer.
 type LoadBalancerOrigin struct {
 	Name    string `json:"name"`
 	Address string `json:"address"`
@@ -171,31 +171,31 @@ type LoadBalancerOrigin struct {
 	Enabled bool   `json:"enabled"`
 }
 
-// LoadBalancerHealthCheck represents health check configuration
+// LoadBalancerHealthCheck represents health check configuration.
 type LoadBalancerHealthCheck struct {
-	Enabled  bool   `json:"enabled"`
 	Path     string `json:"path,omitempty"`
 	Interval int    `json:"interval,omitempty"`
 	Timeout  int    `json:"timeout,omitempty"`
 	Retries  int    `json:"retries,omitempty"`
+	Enabled  bool   `json:"enabled"`
 }
 
-// CreateLoadBalancerRequest represents the request to create a load balancer
+// CreateLoadBalancerRequest represents the request to create a load balancer.
 type CreateLoadBalancerRequest struct {
+	HealthCheck *LoadBalancerHealthCheck `json:"health_check,omitempty"`
 	Name        string                   `json:"name"`
 	Description string                   `json:"description,omitempty"`
-	Enabled     bool                     `json:"enabled"`
-	Origins     []LoadBalancerOrigin     `json:"origins"`
-	HealthCheck *LoadBalancerHealthCheck `json:"health_check,omitempty"`
 	Region      string                   `json:"region,omitempty"`
+	Origins     []LoadBalancerOrigin     `json:"origins"`
+	Enabled     bool                     `json:"enabled"`
 }
 
-// UpdateLoadBalancerRequest represents the request to update a load balancer
+// UpdateLoadBalancerRequest represents the request to update a load balancer.
 type UpdateLoadBalancerRequest struct {
+	Enabled     *bool                    `json:"enabled,omitempty"`
+	HealthCheck *LoadBalancerHealthCheck `json:"health_check,omitempty"`
 	Name        string                   `json:"name,omitempty"`
 	Description string                   `json:"description,omitempty"`
-	Enabled     *bool                    `json:"enabled,omitempty"`
-	Origins     []LoadBalancerOrigin     `json:"origins,omitempty"`
-	HealthCheck *LoadBalancerHealthCheck `json:"health_check,omitempty"`
 	Region      string                   `json:"region,omitempty"`
+	Origins     []LoadBalancerOrigin     `json:"origins,omitempty"`
 }

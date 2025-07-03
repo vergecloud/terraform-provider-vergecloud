@@ -7,5 +7,8 @@ import (
 
 // NewAccelerationSettingsDataSource creates a new acceleration settings data source.
 func NewAccelerationSettingsDataSource() datasource.DataSource {
-	return CreateGenericDataSource("acceleration_settings", "Acceleration settings data source for VergeCloud CDN")
+	return CreateGenericDataSource(
+		"acceleration_settings",
+		"Acceleration settings data source for VergeCloud CDN",
+	)
 }

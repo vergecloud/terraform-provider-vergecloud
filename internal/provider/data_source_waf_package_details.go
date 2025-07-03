@@ -26,13 +26,15 @@ func NewWAFPackageDetailsDataSource() datasource.DataSource {
 
 // Metadata sets the data source type name.
 func (d *WAFPackageDetailsDataSource) Metadata(_ context.Context, req datasource.MetadataRequest,
-	resp *datasource.MetadataResponse) {
+	resp *datasource.MetadataResponse,
+) {
 	resp.TypeName = req.ProviderTypeName + "_waf_package_details"
 }
 
 // Schema defines the schema for the WAF package details data source.
 func (d *WAFPackageDetailsDataSource) Schema(_ context.Context, _ datasource.SchemaRequest,
-	resp *datasource.SchemaResponse) {
+	resp *datasource.SchemaResponse,
+) {
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "WAF package details data source for VergeCloud CDN",
 		Attributes: map[string]schema.Attribute{
@@ -49,12 +51,19 @@ func (d *WAFPackageDetailsDataSource) Schema(_ context.Context, _ datasource.Sch
 }
 
 // Configure sets up the data source with the provider client.
-func (d *WAFPackageDetailsDataSource) Configure(ctx context.Context, req datasource.ConfigureRequest,
-	resp *datasource.ConfigureResponse) {
+func (d *WAFPackageDetailsDataSource) Configure(
+	ctx context.Context,
+	req datasource.ConfigureRequest,
+	resp *datasource.ConfigureResponse,
+) {
 	ConfigureDataSource(ctx, req, resp, d)
 }
 
 // Read fetches WAF package details data.
-func (d *WAFPackageDetailsDataSource) Read(_ context.Context, _ datasource.ReadRequest, resp *datasource.ReadResponse) {
+func (d *WAFPackageDetailsDataSource) Read(
+	_ context.Context,
+	_ datasource.ReadRequest,
+	resp *datasource.ReadResponse,
+) {
 	NotImplementedRead("WAF package details", resp)
 }

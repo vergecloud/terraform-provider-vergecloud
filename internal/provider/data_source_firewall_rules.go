@@ -7,5 +7,8 @@ import (
 
 // NewFirewallRulesDataSource creates a new firewall rules data source.
 func NewFirewallRulesDataSource() datasource.DataSource {
-	return CreateGenericDataSource("firewall_rules", "Firewall rules data source for VergeCloud CDN")
+	return CreateGenericDataSource(
+		"firewall_rules",
+		"Firewall rules data source for VergeCloud CDN",
+	)
 }

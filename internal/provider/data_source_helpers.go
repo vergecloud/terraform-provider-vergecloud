@@ -10,15 +10,20 @@ import (
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/client"
 )
 
-// DataSourceWithClient represents a data source that has a client field.
-type DataSourceWithClient interface {
+// ClientConfigurable represents a component that can be configured with a client.
+// This interface is used by both data sources and resources to provide a consistent
+// way to inject the API client during provider configuration.
+type ClientConfigurable interface {
+	// SetClient configures the API client for the component.
+	// This method is called during the Configure phase of the Terraform lifecycle.
 	SetClient(client *client.Client)
 }
 
 // ConfigureDataSource is a shared helper function for configuring data sources with the provider client.
 // It handles the common boilerplate of checking provider data and setting the client.
 func ConfigureDataSource(_ context.Context, req datasource.ConfigureRequest,
-	resp *datasource.ConfigureResponse, ds DataSourceWithClient) {
+	resp *datasource.ConfigureResponse, ds ClientConfigurable,
+) {
 	if req.ProviderData == nil {
 		return
 	}
@@ -29,6 +34,7 @@ func ConfigureDataSource(_ context.Context, req datasource.ConfigureRequest,
 			"Unexpected Data Source Configure Type",
 			fmt.Sprintf("Expected *client.Client, got: %T", req.ProviderData),
 		)
+
 		return
 	}
 
@@ -37,15 +43,15 @@ func ConfigureDataSource(_ context.Context, req datasource.ConfigureRequest,
 
 // BasicDataSourceImplementation provides a common implementation for basic data sources.
 type BasicDataSourceImplementation struct {
-	client   *client.Client
-	typeName string
+	client      *client.Client
+	typeName    string
 	description string
 }
 
 // NewBasicDataSourceImplementation creates a new basic data source implementation.
 func NewBasicDataSourceImplementation(typeName, description string) *BasicDataSourceImplementation {
 	return &BasicDataSourceImplementation{
-		typeName: typeName,
+		typeName:    typeName,
 		description: description,
 	}
 }
@@ -57,25 +63,31 @@ func (d *BasicDataSourceImplementation) SetClient(client *client.Client) {
 
 // Metadata sets the data source type name.
 func (d *BasicDataSourceImplementation) Metadata(_ context.Context, req datasource.MetadataRequest,
-	resp *datasource.MetadataResponse) {
+	resp *datasource.MetadataResponse,
+) {
 	resp.TypeName = req.ProviderTypeName + "_" + d.typeName
 }
 
 // Schema defines the schema for the data source.
 func (d *BasicDataSourceImplementation) Schema(_ context.Context, _ datasource.SchemaRequest,
-	resp *datasource.SchemaResponse) {
+	resp *datasource.SchemaResponse,
+) {
 	resp.Schema = CreateBasicDomainSchema(d.description)
 }
 
 // Configure sets up the data source with the provider client.
-func (d *BasicDataSourceImplementation) Configure(ctx context.Context, req datasource.ConfigureRequest,
-	resp *datasource.ConfigureResponse) {
+func (d *BasicDataSourceImplementation) Configure(
+	ctx context.Context,
+	req datasource.ConfigureRequest,
+	resp *datasource.ConfigureResponse,
+) {
 	ConfigureDataSource(ctx, req, resp, d)
 }
 
 // Read fetches data (placeholder implementation).
 func (d *BasicDataSourceImplementation) Read(_ context.Context, _ datasource.ReadRequest,
-	resp *datasource.ReadResponse) {
+	resp *datasource.ReadResponse,
+) {
 	NotImplementedRead(d.description, resp)
 }
 
@@ -96,8 +108,10 @@ func CreateBasicDomainSchema(description string) schema.Schema {
 // NotImplementedRead is a shared helper for data sources that are not yet implemented.
 // It adds a consistent "Not Implemented" error message.
 func NotImplementedRead(resourceType string, resp *datasource.ReadResponse) {
-	resp.Diagnostics.AddError("Not Implemented",
-		fmt.Sprintf("%s data source is not yet implemented", resourceType))
+	resp.Diagnostics.AddError(
+		"Not Implemented",
+		resourceType+" data source is not yet implemented",
+	)
 }
 
 // CreateGenericDataSource creates a generic data source with the specified type name and description.

@@ -22,12 +22,17 @@ func NewDNSRecordsDataSource() datasource.DataSource {
 
 // Metadata sets the data source type name.
 func (d *DNSRecordsDataSource) Metadata(_ context.Context, req datasource.MetadataRequest,
-	resp *datasource.MetadataResponse) {
+	resp *datasource.MetadataResponse,
+) {
 	resp.TypeName = req.ProviderTypeName + "_dns_records"
 }
 
 // Schema defines the schema for the DNS records data source.
-func (d *DNSRecordsDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
+func (d *DNSRecordsDataSource) Schema(
+	_ context.Context,
+	_ datasource.SchemaRequest,
+	resp *datasource.SchemaResponse,
+) {
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Fetch DNS records for a domain.",
 		Attributes: map[string]schema.Attribute{
@@ -69,22 +74,30 @@ func (d *DNSRecordsDataSource) Schema(_ context.Context, _ datasource.SchemaRequ
 
 // Configure sets up the data source with the provider client.
 func (d *DNSRecordsDataSource) Configure(_ context.Context, req datasource.ConfigureRequest,
-	resp *datasource.ConfigureResponse) {
+	resp *datasource.ConfigureResponse,
+) {
 	if req.ProviderData == nil {
 		return
 	}
+
 	client, ok := req.ProviderData.(*client.Client)
 	if !ok {
 		resp.Diagnostics.AddError(
 			"Unexpected Data Source Configure Type",
 			fmt.Sprintf("Expected *client.Client, got: %T", req.ProviderData),
 		)
+
 		return
 	}
+
 	d.client = client
 }
 
 // Read fetches DNS records data.
-func (d *DNSRecordsDataSource) Read(_ context.Context, _ datasource.ReadRequest, resp *datasource.ReadResponse) {
+func (d *DNSRecordsDataSource) Read(
+	_ context.Context,
+	_ datasource.ReadRequest,
+	resp *datasource.ReadResponse,
+) {
 	resp.Diagnostics.AddError("Not Implemented", "DNS records data source is not yet implemented")
 }

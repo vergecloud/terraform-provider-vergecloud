@@ -180,6 +180,21 @@ All Go setup actions include:
 - Caching enabled for improved performance
 - Consistent configuration across all workflows
 
+### Security and Linting Fixes
+Fixed multiple issues with security scanning and linting:
+
+- **golangci-lint**: Updated configuration to remove deprecated options (`skip-pkg-cache`, `skip-build-cache`, `version`, `uniq-by-line`, `check-shadowing`, `min-confidence`)
+- **SARIF uploads**: Made conditional on file existence and added `continue-on-error` for repositories without Code Security enabled
+- **gosec scanning**: Improved error handling and output formatting
+- **Trivy scanning**: Enhanced reliability with proper file checks
+
+### Code Security Requirements
+**Note**: SARIF file uploads require GitHub Code Security to be enabled. If not enabled:
+- Security scans will still run and generate reports
+- SARIF uploads will fail gracefully with `continue-on-error: true`
+- Artifacts will still be uploaded for manual review
+- Enable Code Security in repository settings for full integration
+
 ## Future Considerations
 
 ### Potential Improvements

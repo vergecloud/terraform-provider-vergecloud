@@ -7,5 +7,8 @@ import (
 
 // NewFirewallSettingsDataSource creates a new firewall settings data source.
 func NewFirewallSettingsDataSource() datasource.DataSource {
-	return CreateGenericDataSource("firewall_settings", "Firewall settings data source for VergeCloud CDN")
+	return CreateGenericDataSource(
+		"firewall_settings",
+		"Firewall settings data source for VergeCloud CDN",
+	)
 }

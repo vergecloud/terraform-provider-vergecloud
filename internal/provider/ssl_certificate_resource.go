@@ -17,8 +17,10 @@ import (
 )
 
 // Ensure provider defined types fully satisfy framework interfaces.
-var _ resource.Resource = &SSLCertificateResource{}
-var _ resource.ResourceWithImportState = &SSLCertificateResource{}
+var (
+	_ resource.Resource                = &SSLCertificateResource{}
+	_ resource.ResourceWithImportState = &SSLCertificateResource{}
+)
 
 // NewSSLCertificateResource creates a new SSL certificate resource.
 func NewSSLCertificateResource() resource.Resource {
@@ -32,27 +34,32 @@ type SSLCertificateResource struct {
 
 // SSLCertificateResourceModel describes the resource data model.
 type SSLCertificateResourceModel struct {
+	DomainNames types.List   `tfsdk:"domain_names"`
 	ID          types.String `tfsdk:"id"`
 	DomainName  types.String `tfsdk:"domain_name"`
-	DomainNames types.List   `tfsdk:"domain_names"`
 	Type        types.String `tfsdk:"type"`
 	Issuer      types.String `tfsdk:"issuer"`
 	KeyType     types.String `tfsdk:"key_type"`
-	Active      types.Bool   `tfsdk:"active"`
-	IsRevoked   types.Bool   `tfsdk:"is_revoked"`
 	CreatedAt   types.String `tfsdk:"created_at"`
 	UpdatedAt   types.String `tfsdk:"updated_at"`
 	ExpiryDate  types.String `tfsdk:"expiry_date"`
+	Active      types.Bool   `tfsdk:"active"`
+	IsRevoked   types.Bool   `tfsdk:"is_revoked"`
 }
 
 // Metadata sets the resource type name.
 func (r *SSLCertificateResource) Metadata(_ context.Context, req resource.MetadataRequest,
-	resp *resource.MetadataResponse) {
+	resp *resource.MetadataResponse,
+) {
 	resp.TypeName = req.ProviderTypeName + "_ssl_certificate"
 }
 
 // Schema defines the schema for the SSL certificate resource.
-func (r *SSLCertificateResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
+func (r *SSLCertificateResource) Schema(
+	_ context.Context,
+	_ resource.SchemaRequest,
+	resp *resource.SchemaResponse,
+) {
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "SSL certificate resource for VergeCloud CDN",
 		Attributes: map[string]schema.Attribute{
@@ -115,9 +122,10 @@ func (r *SSLCertificateResource) Schema(_ context.Context, _ resource.SchemaRequ
 	}
 }
 
-// Configure configures the SSL certificate resource
+// Configure configures the SSL certificate resource.
 func (r *SSLCertificateResource) Configure(_ context.Context, req resource.ConfigureRequest,
-	resp *resource.ConfigureResponse) {
+	resp *resource.ConfigureResponse,
+) {
 	// Prevent panic if the provider has not been configured.
 	if req.ProviderData == nil {
 		return
@@ -140,9 +148,10 @@ func (r *SSLCertificateResource) Configure(_ context.Context, req resource.Confi
 	r.client = client
 }
 
-// Create creates a SSL certificate in the API
+// Create creates a SSL certificate in the API.
 func (r *SSLCertificateResource) Create(ctx context.Context, req resource.CreateRequest,
-	resp *resource.CreateResponse) {
+	resp *resource.CreateResponse,
+) {
 	var data SSLCertificateResourceModel
 
 	// Read Terraform plan data into the model
@@ -155,6 +164,7 @@ func (r *SSLCertificateResource) Create(ctx context.Context, req resource.Create
 	// Convert domain names from list
 	var domainNames []string
 	resp.Diagnostics.Append(data.DomainNames.ElementsAs(ctx, &domainNames, false)...)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -167,6 +177,7 @@ func (r *SSLCertificateResource) Create(ctx context.Context, req resource.Create
 
 	// Call API
 	var certificate models.SSLCertificate
+
 	path := r.client.BuildPath(
 		"/v1/ssl/{domain}/certificates", map[string]string{
 			"domain": data.DomainName.ValueString(),
@@ -175,12 +186,17 @@ func (r *SSLCertificateResource) Create(ctx context.Context, req resource.Create
 
 	err := r.client.Post(ctx, path, createReq, &certificate)
 	if err != nil {
-		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to create SSL certificate, got error: %s", err))
+		resp.Diagnostics.AddError(
+			"Client Error",
+			fmt.Sprintf("Unable to create SSL certificate, got error: %s", err),
+		)
+
 		return
 	}
 
 	// Map response back to schema
 	r.mapSSLCertificateToModel(ctx, &certificate, &data, &resp.Diagnostics)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -189,31 +205,60 @@ func (r *SSLCertificateResource) Create(ctx context.Context, req resource.Create
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
-// Read reads a SSL certificate from the API
-func (r *SSLCertificateResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
-	var data SSLCertificateResourceModel
-	var certificate models.SSLCertificate
+// Read reads a SSL certificate from the API.
+func (r *SSLCertificateResource) Read(
+	ctx context.Context,
+	req resource.ReadRequest,
+	resp *resource.ReadResponse,
+) {
+	var (
+		data        SSLCertificateResourceModel
+		certificate models.SSLCertificate
+	)
 
 	config := ResourceReadConfig{
 		APIPath: "/v1/ssl/{domain}/certificates/{id}",
-		PathParams: func(data interface{}) map[string]string {
-			d := data.(*SSLCertificateResourceModel)
+		PathParams: func(data any) map[string]string {
+			d, ok := data.(*SSLCertificateResourceModel)
+			if !ok {
+				return map[string]string{}
+			}
 			return map[string]string{
 				"domain": d.DomainName.ValueString(),
 				"id":     d.ID.ValueString(),
 			}
 		},
 		ResourceName: "SSL certificate",
-		MapToModel: func(ctx context.Context, apiResponse interface{}, data interface{}, diags *diag.Diagnostics) {
-			r.mapSSLCertificateToModel(ctx, apiResponse.(*models.SSLCertificate), data.(*SSLCertificateResourceModel), diags)
+		MapToModel: func(ctx context.Context, apiResponse, data any, diags *diag.Diagnostics) {
+			certificate, ok := apiResponse.(*models.SSLCertificate)
+			if !ok {
+				diags.AddError(
+					"Type Assertion Error",
+					"Failed to convert API response to SSLCertificate model",
+				)
+				return
+			}
+			model, ok := data.(*SSLCertificateResourceModel)
+			if !ok {
+				diags.AddError(
+					"Type Assertion Error",
+					"Failed to convert data to SSLCertificateResourceModel",
+				)
+				return
+			}
+			r.mapSSLCertificateToModel(ctx, certificate, model, diags)
 		},
 	}
 
 	GenericResourceRead(ctx, req, resp, r.client, config, &data, &certificate)
 }
 
-// Update updates a SSL certificate in the API
-func (r *SSLCertificateResource) Update(_ context.Context, _ resource.UpdateRequest, resp *resource.UpdateResponse) {
+// Update updates a SSL certificate in the API.
+func (r *SSLCertificateResource) Update(
+	_ context.Context,
+	_ resource.UpdateRequest,
+	resp *resource.UpdateResponse,
+) {
 	// SSL certificates typically don't support updates - they require replacement
 	resp.Diagnostics.AddError(
 		"Update Not Supported",
@@ -221,9 +266,10 @@ func (r *SSLCertificateResource) Update(_ context.Context, _ resource.UpdateRequ
 	)
 }
 
-// Delete deletes a SSL certificate from the API
+// Delete deletes a SSL certificate from the API.
 func (r *SSLCertificateResource) Delete(ctx context.Context, req resource.DeleteRequest,
-	resp *resource.DeleteResponse) {
+	resp *resource.DeleteResponse,
+) {
 	var data SSLCertificateResourceModel
 
 	// Read Terraform prior state data into the model
@@ -243,20 +289,29 @@ func (r *SSLCertificateResource) Delete(ctx context.Context, req resource.Delete
 
 	err := r.client.Delete(ctx, path)
 	if err != nil {
-		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to delete SSL certificate, got error: %s", err))
+		resp.Diagnostics.AddError(
+			"Client Error",
+			fmt.Sprintf("Unable to delete SSL certificate, got error: %s", err),
+		)
+
 		return
 	}
 }
 
-// ImportState imports a SSL certificate from the API
+// ImportState imports a SSL certificate from the API.
 func (r *SSLCertificateResource) ImportState(ctx context.Context, req resource.ImportStateRequest,
-	resp *resource.ImportStateResponse) {
+	resp *resource.ImportStateResponse,
+) {
 	resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
 }
 
-// Helper function to map SSL certificate to model
-func (r *SSLCertificateResource) mapSSLCertificateToModel(ctx context.Context, certificate *models.SSLCertificate,
-	data *SSLCertificateResourceModel, diagnostics *diag.Diagnostics) {
+// Helper function to map SSL certificate to model.
+func (r *SSLCertificateResource) mapSSLCertificateToModel(
+	ctx context.Context,
+	certificate *models.SSLCertificate,
+	data *SSLCertificateResourceModel,
+	diagnostics *diag.Diagnostics,
+) {
 	data.ID = types.StringValue(certificate.ID)
 	data.Type = types.StringValue(certificate.Type)
 	data.Issuer = types.StringValue(certificate.Issuer)
@@ -270,11 +325,14 @@ func (r *SSLCertificateResource) mapSSLCertificateToModel(ctx context.Context, c
 		for i, domain := range certificate.DomainNames {
 			domainNames[i] = types.StringValue(domain)
 		}
+
 		domainNamesList, diags := types.ListValueFrom(ctx, types.StringType, domainNames)
 		diagnostics.Append(diags...)
+
 		if diagnostics.HasError() {
 			return
 		}
+
 		data.DomainNames = domainNamesList
 	}
 

@@ -7,5 +7,8 @@ import (
 
 // NewLoadBalancersDataSource creates a new load balancers data source.
 func NewLoadBalancersDataSource() datasource.DataSource {
-	return CreateGenericDataSource("load_balancers", "Load balancers data source for VergeCloud CDN")
+	return CreateGenericDataSource(
+		"load_balancers",
+		"Load balancers data source for VergeCloud CDN",
+	)
 }

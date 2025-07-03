@@ -21,6 +21,7 @@ func ServerFactory(version string) func() tfprotov6.ProviderServer {
 		if err != nil {
 			panic(fmt.Sprintf("failed to create provider server: %v", err))
 		}
+
 		return server
 	}
 }

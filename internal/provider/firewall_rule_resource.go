@@ -16,8 +16,10 @@ import (
 )
 
 // Ensure provider defined types fully satisfy framework interfaces.
-var _ resource.Resource = &FirewallRuleResource{}
-var _ resource.ResourceWithImportState = &FirewallRuleResource{}
+var (
+	_ resource.Resource                = &FirewallRuleResource{}
+	_ resource.ResourceWithImportState = &FirewallRuleResource{}
+)
 
 // NewFirewallRuleResource creates a new firewall rule resource.
 func NewFirewallRuleResource() resource.Resource {
@@ -31,15 +33,15 @@ type FirewallRuleResource struct {
 
 // FirewallRuleResourceModel describes the resource data model.
 type FirewallRuleResourceModel struct {
+	ActionDetails types.Map    `tfsdk:"action_details"`
 	ID            types.String `tfsdk:"id"`
 	DomainName    types.String `tfsdk:"domain_name"`
 	Name          types.String `tfsdk:"name"`
 	FilterExpr    types.String `tfsdk:"filter_expr"`
 	Action        types.String `tfsdk:"action"`
-	ActionDetails types.Map    `tfsdk:"action_details"`
-	IsEnabled     types.Bool   `tfsdk:"is_enabled"`
-	Priority      types.Int64  `tfsdk:"priority"`
 	Note          types.String `tfsdk:"note"`
+	Priority      types.Int64  `tfsdk:"priority"`
+	IsEnabled     types.Bool   `tfsdk:"is_enabled"`
 }
 
 // Metadata sets the resource type name.
@@ -130,67 +132,22 @@ func (r *FirewallRuleResource) Configure(
 	r.client = client
 }
 
-// convertActionDetails converts action_details map from Terraform to API format.
-func (r *FirewallRuleResource) convertActionDetails(
-	ctx context.Context, data *FirewallRuleResourceModel, diags *diag.Diagnostics,
-) (map[string]interface{}, bool) {
-	var actionDetails map[string]interface{}
-	if !data.ActionDetails.IsNull() && !data.ActionDetails.IsUnknown() {
-		actionDetailsMap := make(map[string]string)
-		diags.Append(data.ActionDetails.ElementsAs(ctx, &actionDetailsMap, false)...)
-		if diags.HasError() {
-			return nil, false
-		}
-
-		actionDetails = make(map[string]interface{})
-		for k, v := range actionDetailsMap {
-			actionDetails[k] = v
-		}
-	}
-	return actionDetails, true
-}
-
-// mapFirewallRuleToModel maps API response to Terraform model.
-func (r *FirewallRuleResource) mapFirewallRuleToModel(
-	ctx context.Context, rule *models.FirewallRule, data *FirewallRuleResourceModel, diags *diag.Diagnostics,
-) bool {
-	data.ID = types.StringValue(rule.ID)
-	data.Name = types.StringValue(rule.Name)
-	data.FilterExpr = types.StringValue(rule.FilterExpr)
-	data.Action = types.StringValue(rule.Action)
-	data.IsEnabled = types.BoolValue(rule.IsEnabled)
-	data.Priority = types.Int64Value(int64(rule.Priority))
-	data.Note = types.StringValue(rule.Note)
-
-	// Convert action details back to map
-	if rule.ActionDetails != nil {
-		actionDetailsMap := make(map[string]string)
-		for k, v := range rule.ActionDetails {
-			if str, ok := v.(string); ok {
-				actionDetailsMap[k] = str
-			}
-		}
-		actionDetailsValue, diagsLocal := types.MapValueFrom(ctx, types.StringType, actionDetailsMap)
-		diags.Append(diagsLocal...)
-		if diags.HasError() {
-			return false
-		}
-		data.ActionDetails = actionDetailsValue
-	}
-	return true
-}
-
 // Create creates a new firewall rule resource.
-func (r *FirewallRuleResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+func (r *FirewallRuleResource) Create(
+	ctx context.Context,
+	req resource.CreateRequest,
+	resp *resource.CreateResponse,
+) {
 	var data FirewallRuleResourceModel
 
 	// Read Terraform plan data into the model
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
-	// Convert action_details map to map[string]interface{}
+	// Convert action_details map to map[string]any
 	actionDetails, ok := r.convertActionDetails(ctx, &data, &resp.Diagnostics)
 	if !ok {
 		return
@@ -209,6 +166,7 @@ func (r *FirewallRuleResource) Create(ctx context.Context, req resource.CreateRe
 
 	// Call API
 	var rule models.FirewallRule
+
 	path := r.client.BuildPath(
 		"/v1/firewall/{domain}/rules", map[string]string{
 			"domain": data.DomainName.ValueString(),
@@ -217,7 +175,11 @@ func (r *FirewallRuleResource) Create(ctx context.Context, req resource.CreateRe
 
 	err := r.client.Post(ctx, path, createReq, &rule)
 	if err != nil {
-		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to create firewall rule, got error: %s", err))
+		resp.Diagnostics.AddError(
+			"Client Error",
+			fmt.Sprintf("Unable to create firewall rule, got error: %s", err),
+		)
+
 		return
 	}
 
@@ -230,8 +192,12 @@ func (r *FirewallRuleResource) Create(ctx context.Context, req resource.CreateRe
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
-// Read reads a firewall rule from the API
-func (r *FirewallRuleResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
+// Read reads a firewall rule from the API.
+func (r *FirewallRuleResource) Read(
+	ctx context.Context,
+	req resource.ReadRequest,
+	resp *resource.ReadResponse,
+) {
 	var data FirewallRuleResourceModel
 
 	// Read Terraform prior state data into the model
@@ -243,6 +209,7 @@ func (r *FirewallRuleResource) Read(ctx context.Context, req resource.ReadReques
 
 	// Get firewall rule from API
 	var rule models.FirewallRule
+
 	path := r.client.BuildPath(
 		"/v1/firewall/{domain}/rules/{id}", map[string]string{
 			"domain": data.DomainName.ValueString(),
@@ -256,7 +223,12 @@ func (r *FirewallRuleResource) Read(ctx context.Context, req resource.ReadReques
 			resp.State.RemoveResource(ctx)
 			return
 		}
-		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to read firewall rule, got error: %s", err))
+
+		resp.Diagnostics.AddError(
+			"Client Error",
+			fmt.Sprintf("Unable to read firewall rule, got error: %s", err),
+		)
+
 		return
 	}
 
@@ -269,17 +241,22 @@ func (r *FirewallRuleResource) Read(ctx context.Context, req resource.ReadReques
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
-// Update updates a firewall rule in the API
-func (r *FirewallRuleResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+// Update updates a firewall rule in the API.
+func (r *FirewallRuleResource) Update(
+	ctx context.Context,
+	req resource.UpdateRequest,
+	resp *resource.UpdateResponse,
+) {
 	var data FirewallRuleResourceModel
 
 	// Read Terraform plan data into the model
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
-	// Convert action_details map to map[string]interface{}
+	// Convert action_details map to map[string]any
 	actionDetails, ok := r.convertActionDetails(ctx, &data, &resp.Diagnostics)
 	if !ok {
 		return
@@ -298,6 +275,7 @@ func (r *FirewallRuleResource) Update(ctx context.Context, req resource.UpdateRe
 
 	// Call API
 	var rule models.FirewallRule
+
 	path := r.client.BuildPath(
 		"/v1/firewall/{domain}/rules/{id}", map[string]string{
 			"domain": data.DomainName.ValueString(),
@@ -307,7 +285,11 @@ func (r *FirewallRuleResource) Update(ctx context.Context, req resource.UpdateRe
 
 	err := r.client.Put(ctx, path, updateReq, &rule)
 	if err != nil {
-		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to update firewall rule, got error: %s", err))
+		resp.Diagnostics.AddError(
+			"Client Error",
+			fmt.Sprintf("Unable to update firewall rule, got error: %s", err),
+		)
+
 		return
 	}
 
@@ -320,8 +302,12 @@ func (r *FirewallRuleResource) Update(ctx context.Context, req resource.UpdateRe
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
-// Delete deletes a firewall rule from the API
-func (r *FirewallRuleResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
+// Delete deletes a firewall rule from the API.
+func (r *FirewallRuleResource) Delete(
+	ctx context.Context,
+	req resource.DeleteRequest,
+	resp *resource.DeleteResponse,
+) {
 	var data FirewallRuleResourceModel
 
 	// Read Terraform prior state data into the model
@@ -341,14 +327,81 @@ func (r *FirewallRuleResource) Delete(ctx context.Context, req resource.DeleteRe
 
 	err := r.client.Delete(ctx, path)
 	if err != nil {
-		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to delete firewall rule, got error: %s", err))
+		resp.Diagnostics.AddError(
+			"Client Error",
+			fmt.Sprintf("Unable to delete firewall rule, got error: %s", err),
+		)
+
 		return
 	}
 }
 
-// ImportState imports a firewall rule from the API
+// ImportState imports a firewall rule from the API.
 func (r *FirewallRuleResource) ImportState(
 	ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse,
 ) {
 	resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
+}
+
+// convertActionDetails converts action_details map from Terraform to API format.
+func (r *FirewallRuleResource) convertActionDetails(
+	ctx context.Context, data *FirewallRuleResourceModel, diags *diag.Diagnostics,
+) (map[string]any, bool) {
+	var actionDetails map[string]any
+	if !data.ActionDetails.IsNull() && !data.ActionDetails.IsUnknown() {
+		actionDetailsMap := make(map[string]string)
+		diags.Append(data.ActionDetails.ElementsAs(ctx, &actionDetailsMap, false)...)
+
+		if diags.HasError() {
+			return nil, false
+		}
+
+		actionDetails = make(map[string]any)
+		for k, v := range actionDetailsMap {
+			actionDetails[k] = v
+		}
+	}
+
+	return actionDetails, true
+}
+
+// mapFirewallRuleToModel maps API response to Terraform model.
+func (r *FirewallRuleResource) mapFirewallRuleToModel(
+	ctx context.Context,
+	rule *models.FirewallRule,
+	data *FirewallRuleResourceModel,
+	diags *diag.Diagnostics,
+) bool {
+	data.ID = types.StringValue(rule.ID)
+	data.Name = types.StringValue(rule.Name)
+	data.FilterExpr = types.StringValue(rule.FilterExpr)
+	data.Action = types.StringValue(rule.Action)
+	data.IsEnabled = types.BoolValue(rule.IsEnabled)
+	data.Priority = types.Int64Value(int64(rule.Priority))
+	data.Note = types.StringValue(rule.Note)
+
+	// Convert action details back to map
+	if rule.ActionDetails != nil {
+		actionDetailsMap := make(map[string]string)
+		for k, v := range rule.ActionDetails {
+			if str, ok := v.(string); ok {
+				actionDetailsMap[k] = str
+			}
+		}
+
+		actionDetailsValue, diagsLocal := types.MapValueFrom(
+			ctx,
+			types.StringType,
+			actionDetailsMap,
+		)
+		diags.Append(diagsLocal...)
+
+		if diags.HasError() {
+			return false
+		}
+
+		data.ActionDetails = actionDetailsValue
+	}
+
+	return true
 }

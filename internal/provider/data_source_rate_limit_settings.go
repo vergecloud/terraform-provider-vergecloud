@@ -7,5 +7,8 @@ import (
 
 // NewRateLimitSettingsDataSource creates a new rate limit settings data source.
 func NewRateLimitSettingsDataSource() datasource.DataSource {
-	return CreateGenericDataSource("rate_limit_settings", "Rate limit settings data source for VergeCloud CDN")
+	return CreateGenericDataSource(
+		"rate_limit_settings",
+		"Rate limit settings data source for VergeCloud CDN",
+	)
 }

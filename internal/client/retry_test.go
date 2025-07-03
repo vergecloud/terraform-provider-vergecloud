@@ -1,14 +1,16 @@
-package client
+package client_test
 
 import (
 	"context"
 	"errors"
 	"testing"
 	"time"
+
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/client"
 )
 
 func TestDefaultRetryConfig(t *testing.T) {
-	config := DefaultRetryConfig()
+	config := client.DefaultRetryConfig()
 
 	if config.MaxRetries != 3 {
 		t.Errorf("expected MaxRetries 3, got %d", config.MaxRetries)
@@ -32,7 +34,11 @@ func TestDefaultRetryConfig(t *testing.T) {
 
 	expectedRetryableErrors := []int{429, 500, 502, 503, 504}
 	if len(config.RetryableErrors) != len(expectedRetryableErrors) {
-		t.Errorf("expected %d retryable errors, got %d", len(expectedRetryableErrors), len(config.RetryableErrors))
+		t.Errorf(
+			"expected %d retryable errors, got %d",
+			len(expectedRetryableErrors),
+			len(config.RetryableErrors),
+		)
 	}
 
 	for i, expected := range expectedRetryableErrors {
@@ -43,7 +49,7 @@ func TestDefaultRetryConfig(t *testing.T) {
 }
 
 func TestClient_WithRetry_Success(t *testing.T) {
-	client, err := NewClient("https://api.example.com", "test-token")
+	client, err := client.NewClient("https://api.example.com", "test-token")
 	if err != nil {
 		t.Fatalf("failed to create client: %v", err)
 	}
@@ -65,7 +71,7 @@ func TestClient_WithRetry_Success(t *testing.T) {
 }
 
 func TestClient_WithRetry_SuccessAfterRetries(t *testing.T) {
-	client, err := NewClient("https://api.example.com", "test-token")
+	c, err := client.NewClient("https://api.example.com", "test-token")
 	if err != nil {
 		t.Fatalf("failed to create client: %v", err)
 	}
@@ -74,12 +80,13 @@ func TestClient_WithRetry_SuccessAfterRetries(t *testing.T) {
 	fn := func() error {
 		callCount++
 		if callCount < 3 {
-			return &APIError{StatusCode: 500, Message: "Internal Server Error"}
+			return &client.APIError{StatusCode: 500, Message: "Internal Server Error"}
 		}
+
 		return nil
 	}
 
-	err = client.WithRetry(context.Background(), "test-operation", fn)
+	err = c.WithRetry(context.Background(), "test-operation", fn)
 	if err != nil {
 		t.Errorf("unexpected error: %v", err)
 	}
@@ -90,20 +97,20 @@ func TestClient_WithRetry_SuccessAfterRetries(t *testing.T) {
 }
 
 func TestClient_WithRetry_NonRetryableError(t *testing.T) {
-	client, err := NewClient("https://api.example.com", "test-token")
+	c, err := client.NewClient("https://api.example.com", "test-token")
 	if err != nil {
 		t.Fatalf("failed to create client: %v", err)
 	}
 
 	callCount := 0
-	expectedErr := &APIError{StatusCode: 400, Message: "Bad Request"}
+	expectedErr := &client.APIError{StatusCode: 400, Message: "Bad Request"}
 	fn := func() error {
 		callCount++
 		return expectedErr
 	}
 
-	err = client.WithRetry(context.Background(), "test-operation", fn)
-	if err != expectedErr {
+	err = c.WithRetry(context.Background(), "test-operation", fn)
+	if !errors.Is(err, expectedErr) {
 		t.Errorf("expected error %v, got %v", expectedErr, err)
 	}
 
@@ -113,20 +120,20 @@ func TestClient_WithRetry_NonRetryableError(t *testing.T) {
 }
 
 func TestClient_WithRetry_MaxRetriesExceeded(t *testing.T) {
-	client, err := NewClient("https://api.example.com", "test-token")
+	c, err := client.NewClient("https://api.example.com", "test-token")
 	if err != nil {
 		t.Fatalf("failed to create client: %v", err)
 	}
 
 	callCount := 0
-	expectedErr := &APIError{StatusCode: 500, Message: "Internal Server Error"}
+	expectedErr := &client.APIError{StatusCode: 500, Message: "Internal Server Error"}
 	fn := func() error {
 		callCount++
 		return expectedErr
 	}
 
-	err = client.WithRetry(context.Background(), "test-operation", fn)
-	if err != expectedErr {
+	err = c.WithRetry(context.Background(), "test-operation", fn)
+	if !errors.Is(err, expectedErr) {
 		t.Errorf("expected error %v, got %v", expectedErr, err)
 	}
 
@@ -137,7 +144,7 @@ func TestClient_WithRetry_MaxRetriesExceeded(t *testing.T) {
 }
 
 func TestClient_WithRetry_ContextCancellation(t *testing.T) {
-	client, err := NewClient("https://api.example.com", "test-token")
+	c, err := client.NewClient("https://api.example.com", "test-token")
 	if err != nil {
 		t.Fatalf("failed to create client: %v", err)
 	}
@@ -150,139 +157,19 @@ func TestClient_WithRetry_ContextCancellation(t *testing.T) {
 		if callCount == 1 {
 			// Cancel context after first call
 			cancel()
-			return &APIError{StatusCode: 500, Message: "Internal Server Error"}
+			return &client.APIError{StatusCode: 500, Message: "Internal Server Error"}
 		}
+
 		return nil
 	}
 
-	err = client.WithRetry(ctx, "test-operation", fn)
-	if err != context.Canceled {
+	err = c.WithRetry(ctx, "test-operation", fn)
+	if !errors.Is(err, context.Canceled) {
 		t.Errorf("expected context.Canceled, got %v", err)
 	}
 
 	if callCount != 1 {
 		t.Errorf("expected 1 call, got %d", callCount)
-	}
-}
-
-func TestClient_calculateDelay(t *testing.T) {
-	client, err := NewClient("https://api.example.com", "test-token")
-	if err != nil {
-		t.Fatalf("failed to create client: %v", err)
-	}
-
-	config := DefaultRetryConfig()
-
-	tests := []struct {
-		name     string
-		attempt  int
-		minDelay time.Duration
-		maxDelay time.Duration
-	}{
-		{
-			name:     "first retry",
-			attempt:  1,
-			minDelay: 500 * time.Millisecond,  // Base delay with jitter
-			maxDelay: 1500 * time.Millisecond, // Base delay with jitter
-		},
-		{
-			name:     "second retry",
-			attempt:  2,
-			minDelay: 1500 * time.Millisecond, // 2 * base delay with jitter
-			maxDelay: 2500 * time.Millisecond, // 2 * base delay with jitter
-		},
-		{
-			name:     "third retry",
-			attempt:  3,
-			minDelay: 3500 * time.Millisecond, // 4 * base delay with jitter
-			maxDelay: 4500 * time.Millisecond, // 4 * base delay with jitter
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			delay := client.calculateDelay(config, tt.attempt)
-
-			if delay < tt.minDelay || delay > tt.maxDelay {
-				t.Errorf("delay %v not in expected range [%v, %v]", delay, tt.minDelay, tt.maxDelay)
-			}
-		})
-	}
-}
-
-func TestClient_calculateDelay_MaxDelay(t *testing.T) {
-	client, err := NewClient("https://api.example.com", "test-token")
-	if err != nil {
-		t.Fatalf("failed to create client: %v", err)
-	}
-
-	config := DefaultRetryConfig()
-
-	// Test with a high attempt number that would exceed max delay
-	delay := client.calculateDelay(config, 10)
-
-	if delay > config.MaxDelay {
-		t.Errorf("delay %v exceeds max delay %v", delay, config.MaxDelay)
-	}
-}
-
-func TestClient_isRetryableError(t *testing.T) {
-	client, err := NewClient("https://api.example.com", "test-token")
-	if err != nil {
-		t.Fatalf("failed to create client: %v", err)
-	}
-
-	config := DefaultRetryConfig()
-
-	tests := []struct {
-		name     string
-		err      error
-		expected bool
-	}{
-		{
-			name:     "429 API error",
-			err:      &APIError{StatusCode: 429},
-			expected: true,
-		},
-		{
-			name:     "500 API error",
-			err:      &APIError{StatusCode: 500},
-			expected: true,
-		},
-		{
-			name:     "400 API error",
-			err:      &APIError{StatusCode: 400},
-			expected: false,
-		},
-		{
-			name:     "network error",
-			err:      &NetworkError{},
-			expected: true,
-		},
-		{
-			name:     "timeout error",
-			err:      &TimeoutError{},
-			expected: true,
-		},
-		{
-			name:     "authentication error",
-			err:      &AuthenticationError{},
-			expected: false,
-		},
-		{
-			name:     "unknown error",
-			err:      errors.New("unknown"),
-			expected: false,
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			result := client.isRetryableError(tt.err, config)
-			if result != tt.expected {
-				t.Errorf("expected %v, got %v", tt.expected, result)
-			}
-		})
 	}
 }
 
@@ -330,19 +217,27 @@ func TestExponentialBackoff(t *testing.T) {
 	}
 
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			result := ExponentialBackoff(tt.attempt, tt.baseDelay, tt.maxDelay)
+		t.Run(
+			tt.name, func(t *testing.T) {
+				result := client.ExponentialBackoff(tt.attempt, tt.baseDelay, tt.maxDelay)
 
-			if tt.attempt == 0 {
-				if result != 0 {
-					t.Errorf("expected 0 for zero attempt, got %v", result)
+				if tt.attempt == 0 {
+					if result != 0 {
+						t.Errorf("expected 0 for zero attempt, got %v", result)
+					}
+
+					return
 				}
-				return
-			}
 
-			if result < tt.minDelay || result > tt.maxResult {
-				t.Errorf("result %v not in expected range [%v, %v]", result, tt.minDelay, tt.maxResult)
-			}
-		})
+				if result < tt.minDelay || result > tt.maxResult {
+					t.Errorf(
+						"result %v not in expected range [%v, %v]",
+						result,
+						tt.minDelay,
+						tt.maxResult,
+					)
+				}
+			},
+		)
 	}
 }

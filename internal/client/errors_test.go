@@ -1,20 +1,22 @@
-package client
+package client_test
 
 import (
 	"errors"
 	"net/http"
 	"testing"
+
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/client"
 )
 
 func TestAPIError_Error(t *testing.T) {
 	tests := []struct {
 		name     string
-		apiError APIError
 		expected string
+		apiError client.APIError
 	}{
 		{
 			name: "error with detail",
-			apiError: APIError{
+			apiError: client.APIError{
 				StatusCode: 400,
 				Message:    "Bad Request",
 				Detail:     "Invalid parameter",
@@ -23,7 +25,7 @@ func TestAPIError_Error(t *testing.T) {
 		},
 		{
 			name: "error without detail",
-			apiError: APIError{
+			apiError: client.APIError{
 				StatusCode: 404,
 				Message:    "Not Found",
 			},
@@ -32,12 +34,14 @@ func TestAPIError_Error(t *testing.T) {
 	}
 
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			result := tt.apiError.Error()
-			if result != tt.expected {
-				t.Errorf("expected %s, got %s", tt.expected, result)
-			}
-		})
+		t.Run(
+			tt.name, func(t *testing.T) {
+				result := tt.apiError.Error()
+				if result != tt.expected {
+					t.Errorf("expected %s, got %s", tt.expected, result)
+				}
+			},
+		)
 	}
 }
 
@@ -53,13 +57,16 @@ func TestAPIError_IsNotFound(t *testing.T) {
 	}
 
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			apiErr := &APIError{StatusCode: tt.statusCode}
-			result := apiErr.IsNotFound()
-			if result != tt.expected {
-				t.Errorf("expected %v, got %v", tt.expected, result)
-			}
-		})
+		t.Run(
+			tt.name, func(t *testing.T) {
+				apiErr := &client.APIError{StatusCode: tt.statusCode}
+
+				result := apiErr.IsNotFound()
+				if result != tt.expected {
+					t.Errorf("expected %v, got %v", tt.expected, result)
+				}
+			},
+		)
 	}
 }
 
@@ -75,13 +82,16 @@ func TestAPIError_IsUnauthorized(t *testing.T) {
 	}
 
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			apiErr := &APIError{StatusCode: tt.statusCode}
-			result := apiErr.IsUnauthorized()
-			if result != tt.expected {
-				t.Errorf("expected %v, got %v", tt.expected, result)
-			}
-		})
+		t.Run(
+			tt.name, func(t *testing.T) {
+				apiErr := &client.APIError{StatusCode: tt.statusCode}
+
+				result := apiErr.IsUnauthorized()
+				if result != tt.expected {
+					t.Errorf("expected %v, got %v", tt.expected, result)
+				}
+			},
+		)
 	}
 }
 
@@ -97,13 +107,16 @@ func TestAPIError_IsForbidden(t *testing.T) {
 	}
 
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			apiErr := &APIError{StatusCode: tt.statusCode}
-			result := apiErr.IsForbidden()
-			if result != tt.expected {
-				t.Errorf("expected %v, got %v", tt.expected, result)
-			}
-		})
+		t.Run(
+			tt.name, func(t *testing.T) {
+				apiErr := &client.APIError{StatusCode: tt.statusCode}
+
+				result := apiErr.IsForbidden()
+				if result != tt.expected {
+					t.Errorf("expected %v, got %v", tt.expected, result)
+				}
+			},
+		)
 	}
 }
 
@@ -119,13 +132,16 @@ func TestAPIError_IsRateLimited(t *testing.T) {
 	}
 
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			apiErr := &APIError{StatusCode: tt.statusCode}
-			result := apiErr.IsRateLimited()
-			if result != tt.expected {
-				t.Errorf("expected %v, got %v", tt.expected, result)
-			}
-		})
+		t.Run(
+			tt.name, func(t *testing.T) {
+				apiErr := &client.APIError{StatusCode: tt.statusCode}
+
+				result := apiErr.IsRateLimited()
+				if result != tt.expected {
+					t.Errorf("expected %v, got %v", tt.expected, result)
+				}
+			},
+		)
 	}
 }
 
@@ -143,13 +159,16 @@ func TestAPIError_IsServerError(t *testing.T) {
 	}
 
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			apiErr := &APIError{StatusCode: tt.statusCode}
-			result := apiErr.IsServerError()
-			if result != tt.expected {
-				t.Errorf("expected %v, got %v", tt.expected, result)
-			}
-		})
+		t.Run(
+			tt.name, func(t *testing.T) {
+				apiErr := &client.APIError{StatusCode: tt.statusCode}
+
+				result := apiErr.IsServerError()
+				if result != tt.expected {
+					t.Errorf("expected %v, got %v", tt.expected, result)
+				}
+			},
+		)
 	}
 }
 
@@ -167,13 +186,16 @@ func TestAPIError_IsClientError(t *testing.T) {
 	}
 
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			apiErr := &APIError{StatusCode: tt.statusCode}
-			result := apiErr.IsClientError()
-			if result != tt.expected {
-				t.Errorf("expected %v, got %v", tt.expected, result)
-			}
-		})
+		t.Run(
+			tt.name, func(t *testing.T) {
+				apiErr := &client.APIError{StatusCode: tt.statusCode}
+
+				result := apiErr.IsClientError()
+				if result != tt.expected {
+					t.Errorf("expected %v, got %v", tt.expected, result)
+				}
+			},
+		)
 	}
 }
 
@@ -192,40 +214,44 @@ func TestAPIError_IsRetryable(t *testing.T) {
 	}
 
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			apiErr := &APIError{StatusCode: tt.statusCode}
-			result := apiErr.IsRetryable()
-			if result != tt.expected {
-				t.Errorf("expected %v, got %v", tt.expected, result)
-			}
-		})
+		t.Run(
+			tt.name, func(t *testing.T) {
+				apiErr := &client.APIError{StatusCode: tt.statusCode}
+
+				result := apiErr.IsRetryable()
+				if result != tt.expected {
+					t.Errorf("expected %v, got %v", tt.expected, result)
+				}
+			},
+		)
 	}
 }
 
 func TestValidationError_Error(t *testing.T) {
-	validationErr := &ValidationError{
+	validationErr := &client.ValidationError{
 		Field:   "email",
 		Message: "must be a valid email address",
 		Code:    "invalid_format",
 	}
 
 	expected := "validation error for field 'email': must be a valid email address"
+
 	result := validationErr.Error()
 	if result != expected {
 		t.Errorf("expected %s, got %s", expected, result)
 	}
 }
 
-func TestValidationErrors_Error(t *testing.T) {
+func TestMultiValidationError_Error(t *testing.T) {
 	tests := []struct {
 		name     string
-		errors   ValidationErrors
 		expected string
+		errors   client.MultiValidationError
 	}{
 		{
 			name: "single error",
-			errors: ValidationErrors{
-				Errors: []ValidationError{
+			errors: client.MultiValidationError{
+				Errors: []client.ValidationError{
 					{Field: "email", Message: "required"},
 				},
 			},
@@ -233,8 +259,8 @@ func TestValidationErrors_Error(t *testing.T) {
 		},
 		{
 			name: "multiple errors",
-			errors: ValidationErrors{
-				Errors: []ValidationError{
+			errors: client.MultiValidationError{
+				Errors: []client.ValidationError{
 					{Field: "email", Message: "required"},
 					{Field: "name", Message: "too short"},
 				},
@@ -244,24 +270,27 @@ func TestValidationErrors_Error(t *testing.T) {
 	}
 
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			result := tt.errors.Error()
-			if result != tt.expected {
-				t.Errorf("expected %s, got %s", tt.expected, result)
-			}
-		})
+		t.Run(
+			tt.name, func(t *testing.T) {
+				result := tt.errors.Error()
+				if result != tt.expected {
+					t.Errorf("expected %s, got %s", tt.expected, result)
+				}
+			},
+		)
 	}
 }
 
 func TestNetworkError_Error(t *testing.T) {
 	originalErr := errors.New("connection refused")
-	networkErr := &NetworkError{
+	networkErr := &client.NetworkError{
 		Operation: "GET",
 		URL:       "https://api.example.com/test",
 		Err:       originalErr,
 	}
 
 	expected := "network error during GET to https://api.example.com/test: connection refused"
+
 	result := networkErr.Error()
 	if result != expected {
 		t.Errorf("expected %s, got %s", expected, result)
@@ -270,52 +299,52 @@ func TestNetworkError_Error(t *testing.T) {
 
 func TestNetworkError_Unwrap(t *testing.T) {
 	originalErr := errors.New("connection refused")
-	networkErr := &NetworkError{
+	networkErr := &client.NetworkError{
 		Operation: "GET",
 		URL:       "https://api.example.com/test",
 		Err:       originalErr,
 	}
 
 	unwrapped := networkErr.Unwrap()
-	if unwrapped != originalErr {
+	if !errors.Is(unwrapped, originalErr) {
 		t.Errorf("expected %v, got %v", originalErr, unwrapped)
 	}
 }
 
 func TestIsRetryableError(t *testing.T) {
 	tests := []struct {
-		name     string
 		err      error
+		name     string
 		expected bool
 	}{
 		{
 			name:     "retryable API error",
-			err:      &APIError{StatusCode: 500},
+			err:      &client.APIError{StatusCode: 500},
 			expected: true,
 		},
 		{
 			name:     "non-retryable API error",
-			err:      &APIError{StatusCode: 400},
+			err:      &client.APIError{StatusCode: 400},
 			expected: false,
 		},
 		{
 			name:     "network error",
-			err:      &NetworkError{},
+			err:      &client.NetworkError{},
 			expected: true,
 		},
 		{
 			name:     "timeout error",
-			err:      &TimeoutError{},
+			err:      &client.TimeoutError{},
 			expected: true,
 		},
 		{
 			name:     "authentication error",
-			err:      &AuthenticationError{},
+			err:      &client.AuthenticationError{},
 			expected: false,
 		},
 		{
 			name:     "configuration error",
-			err:      &ConfigurationError{},
+			err:      &client.ConfigurationError{},
 			expected: false,
 		},
 		{
@@ -326,29 +355,31 @@ func TestIsRetryableError(t *testing.T) {
 	}
 
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			result := IsRetryableError(tt.err)
-			if result != tt.expected {
-				t.Errorf("expected %v, got %v", tt.expected, result)
-			}
-		})
+		t.Run(
+			tt.name, func(t *testing.T) {
+				result := client.IsRetryableError(tt.err)
+				if result != tt.expected {
+					t.Errorf("expected %v, got %v", tt.expected, result)
+				}
+			},
+		)
 	}
 }
 
 func TestIsNotFoundError(t *testing.T) {
 	tests := []struct {
-		name     string
 		err      error
+		name     string
 		expected bool
 	}{
 		{
 			name:     "404 API error",
-			err:      &APIError{StatusCode: 404},
+			err:      &client.APIError{StatusCode: 404},
 			expected: true,
 		},
 		{
 			name:     "400 API error",
-			err:      &APIError{StatusCode: 400},
+			err:      &client.APIError{StatusCode: 400},
 			expected: false,
 		},
 		{
@@ -359,39 +390,41 @@ func TestIsNotFoundError(t *testing.T) {
 	}
 
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			result := IsNotFoundError(tt.err)
-			if result != tt.expected {
-				t.Errorf("expected %v, got %v", tt.expected, result)
-			}
-		})
+		t.Run(
+			tt.name, func(t *testing.T) {
+				result := client.IsNotFoundError(tt.err)
+				if result != tt.expected {
+					t.Errorf("expected %v, got %v", tt.expected, result)
+				}
+			},
+		)
 	}
 }
 
 func TestIsAuthenticationError(t *testing.T) {
 	tests := []struct {
-		name     string
 		err      error
+		name     string
 		expected bool
 	}{
 		{
 			name:     "authentication error",
-			err:      &AuthenticationError{},
+			err:      &client.AuthenticationError{},
 			expected: true,
 		},
 		{
 			name:     "401 API error",
-			err:      &APIError{StatusCode: 401},
+			err:      &client.APIError{StatusCode: 401},
 			expected: true,
 		},
 		{
 			name:     "403 API error",
-			err:      &APIError{StatusCode: 403},
+			err:      &client.APIError{StatusCode: 403},
 			expected: true,
 		},
 		{
 			name:     "400 API error",
-			err:      &APIError{StatusCode: 400},
+			err:      &client.APIError{StatusCode: 400},
 			expected: false,
 		},
 		{
@@ -402,11 +435,13 @@ func TestIsAuthenticationError(t *testing.T) {
 	}
 
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			result := IsAuthenticationError(tt.err)
-			if result != tt.expected {
-				t.Errorf("expected %v, got %v", tt.expected, result)
-			}
-		})
+		t.Run(
+			tt.name, func(t *testing.T) {
+				result := client.IsAuthenticationError(tt.err)
+				if result != tt.expected {
+					t.Errorf("expected %v, got %v", tt.expected, result)
+				}
+			},
+		)
 	}
 }

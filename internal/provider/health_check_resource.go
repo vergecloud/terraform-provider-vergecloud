@@ -18,9 +18,25 @@ import (
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/models"
 )
 
+// Health check configuration constants.
+const (
+	// DefaultHealthCheckPort is the default port for health checks.
+	DefaultHealthCheckPort = 80
+	// DefaultHealthCheckInterval is the default interval for health checks in seconds.
+	DefaultHealthCheckInterval = 30
+	// DefaultHealthCheckTimeout is the default timeout for health checks in seconds.
+	DefaultHealthCheckTimeout = 5
+	// DefaultHealthCheckRetries is the default number of retries for health checks.
+	DefaultHealthCheckRetries = 3
+	// ImportIDPartsCount is the expected number of parts in import ID.
+	ImportIDPartsCount = 2
+)
+
 // Ensure provider defined types fully satisfy framework interfaces.
-var _ resource.Resource = &HealthCheckResource{}
-var _ resource.ResourceWithImportState = &HealthCheckResource{}
+var (
+	_ resource.Resource                = &HealthCheckResource{}
+	_ resource.ResourceWithImportState = &HealthCheckResource{}
+)
 
 // NewHealthCheckResource creates a new health check resource.
 func NewHealthCheckResource() resource.Resource {
@@ -34,33 +50,307 @@ type HealthCheckResource struct {
 
 // HealthCheckResourceModel describes the resource data model.
 type HealthCheckResourceModel struct {
-	ID          types.String `tfsdk:"id"`
+	Path        types.String `tfsdk:"path"`
 	DomainName  types.String `tfsdk:"domain_name"`
 	Name        types.String `tfsdk:"name"`
 	Type        types.String `tfsdk:"type"`
 	Address     types.String `tfsdk:"address"`
+	ID          types.String `tfsdk:"id"`
+	Description types.String `tfsdk:"description"`
+	Zone        types.String `tfsdk:"zone"`
 	Port        types.Int64  `tfsdk:"port"`
-	Path        types.String `tfsdk:"path"`
 	Interval    types.Int64  `tfsdk:"interval"`
 	Timeout     types.Int64  `tfsdk:"timeout"`
 	Retries     types.Int64  `tfsdk:"retries"`
 	Enabled     types.Bool   `tfsdk:"enabled"`
-	Description types.String `tfsdk:"description"`
-	Zone        types.String `tfsdk:"zone"`
 }
 
 // Metadata sets the resource type name.
 func (r *HealthCheckResource) Metadata(_ context.Context, req resource.MetadataRequest,
-	resp *resource.MetadataResponse) {
+	resp *resource.MetadataResponse,
+) {
 	resp.TypeName = req.ProviderTypeName + "_health_check"
 }
 
 // Schema defines the schema for the health check resource.
-func (r *HealthCheckResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
+func (r *HealthCheckResource) Schema(
+	_ context.Context,
+	_ resource.SchemaRequest,
+	resp *resource.SchemaResponse,
+) {
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Health check resource for VergeCloud CDN",
 		Attributes:          r.getHealthCheckAttributes(),
 	}
+}
+
+// Configure sets up the resource with the provider client.
+func (r *HealthCheckResource) Configure(_ context.Context, req resource.ConfigureRequest,
+	resp *resource.ConfigureResponse,
+) {
+	// Prevent panic if the provider has not been configured.
+	if req.ProviderData == nil {
+		return
+	}
+
+	client, ok := req.ProviderData.(*client.Client)
+
+	if !ok {
+		resp.Diagnostics.AddError(
+			"Unexpected Resource Configure Type",
+			fmt.Sprintf(
+				"Expected *client.Client, got: %T. Please report this issue to the provider developers.",
+				req.ProviderData,
+			),
+		)
+
+		return
+	}
+
+	r.client = client
+}
+
+// Create creates a new health check.
+func (r *HealthCheckResource) Create(
+	ctx context.Context,
+	req resource.CreateRequest,
+	resp *resource.CreateResponse,
+) {
+	var data HealthCheckResourceModel
+
+	// Read Terraform plan data into the model
+	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
+
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	// Create API request
+	createReq := models.CreateHealthCheckRequest{
+		Name:        data.Name.ValueString(),
+		Type:        data.Type.ValueString(),
+		Address:     data.Address.ValueString(),
+		Port:        int(data.Port.ValueInt64()),
+		Path:        data.Path.ValueString(),
+		Interval:    int(data.Interval.ValueInt64()),
+		Timeout:     int(data.Timeout.ValueInt64()),
+		Retries:     int(data.Retries.ValueInt64()),
+		Enabled:     data.Enabled.ValueBool(),
+		Description: data.Description.ValueString(),
+		Zone:        data.Zone.ValueString(),
+	}
+
+	// Call API
+	var healthCheck models.HealthCheck
+
+	path := r.client.BuildPath(
+		"/v1/health-checks/{domain}", map[string]string{
+			"domain": data.DomainName.ValueString(),
+		},
+	)
+
+	err := r.client.Post(ctx, path, createReq, &healthCheck)
+	if err != nil {
+		resp.Diagnostics.AddError(
+			"Client Error",
+			fmt.Sprintf("Unable to create health check, got error: %s", err),
+		)
+
+		return
+	}
+
+	// Map response back to schema
+	r.mapHealthCheckToModel(ctx, &healthCheck, &data, &resp.Diagnostics)
+
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	// Save data into Terraform state
+	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+}
+
+// Read reads a health check from the API.
+func (r *HealthCheckResource) Read(
+	ctx context.Context,
+	req resource.ReadRequest,
+	resp *resource.ReadResponse,
+) {
+	var (
+		data        HealthCheckResourceModel
+		healthCheck models.HealthCheck
+	)
+
+	config := ResourceReadConfig{
+		APIPath: "/v1/health-checks/{domain}/{id}",
+		PathParams: func(data any) map[string]string {
+			d, ok := data.(*HealthCheckResourceModel)
+			if !ok {
+				return map[string]string{}
+			}
+			return map[string]string{
+				"domain": d.DomainName.ValueString(),
+				"id":     d.ID.ValueString(),
+			}
+		},
+		ResourceName: "health check",
+		MapToModel: func(ctx context.Context, apiResponse, data any, diags *diag.Diagnostics) {
+			healthCheck, ok := apiResponse.(*models.HealthCheck)
+			if !ok {
+				diags.AddError(
+					"Type Assertion Error",
+					"Failed to convert API response to HealthCheck model",
+				)
+
+				return
+			}
+			model, ok := data.(*HealthCheckResourceModel)
+			if !ok {
+				diags.AddError(
+					"Type Assertion Error",
+					"Failed to convert data to HealthCheckResourceModel",
+				)
+
+				return
+			}
+			r.mapHealthCheckToModel(ctx, healthCheck, model, diags)
+		},
+	}
+
+	GenericResourceRead(ctx, req, resp, r.client, config, &data, &healthCheck)
+}
+
+// Update updates a health check in the API.
+func (r *HealthCheckResource) Update(
+	ctx context.Context,
+	req resource.UpdateRequest,
+	resp *resource.UpdateResponse,
+) {
+	var data HealthCheckResourceModel
+
+	// Read Terraform plan data into the model
+	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
+
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	// Create API request
+	enabled := data.Enabled.ValueBool()
+	updateReq := models.UpdateHealthCheckRequest{
+		Name:        data.Name.ValueString(),
+		Type:        data.Type.ValueString(),
+		Address:     data.Address.ValueString(),
+		Port:        int(data.Port.ValueInt64()),
+		Path:        data.Path.ValueString(),
+		Interval:    int(data.Interval.ValueInt64()),
+		Timeout:     int(data.Timeout.ValueInt64()),
+		Retries:     int(data.Retries.ValueInt64()),
+		Enabled:     &enabled,
+		Description: data.Description.ValueString(),
+		Zone:        data.Zone.ValueString(),
+	}
+
+	// Call API
+	var healthCheck models.HealthCheck
+
+	path := r.client.BuildPath(
+		"/v1/health-checks/{domain}/{id}", map[string]string{
+			"domain": data.DomainName.ValueString(),
+			"id":     data.ID.ValueString(),
+		},
+	)
+
+	err := r.client.Put(ctx, path, updateReq, &healthCheck)
+	if err != nil {
+		resp.Diagnostics.AddError(
+			"Client Error",
+			fmt.Sprintf("Unable to update health check, got error: %s", err),
+		)
+
+		return
+	}
+
+	// Map response back to schema
+	r.mapHealthCheckToModel(ctx, &healthCheck, &data, &resp.Diagnostics)
+
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	// Save updated data into Terraform state
+	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+}
+
+// Delete deletes a health check from the API.
+func (r *HealthCheckResource) Delete(
+	ctx context.Context,
+	req resource.DeleteRequest,
+	resp *resource.DeleteResponse,
+) {
+	var data HealthCheckResourceModel
+
+	// Read Terraform prior state data into the model
+	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
+
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	// Delete health check via API
+	path := r.client.BuildPath(
+		"/v1/health-checks/{domain}/{id}", map[string]string{
+			"domain": data.DomainName.ValueString(),
+			"id":     data.ID.ValueString(),
+		},
+	)
+
+	err := r.client.Delete(ctx, path)
+	if err != nil {
+		resp.Diagnostics.AddError(
+			"Client Error",
+			fmt.Sprintf("Unable to delete health check, got error: %s", err),
+		)
+
+		return
+	}
+}
+
+// ImportState imports a health check from the API.
+func (r *HealthCheckResource) ImportState(ctx context.Context, req resource.ImportStateRequest,
+	resp *resource.ImportStateResponse,
+) {
+	// Import format: domain_name:health_check_id
+	parts := strings.Split(req.ID, ":")
+	if len(parts) != ImportIDPartsCount {
+		resp.Diagnostics.AddError(
+			"Invalid Import ID",
+			"Import ID must be in the format: domain_name:health_check_id",
+		)
+
+		return
+	}
+
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("domain_name"), parts[0])...)
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), parts[1])...)
+}
+
+// mapHealthCheckToModel maps a HealthCheck API response to the Terraform model.
+func (r *HealthCheckResource) mapHealthCheckToModel(_ context.Context, hc *models.HealthCheck,
+	data *HealthCheckResourceModel, _ *diag.Diagnostics,
+) {
+	data.ID = types.StringValue(hc.ID)
+	data.Name = types.StringValue(hc.Name)
+	data.Type = types.StringValue(hc.Type)
+	data.Address = types.StringValue(hc.Address)
+	data.Port = types.Int64Value(int64(hc.Port))
+	data.Path = types.StringValue(hc.Path)
+	data.Interval = types.Int64Value(int64(hc.Interval))
+	data.Timeout = types.Int64Value(int64(hc.Timeout))
+	data.Retries = types.Int64Value(int64(hc.Retries))
+	data.Enabled = types.BoolValue(hc.Enabled)
+	data.Description = types.StringValue(hc.Description)
+	data.Zone = types.StringValue(hc.Zone)
 }
 
 // getHealthCheckAttributes returns the attribute definitions for the health check resource.
@@ -133,7 +423,7 @@ func (r *HealthCheckResource) getPortAttribute() schema.Int64Attribute {
 	return schema.Int64Attribute{
 		Optional:            true,
 		Computed:            true,
-		Default:             int64default.StaticInt64(80),
+		Default:             int64default.StaticInt64(DefaultHealthCheckPort),
 		MarkdownDescription: "Target port for health check",
 	}
 }
@@ -151,7 +441,7 @@ func (r *HealthCheckResource) getIntervalAttribute() schema.Int64Attribute {
 	return schema.Int64Attribute{
 		Optional:            true,
 		Computed:            true,
-		Default:             int64default.StaticInt64(30),
+		Default:             int64default.StaticInt64(DefaultHealthCheckInterval),
 		MarkdownDescription: "Health check interval in seconds",
 	}
 }
@@ -161,7 +451,7 @@ func (r *HealthCheckResource) getTimeoutAttribute() schema.Int64Attribute {
 	return schema.Int64Attribute{
 		Optional:            true,
 		Computed:            true,
-		Default:             int64default.StaticInt64(5),
+		Default:             int64default.StaticInt64(DefaultHealthCheckTimeout),
 		MarkdownDescription: "Health check timeout in seconds",
 	}
 }
@@ -171,7 +461,7 @@ func (r *HealthCheckResource) getRetriesAttribute() schema.Int64Attribute {
 	return schema.Int64Attribute{
 		Optional:            true,
 		Computed:            true,
-		Default:             int64default.StaticInt64(3),
+		Default:             int64default.StaticInt64(DefaultHealthCheckRetries),
 		MarkdownDescription: "Number of retries before marking as unhealthy",
 	}
 }
@@ -200,214 +490,4 @@ func (r *HealthCheckResource) getZoneAttribute() schema.StringAttribute {
 		Optional:            true,
 		MarkdownDescription: "Health check zone",
 	}
-}
-
-// Configure sets up the resource with the provider client.
-func (r *HealthCheckResource) Configure(_ context.Context, req resource.ConfigureRequest,
-	resp *resource.ConfigureResponse) {
-	// Prevent panic if the provider has not been configured.
-	if req.ProviderData == nil {
-		return
-	}
-
-	client, ok := req.ProviderData.(*client.Client)
-
-	if !ok {
-		resp.Diagnostics.AddError(
-			"Unexpected Resource Configure Type",
-			fmt.Sprintf(
-				"Expected *client.Client, got: %T. Please report this issue to the provider developers.",
-				req.ProviderData,
-			),
-		)
-
-		return
-	}
-
-	r.client = client
-}
-
-// Create creates a new health check.
-func (r *HealthCheckResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
-	var data HealthCheckResourceModel
-
-	// Read Terraform plan data into the model
-	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	// Create API request
-	createReq := models.CreateHealthCheckRequest{
-		Name:        data.Name.ValueString(),
-		Type:        data.Type.ValueString(),
-		Address:     data.Address.ValueString(),
-		Port:        int(data.Port.ValueInt64()),
-		Path:        data.Path.ValueString(),
-		Interval:    int(data.Interval.ValueInt64()),
-		Timeout:     int(data.Timeout.ValueInt64()),
-		Retries:     int(data.Retries.ValueInt64()),
-		Enabled:     data.Enabled.ValueBool(),
-		Description: data.Description.ValueString(),
-		Zone:        data.Zone.ValueString(),
-	}
-
-	// Call API
-	var healthCheck models.HealthCheck
-	path := r.client.BuildPath(
-		"/v1/health-checks/{domain}", map[string]string{
-			"domain": data.DomainName.ValueString(),
-		},
-	)
-
-	err := r.client.Post(ctx, path, createReq, &healthCheck)
-	if err != nil {
-		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to create health check, got error: %s", err))
-		return
-	}
-
-	// Map response back to schema
-	r.mapHealthCheckToModel(ctx, &healthCheck, &data, &resp.Diagnostics)
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	// Save data into Terraform state
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
-}
-
-// Read reads a health check from the API
-func (r *HealthCheckResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
-	var data HealthCheckResourceModel
-	var healthCheck models.HealthCheck
-
-	config := ResourceReadConfig{
-		APIPath: "/v1/health-checks/{domain}/{id}",
-		PathParams: func(data interface{}) map[string]string {
-			d := data.(*HealthCheckResourceModel)
-			return map[string]string{
-				"domain": d.DomainName.ValueString(),
-				"id":     d.ID.ValueString(),
-			}
-		},
-		ResourceName: "health check",
-		MapToModel: func(ctx context.Context, apiResponse interface{}, data interface{}, diags *diag.Diagnostics) {
-			r.mapHealthCheckToModel(ctx, apiResponse.(*models.HealthCheck), data.(*HealthCheckResourceModel), diags)
-		},
-	}
-
-	GenericResourceRead(ctx, req, resp, r.client, config, &data, &healthCheck)
-}
-
-// Update updates a health check in the API
-func (r *HealthCheckResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
-	var data HealthCheckResourceModel
-
-	// Read Terraform plan data into the model
-	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	// Create API request
-	enabled := data.Enabled.ValueBool()
-	updateReq := models.UpdateHealthCheckRequest{
-		Name:        data.Name.ValueString(),
-		Type:        data.Type.ValueString(),
-		Address:     data.Address.ValueString(),
-		Port:        int(data.Port.ValueInt64()),
-		Path:        data.Path.ValueString(),
-		Interval:    int(data.Interval.ValueInt64()),
-		Timeout:     int(data.Timeout.ValueInt64()),
-		Retries:     int(data.Retries.ValueInt64()),
-		Enabled:     &enabled,
-		Description: data.Description.ValueString(),
-		Zone:        data.Zone.ValueString(),
-	}
-
-	// Call API
-	var healthCheck models.HealthCheck
-	path := r.client.BuildPath(
-		"/v1/health-checks/{domain}/{id}", map[string]string{
-			"domain": data.DomainName.ValueString(),
-			"id":     data.ID.ValueString(),
-		},
-	)
-
-	err := r.client.Put(ctx, path, updateReq, &healthCheck)
-	if err != nil {
-		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to update health check, got error: %s", err))
-		return
-	}
-
-	// Map response back to schema
-	r.mapHealthCheckToModel(ctx, &healthCheck, &data, &resp.Diagnostics)
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	// Save updated data into Terraform state
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
-}
-
-// Delete deletes a health check from the API
-func (r *HealthCheckResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
-	var data HealthCheckResourceModel
-
-	// Read Terraform prior state data into the model
-	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	// Delete health check via API
-	path := r.client.BuildPath(
-		"/v1/health-checks/{domain}/{id}", map[string]string{
-			"domain": data.DomainName.ValueString(),
-			"id":     data.ID.ValueString(),
-		},
-	)
-
-	err := r.client.Delete(ctx, path)
-	if err != nil {
-		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to delete health check, got error: %s", err))
-		return
-	}
-}
-
-// ImportState imports a health check from the API
-func (r *HealthCheckResource) ImportState(ctx context.Context, req resource.ImportStateRequest,
-	resp *resource.ImportStateResponse) {
-	// Import format: domain_name:health_check_id
-	parts := strings.Split(req.ID, ":")
-	if len(parts) != 2 {
-		resp.Diagnostics.AddError(
-			"Invalid Import ID",
-			"Import ID must be in the format: domain_name:health_check_id",
-		)
-		return
-	}
-
-	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("domain_name"), parts[0])...)
-	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), parts[1])...)
-}
-
-// mapHealthCheckToModel maps a HealthCheck API response to the Terraform model
-func (r *HealthCheckResource) mapHealthCheckToModel(_ context.Context, hc *models.HealthCheck,
-	data *HealthCheckResourceModel, _ *diag.Diagnostics) {
-	data.ID = types.StringValue(hc.ID)
-	data.Name = types.StringValue(hc.Name)
-	data.Type = types.StringValue(hc.Type)
-	data.Address = types.StringValue(hc.Address)
-	data.Port = types.Int64Value(int64(hc.Port))
-	data.Path = types.StringValue(hc.Path)
-	data.Interval = types.Int64Value(int64(hc.Interval))
-	data.Timeout = types.Int64Value(int64(hc.Timeout))
-	data.Retries = types.Int64Value(int64(hc.Retries))
-	data.Enabled = types.BoolValue(hc.Enabled)
-	data.Description = types.StringValue(hc.Description)
-	data.Zone = types.StringValue(hc.Zone)
 }

@@ -45,7 +45,7 @@ permissions:
   pull-requests: read
 
 env:
-  GO_VERSION: '1.23'
+  GO_VERSION: '1.24'
 
 jobs:
   # Detect changes to determine which jobs to run
@@ -82,7 +82,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: ${{ env.GO_VERSION }}
-          cache: true
+          cache: false
 
       - name: Download dependencies
         run: go mod download
@@ -109,26 +109,26 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: ${{ env.GO_VERSION }}
-          cache: true
+          cache: false
 
       - name: Run golangci-lint
-        uses: golangci/golangci-lint-action@v6
+        uses: golangci/golangci-lint-action@v8
         with:
           version: latest
           args: --timeout=10m --verbose
-          skip-cache: false
-          skip-pkg-cache: false
-          skip-build-cache: false
       - name: Run security scan with gosec
         run: |
           go install github.com/securecodewarrior/gosec/v2/cmd/gosec@latest
-          gosec -fmt sarif -out gosec.sarif -stdout ./...
+          gosec -fmt sarif -out gosec.sarif -stdout ./... || echo "Gosec scan completed with issues"
         continue-on-error: true
+
       - name: Upload SARIF file
-        if: always()
+        if: always() && hashFiles('gosec.sarif') != ''
         uses: github/codeql-action/upload-sarif@v3
         with:
           sarif_file: gosec.sarif
+          category: gosec
+        continue-on-error: true
       - name: Run vulnerability check
         run: |
           go install golang.org/x/vuln/cmd/govulncheck@latest
@@ -147,7 +147,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: ${{ env.GO_VERSION }}
-          cache: true
+          cache: false
 
       - uses: hashicorp/setup-terraform@v3
         with:
@@ -185,16 +185,16 @@ jobs:
           - '1.8.*'
           - '1.9.*'
         go:
-          - '1.23'
+          - '1.24'
         os:
           - ubuntu-latest
         include:
           # Test on multiple OS with latest versions
           - terraform: '1.9.*'
-            go: '1.23'
+            go: '1.24'
             os: macos-latest
           - terraform: '1.9.*'
-            go: '1.23'
+            go: '1.24'
             os: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -202,7 +202,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: ${{ matrix.go }}
-          cache: true
+          cache: false
 
       - uses: hashicorp/setup-terraform@v3
         with:
@@ -238,7 +238,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: ${{ env.GO_VERSION }}
-          cache: true
+          cache: false
 
       - uses: hashicorp/setup-terraform@v3
         with:

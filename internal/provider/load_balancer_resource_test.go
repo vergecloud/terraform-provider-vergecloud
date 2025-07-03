@@ -1,30 +1,64 @@
-package provider
+package provider_test
 
 import (
+	"errors"
 	"fmt"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/provider"
 )
 
 func TestAccLoadBalancerResource(t *testing.T) {
 	resource.Test(t, resource.TestCase{
-		PreCheck:                 func() { testAccPreCheck(t) },
-		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		PreCheck:                 func() { provider.TestAccPreCheck(t) },
+		ProtoV6ProviderFactories: provider.TestAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
 			// Create and Read testing
 			{
 				Config: testAccLoadBalancerResourceConfig("example.com", "test-lb"),
 				Check: resource.ComposeAggregateTestCheckFunc(
-					resource.TestCheckResourceAttr("vergecloud_load_balancer.test", "domain_name", "example.com"),
-					resource.TestCheckResourceAttr("vergecloud_load_balancer.test", "name", "test-lb"),
-					resource.TestCheckResourceAttr("vergecloud_load_balancer.test", "enabled", "true"),
-					resource.TestCheckResourceAttr("vergecloud_load_balancer.test", "origins.#", "2"),
-					resource.TestCheckResourceAttr("vergecloud_load_balancer.test", "origins.0.name", "origin1"),
-					resource.TestCheckResourceAttr("vergecloud_load_balancer.test", "origins.0.address", "192.168.1.1"),
-					resource.TestCheckResourceAttr("vergecloud_load_balancer.test", "origins.1.name", "origin2"),
-					resource.TestCheckResourceAttr("vergecloud_load_balancer.test", "origins.1.address", "192.168.1.2"),
+					resource.TestCheckResourceAttr(
+						"vergecloud_load_balancer.test",
+						"domain_name",
+						"example.com",
+					),
+					resource.TestCheckResourceAttr(
+						"vergecloud_load_balancer.test",
+						"name",
+						"test-lb",
+					),
+					resource.TestCheckResourceAttr(
+						"vergecloud_load_balancer.test",
+						"enabled",
+						"true",
+					),
+					resource.TestCheckResourceAttr(
+						"vergecloud_load_balancer.test",
+						"origins.#",
+						"2",
+					),
+					resource.TestCheckResourceAttr(
+						"vergecloud_load_balancer.test",
+						"origins.0.name",
+						"origin1",
+					),
+					resource.TestCheckResourceAttr(
+						"vergecloud_load_balancer.test",
+						"origins.0.address",
+						"192.168.1.1",
+					),
+					resource.TestCheckResourceAttr(
+						"vergecloud_load_balancer.test",
+						"origins.1.name",
+						"origin2",
+					),
+					resource.TestCheckResourceAttr(
+						"vergecloud_load_balancer.test",
+						"origins.1.address",
+						"192.168.1.2",
+					),
 					resource.TestCheckResourceAttrSet("vergecloud_load_balancer.test", "id"),
 				),
 			},
@@ -36,21 +70,49 @@ func TestAccLoadBalancerResource(t *testing.T) {
 				ImportStateIdFunc: func(s *terraform.State) (string, error) {
 					rs, ok := s.RootModule().Resources["vergecloud_load_balancer.test"]
 					if !ok {
-						return "", fmt.Errorf("resource not found")
+						return "", errors.New("resource not found")
 					}
-					return fmt.Sprintf("%s:%s", rs.Primary.Attributes["domain_name"], rs.Primary.ID), nil
+					return fmt.Sprintf(
+						"%s:%s",
+						rs.Primary.Attributes["domain_name"],
+						rs.Primary.ID,
+					), nil
 				},
 			},
 			// Update and Read testing
 			{
 				Config: testAccLoadBalancerResourceConfigUpdated("example.com", "test-lb-updated"),
 				Check: resource.ComposeAggregateTestCheckFunc(
-					resource.TestCheckResourceAttr("vergecloud_load_balancer.test", "domain_name", "example.com"),
-					resource.TestCheckResourceAttr("vergecloud_load_balancer.test", "name", "test-lb-updated"),
-					resource.TestCheckResourceAttr("vergecloud_load_balancer.test", "enabled", "false"),
-					resource.TestCheckResourceAttr("vergecloud_load_balancer.test", "origins.#", "1"),
-					resource.TestCheckResourceAttr("vergecloud_load_balancer.test", "origins.0.name", "origin1"),
-					resource.TestCheckResourceAttr("vergecloud_load_balancer.test", "origins.0.address", "192.168.1.10"),
+					resource.TestCheckResourceAttr(
+						"vergecloud_load_balancer.test",
+						"domain_name",
+						"example.com",
+					),
+					resource.TestCheckResourceAttr(
+						"vergecloud_load_balancer.test",
+						"name",
+						"test-lb-updated",
+					),
+					resource.TestCheckResourceAttr(
+						"vergecloud_load_balancer.test",
+						"enabled",
+						"false",
+					),
+					resource.TestCheckResourceAttr(
+						"vergecloud_load_balancer.test",
+						"origins.#",
+						"1",
+					),
+					resource.TestCheckResourceAttr(
+						"vergecloud_load_balancer.test",
+						"origins.0.name",
+						"origin1",
+					),
+					resource.TestCheckResourceAttr(
+						"vergecloud_load_balancer.test",
+						"origins.0.address",
+						"192.168.1.10",
+					),
 				),
 			},
 			// Delete testing automatically occurs in TestCase

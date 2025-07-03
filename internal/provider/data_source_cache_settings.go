@@ -7,5 +7,8 @@ import (
 
 // NewCacheSettingsDataSource creates a new cache settings data source.
 func NewCacheSettingsDataSource() datasource.DataSource {
-	return CreateGenericDataSource("cache_settings", "Cache settings data source for VergeCloud CDN")
+	return CreateGenericDataSource(
+		"cache_settings",
+		"Cache settings data source for VergeCloud CDN",
+	)
 }

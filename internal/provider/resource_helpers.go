@@ -14,14 +14,10 @@ import (
 
 // ResourceReadConfig contains configuration for the generic read operation.
 type ResourceReadConfig struct {
-	// APIPath is the API endpoint path template (e.g., "/v1/resources/{domain}/{id}")
-	APIPath string
-	// PathParams is a function that returns path parameters for the API call
-	PathParams func(data interface{}) map[string]string
-	// ResourceName is the human-readable name of the resource for error messages
+	PathParams   func(data any) map[string]string
+	MapToModel   func(ctx context.Context, apiResponse, data any, diags *diag.Diagnostics)
+	APIPath      string
 	ResourceName string
-	// MapToModel is a function that maps the API response to the Terraform model
-	MapToModel func(ctx context.Context, apiResponse interface{}, data interface{}, diags *diag.Diagnostics)
 }
 
 // GenericResourceRead performs a generic read operation for resources.
@@ -32,11 +28,12 @@ func GenericResourceRead(
 	resp *resource.ReadResponse,
 	client *client.Client,
 	config ResourceReadConfig,
-	data interface{},
-	apiResponse interface{},
+	data any,
+	apiResponse any,
 ) {
 	// Read Terraform prior state data into the model
 	resp.Diagnostics.Append(req.State.Get(ctx, data)...)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -52,15 +49,18 @@ func GenericResourceRead(
 			resp.State.RemoveResource(ctx)
 			return
 		}
+
 		resp.Diagnostics.AddError(
 			"Client Error",
 			fmt.Sprintf("Unable to read %s, got error: %s", config.ResourceName, err),
 		)
+
 		return
 	}
 
 	// Map response back to schema
 	config.MapToModel(ctx, apiResponse, data, &resp.Diagnostics)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -91,11 +91,12 @@ func GenericImportState(
 ) {
 	// Parse import ID (format: domain_name:resource_id)
 	parts := splitImportID(req.ID)
-	if len(parts) != 2 {
+	if len(parts) != ImportIDPartsCount {
 		resp.Diagnostics.AddError(
 			"Invalid Import ID",
-			fmt.Sprintf("Import ID must be in the format: %s", config.IDFormat),
+			"Import ID must be in the format: "+config.IDFormat,
 		)
+
 		return
 	}
 
@@ -126,15 +127,17 @@ func getAttributePath(attributeName string) path.Path {
 	return path.Root(attributeName)
 }
 
-// ResourceWithClient represents a resource that has a client field.
-type ResourceWithClient interface {
-	SetClient(client *client.Client)
-}
+// Import the ClientConfigurable interface from data_source_helpers.go
+// This eliminates code duplication between data sources and resources.
 
 // ConfigureResource is a shared helper function for configuring resources with the provider client.
 // It handles the common boilerplate of checking provider data and setting the client.
-func ConfigureResource(_ context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse,
-	r ResourceWithClient) {
+func ConfigureResource(
+	_ context.Context,
+	req resource.ConfigureRequest,
+	resp *resource.ConfigureResponse,
+	r ClientConfigurable,
+) {
 	if req.ProviderData == nil {
 		return
 	}
@@ -145,6 +148,7 @@ func ConfigureResource(_ context.Context, req resource.ConfigureRequest, resp *r
 			"Unexpected Resource Configure Type",
 			CreateClientTypeErrorMessage(req.ProviderData),
 		)
+
 		return
 	}
 
@@ -165,7 +169,7 @@ func NewResourceReadHelper(client *client.Client) *ResourceReadHelper {
 func (h *ResourceReadHelper) ReadResource(
 	ctx context.Context,
 	path string,
-	result interface{},
+	result any,
 	resp *resource.ReadResponse,
 	resourceType string,
 ) bool {
@@ -175,9 +179,15 @@ func (h *ResourceReadHelper) ReadResource(
 			resp.State.RemoveResource(ctx)
 			return false
 		}
-		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to read %s, got error: %s", resourceType, err))
+
+		resp.Diagnostics.AddError(
+			"Client Error",
+			fmt.Sprintf("Unable to read %s, got error: %s", resourceType, err),
+		)
+
 		return false
 	}
+
 	return true
 }
 
@@ -195,12 +205,13 @@ func PerformSimpleResourceRead(
 	resp *resource.ReadResponse,
 	client *client.Client,
 	config SimpleResourceReadConfig,
-	data interface{},
-	apiResponse interface{},
-	mapToModel func(ctx context.Context, apiResponse interface{}, data interface{}, diags *diag.Diagnostics),
+	data any,
+	apiResponse any,
+	mapToModel func(ctx context.Context, apiResponse, data any, diags *diag.Diagnostics),
 ) {
 	// Read Terraform prior state data into the model
 	resp.Diagnostics.Append(req.State.Get(ctx, data)...)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -212,12 +223,18 @@ func PerformSimpleResourceRead(
 			resp.State.RemoveResource(ctx)
 			return
 		}
-		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to read %s, got error: %s", config.ResourceName, err))
+
+		resp.Diagnostics.AddError(
+			"Client Error",
+			fmt.Sprintf("Unable to read %s, got error: %s", config.ResourceName, err),
+		)
+
 		return
 	}
 
 	// Map response back to schema
 	mapToModel(ctx, apiResponse, data, &resp.Diagnostics)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -227,7 +244,7 @@ func PerformSimpleResourceRead(
 }
 
 // CreateClientTypeErrorMessage creates a consistent error message for client type mismatches.
-func CreateClientTypeErrorMessage(providerData interface{}) string {
+func CreateClientTypeErrorMessage(providerData any) string {
 	return fmt.Sprintf(
 		"Expected *client.Client, got: %T. Please report this issue to the provider developers.",
 		providerData,
