@@ -37,7 +37,28 @@ The VergeCloud Terraform provider supports managing the following resources:
 ## Requirements
 
 - [Terraform](https://www.terraform.io/downloads.html) >= 1.0
-- [Go](https://golang.org/doc/install) >= 1.21
+- [Go](https://golang.org/doc/install) >= 1.21 (for development)
+
+## Installation
+
+### From Terraform Registry (Recommended)
+
+The VergeCloud provider is available on the [Terraform Registry](https://registry.terraform.io/providers/vergecloud/vergecloud).
+
+```hcl
+terraform {
+  required_providers {
+    vergecloud = {
+      source  = "vergecloud/vergecloud"
+      version = "~> 1.0"
+    }
+  }
+}
+```
+
+### Manual Installation (Development)
+
+For development or testing purposes, you can install the provider manually:
 
 ## Building the Provider
 
