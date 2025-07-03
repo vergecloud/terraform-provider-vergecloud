@@ -17,4 +17,5 @@ WAF package details data source for VergeCloud CDN
 
 ### Required
 
+- `domain_name` (String) Domain name
 - `package_id` (String) WAF package ID

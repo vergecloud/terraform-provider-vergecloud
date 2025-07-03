@@ -1,0 +1,266 @@
+name: Documentation
+
+# Generate and validate documentation
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'internal/**'
+      - 'docs/**'
+      - 'examples/**'
+      - 'templates/**'
+      - '.github/workflows/docs.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'internal/**'
+      - 'docs/**'
+      - 'examples/**'
+      - 'templates/**'
+      - '.github/workflows/docs.yml'
+  workflow_dispatch:
+  schedule:
+    # Regenerate docs weekly on Sundays at 2:00 AM UTC
+    - cron: '0 2 * * 0'
+
+# Concurrency control for documentation workflows
+# Cancel in-progress runs as documentation generation is fast and safe to cancel
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+  pull-requests: write
+
+env:
+  GO_VERSION: '1.24'
+
+jobs:
+  # Generate documentation
+  generate-docs:
+    name: Generate Documentation
+    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: false
+
+      - name: Install tfplugindocs
+        run: go install github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs@latest
+      
+      - name: Generate documentation
+        run: |
+          # Generate provider documentation
+          tfplugindocs generate
+          
+          # Ensure docs directory exists
+          mkdir -p docs
+      
+      - name: Check for documentation changes
+        id: docs-changes
+        run: |
+          if git diff --quiet docs/; then
+            echo "changes=false" >> $GITHUB_OUTPUT
+            echo "No documentation changes detected"
+          else
+            echo "changes=true" >> $GITHUB_OUTPUT
+            echo "Documentation changes detected"
+            git diff --name-only docs/
+          fi
+      
+      - name: Commit documentation changes
+        if: steps.docs-changes.outputs.changes == 'true' && github.event_name != 'pull_request'
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action"
+          git add docs/
+          git commit -m "docs: auto-generate provider documentation" || exit 0
+          git push
+      
+      - name: Create PR for documentation changes
+        if: steps.docs-changes.outputs.changes == 'true' && github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { data: pullRequest } = await github.rest.pulls.get({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: context.issue.number
+            });
+            
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: `📚 **Documentation Update Required**
+              
+              This PR contains changes that require documentation updates. Please run:
+              
+              \`\`\`bash
+              go install github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs@latest
+              tfplugindocs generate
+              \`\`\`
+              
+              And commit the generated documentation changes.`
+            });
+
+  # Validate documentation
+  validate-docs:
+    name: Validate Documentation
+    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: false
+
+      - name: Install tfplugindocs
+        run: go install github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs@latest
+      
+      - name: Validate documentation
+        run: |
+          # Validate that documentation can be generated without errors
+          tfplugindocs validate
+      
+      - name: Check documentation completeness
+        run: |
+          echo "Checking documentation completeness..."
+          
+          # Check if all resources have documentation
+          RESOURCES=$(find internal/provider -name "*_resource.go" | grep -v "_test.go" | wc -l)
+          DOC_RESOURCES=$(find docs/resources -name "*.md" 2>/dev/null | wc -l || echo 0)
+          
+          echo "Resources found: $RESOURCES"
+          echo "Resource docs found: $DOC_RESOURCES"
+          
+          # Check if all data sources have documentation
+          DATA_SOURCES=$(find internal/provider -name "*_data_source.go" | grep -v "_test.go" | wc -l)
+          DOC_DATA_SOURCES=$(find docs/data-sources -name "*.md" 2>/dev/null | wc -l || echo 0)
+          
+          echo "Data sources found: $DATA_SOURCES"
+          echo "Data source docs found: $DOC_DATA_SOURCES"
+          
+          # Report missing documentation
+          if [ $RESOURCES -gt $DOC_RESOURCES ]; then
+            echo "⚠️ Some resources may be missing documentation"
+          fi
+          
+          if [ $DATA_SOURCES -gt $DOC_DATA_SOURCES ]; then
+            echo "⚠️ Some data sources may be missing documentation"
+          fi
+
+  # Validate examples
+  validate-examples:
+    name: Validate Examples
+    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '1.9.*'
+          terraform_wrapper: false
+      
+      - name: Validate example configurations
+        run: |
+          echo "Validating example Terraform configurations..."
+          
+          # Find all example directories
+          if [ -d "examples" ]; then
+            find examples -name "*.tf" -exec dirname {} \; | sort -u | while read -r dir; do
+              echo "Validating $dir"
+              cd "$dir"
+              
+              # Initialize and validate
+              terraform init -backend=false
+              terraform validate
+              
+              cd - > /dev/null
+            done
+          else
+            echo "No examples directory found"
+          fi
+      
+      - name: Check example documentation
+        run: |
+          echo "Checking example documentation..."
+          
+          if [ -d "examples" ]; then
+            # Check if examples have README files
+            find examples -mindepth 1 -maxdepth 1 -type d | while read -r dir; do
+              if [ ! -f "$dir/README.md" ]; then
+                echo "⚠️ Missing README.md in $dir"
+              fi
+            done
+          fi
+
+  # Link checking
+  check-links:
+    name: Check Documentation Links
+    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Check internal links
+        run: |
+          echo "Checking internal documentation links..."
+          
+          # Simple link checking for markdown files
+          find docs -name "*.md" -exec grep -l "](.*\.md)" {} \; | while read -r file; do
+            echo "Checking links in $file"
+            
+            # Extract markdown links and check if files exist
+            grep -o "](.*\.md)" "$file" | sed 's/](\(.*\))/\1/' | while read -r link; do
+              # Convert relative links to absolute paths
+              if [[ "$link" == /* ]]; then
+                target_file=".$link"
+              else
+                target_file="$(dirname "$file")/$link"
+              fi
+              
+              if [ ! -f "$target_file" ]; then
+                echo "❌ Broken link in $file: $link -> $target_file"
+              else
+                echo "✅ Valid link: $link"
+              fi
+            done
+          done
+
+  # Documentation summary
+  docs-summary:
+    name: Documentation Summary
+    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
+    needs: [generate-docs, validate-docs, validate-examples, check-links]
+    if: always()
+    steps:
+      - name: Documentation Summary
+        run: |
+          echo "Documentation Workflow Summary:"
+          echo "Generate: ${{ needs.generate-docs.result }}"
+          echo "Validate: ${{ needs.validate-docs.result }}"
+          echo "Examples: ${{ needs.validate-examples.result }}"
+          echo "Links: ${{ needs.check-links.result }}"
+          
+          if [[ "${{ needs.generate-docs.result }}" == "success" && \
+                "${{ needs.validate-docs.result }}" == "success" && \
+                "${{ needs.validate-examples.result }}" == "success" && \
+                "${{ needs.check-links.result }}" == "success" ]]; then
+            echo "✅ All documentation checks passed!"
+          else
+            echo "❌ Some documentation checks failed!"
+            exit 1
+          fi

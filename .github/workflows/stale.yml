@@ -1,0 +1,169 @@
+name: Stale Issue Management
+
+# Manage stale issues and pull requests
+on:
+  schedule:
+    # Run daily at 1:00 AM UTC
+    - cron: '0 1 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run (no actual changes)'
+        type: boolean
+        default: true
+
+# Concurrency control for stale management
+# Run sequentially to avoid conflicts in issue/PR management
+concurrency:
+  group: stale-management
+  cancel-in-progress: false
+
+permissions:
+  issues: write
+  pull-requests: write
+
+jobs:
+  stale-issues:
+    name: Mark Stale Issues
+    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    steps:
+      - name: Mark stale issues and PRs
+        uses: actions/stale@v9
+        with:
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+          
+          # Issues configuration
+          stale-issue-message: |
+            This issue has been automatically marked as stale because it has not had recent activity. 
+            
+            If this issue is still relevant and you're still experiencing this problem, please comment to let us know. 
+            
+            This issue will be closed in 7 days if no further activity occurs.
+            
+            Thank you for your contributions to the VergeCloud Terraform Provider!
+          
+          close-issue-message: |
+            This issue has been automatically closed due to inactivity. 
+            
+            If you're still experiencing this problem, please feel free to reopen this issue or create a new one with updated information.
+            
+            Thank you for your understanding!
+          
+          # Pull requests configuration
+          stale-pr-message: |
+            This pull request has been automatically marked as stale because it has not had recent activity.
+            
+            If this PR is still relevant and you plan to continue working on it, please comment to let us know.
+            
+            This PR will be closed in 7 days if no further activity occurs.
+            
+            Thank you for your contributions to the VergeCloud Terraform Provider!
+          
+          close-pr-message: |
+            This pull request has been automatically closed due to inactivity.
+            
+            If you'd like to continue working on this, please feel free to reopen this PR or create a new one.
+            
+            Thank you for your understanding!
+          
+          # Timing configuration
+          days-before-stale: 60
+          days-before-close: 7
+          days-before-pr-close: 7
+          
+          # Labels
+          stale-issue-label: 'stale'
+          stale-pr-label: 'stale'
+          close-issue-label: 'auto-closed'
+          close-pr-label: 'auto-closed'
+          
+          # Exemptions
+          exempt-issue-labels: 'pinned,security,enhancement,bug,good first issue,help wanted'
+          exempt-pr-labels: 'pinned,security,work-in-progress,do-not-close'
+          exempt-milestones: true
+          exempt-assignees: true
+          
+          # Limits
+          operations-per-run: 100
+          remove-stale-when-updated: true
+          
+          # Debug
+          debug-only: ${{ github.event.inputs.dry_run == 'true' }}
+
+  stale-discussions:
+    name: Manage Stale Discussions
+    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
+    timeout-minutes: 5
+    steps:
+      - name: Close answered discussions
+        uses: actions/github-script@v7
+        with:
+          script: |
+            // Get discussions that have been answered for more than 30 days
+            const thirtyDaysAgo = new Date();
+            thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+            
+            console.log('Checking for stale answered discussions...');
+            
+            // This would require GraphQL API to manage discussions
+            // For now, we'll just log the action
+            console.log('Stale discussion management would run here');
+
+  cleanup-labels:
+    name: Cleanup Labels
+    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
+    timeout-minutes: 5
+    steps:
+      - name: Remove stale labels from active issues
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { data: issues } = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              labels: 'stale',
+              per_page: 100
+            });
+            
+            for (const issue of issues) {
+              // Check if issue has recent activity
+              const { data: comments } = await github.rest.issues.listComments({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issue.number,
+                since: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
+              });
+              
+              if (comments.length > 0) {
+                // Remove stale label if there's recent activity
+                await github.rest.issues.removeLabel({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: issue.number,
+                  name: 'stale'
+                });
+                
+                console.log(`Removed stale label from issue #${issue.number} due to recent activity`);
+              }
+            }
+
+  report:
+    name: Stale Management Report
+    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
+    needs: [stale-issues, stale-discussions, cleanup-labels]
+    if: always()
+    steps:
+      - name: Generate report
+        run: |
+          echo "Stale Management Report:"
+          echo "Issues: ${{ needs.stale-issues.result }}"
+          echo "Discussions: ${{ needs.stale-discussions.result }}"
+          echo "Cleanup: ${{ needs.cleanup-labels.result }}"
+          
+          if [[ "${{ needs.stale-issues.result }}" == "success" ]]; then
+            echo "✅ Stale issue management completed successfully"
+          else
+            echo "❌ Stale issue management failed"
+          fi

@@ -16,9 +16,12 @@ import (
 )
 
 // Ensure provider defined types fully satisfy framework interfaces.
-var _ resource.Resource = &WAFPackageResource{}
-var _ resource.ResourceWithImportState = &WAFPackageResource{}
+var (
+	_ resource.Resource                = &WAFPackageResource{}
+	_ resource.ResourceWithImportState = &WAFPackageResource{}
+)
 
+// NewWAFPackageResource creates a new WAF package resource.
 func NewWAFPackageResource() resource.Resource {
 	return &WAFPackageResource{}
 }
@@ -30,23 +33,31 @@ type WAFPackageResource struct {
 
 // WAFPackageResourceModel describes the resource data model.
 type WAFPackageResourceModel struct {
-	ID               types.String `tfsdk:"id"`
-	DomainName       types.String `tfsdk:"domain_name"`
-	PackageID        types.String `tfsdk:"package_id"`
-	Name             types.String `tfsdk:"name"`
-	IsEnabled        types.Bool   `tfsdk:"is_enabled"`
-	PackageProvider  types.String `tfsdk:"package_provider"`
 	DisabledRules    types.List   `tfsdk:"disabled_rules"`
 	DisabledRulesets types.List   `tfsdk:"disabled_rulesets"`
 	Params           types.Map    `tfsdk:"params"`
 	ParamsSchema     types.Map    `tfsdk:"params_schema"`
+	ID               types.String `tfsdk:"id"`
+	DomainName       types.String `tfsdk:"domain_name"`
+	PackageID        types.String `tfsdk:"package_id"`
+	Name             types.String `tfsdk:"name"`
+	PackageProvider  types.String `tfsdk:"package_provider"`
+	IsEnabled        types.Bool   `tfsdk:"is_enabled"`
 }
 
-func (r *WAFPackageResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
+// Metadata returns the metadata for the WAF package resource.
+func (r *WAFPackageResource) Metadata(_ context.Context, req resource.MetadataRequest,
+	resp *resource.MetadataResponse,
+) {
 	resp.TypeName = req.ProviderTypeName + "_waf_package"
 }
 
-func (r *WAFPackageResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
+// Schema defines the schema for the WAF package resource.
+func (r *WAFPackageResource) Schema(
+	_ context.Context,
+	_ resource.SchemaRequest,
+	resp *resource.SchemaResponse,
+) {
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "WAF package resource for VergeCloud CDN",
 		Attributes: map[string]schema.Attribute{
@@ -108,7 +119,10 @@ func (r *WAFPackageResource) Schema(ctx context.Context, req resource.SchemaRequ
 	}
 }
 
-func (r *WAFPackageResource) Configure(ctx context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
+// Configure sets up the resource with the provider client.
+func (r *WAFPackageResource) Configure(_ context.Context, req resource.ConfigureRequest,
+	resp *resource.ConfigureResponse,
+) {
 	// Prevent panic if the provider has not been configured.
 	if req.ProviderData == nil {
 		return
@@ -119,7 +133,10 @@ func (r *WAFPackageResource) Configure(ctx context.Context, req resource.Configu
 	if !ok {
 		resp.Diagnostics.AddError(
 			"Unexpected Resource Configure Type",
-			fmt.Sprintf("Expected *client.Client, got: %T. Please report this issue to the provider developers.", req.ProviderData),
+			fmt.Sprintf(
+				"Expected *client.Client, got: %T. Please report this issue to the provider developers.",
+				req.ProviderData,
+			),
 		)
 
 		return
@@ -128,7 +145,12 @@ func (r *WAFPackageResource) Configure(ctx context.Context, req resource.Configu
 	r.client = client
 }
 
-func (r *WAFPackageResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+// Create creates a new WAF package.
+func (r *WAFPackageResource) Create(
+	ctx context.Context,
+	req resource.CreateRequest,
+	resp *resource.CreateResponse,
+) {
 	var data WAFPackageResourceModel
 
 	// Read Terraform plan data into the model
@@ -145,18 +167,26 @@ func (r *WAFPackageResource) Create(ctx context.Context, req resource.CreateRequ
 
 	// Call API
 	var wafPackage models.WAFPackage
-	path := r.client.BuildPath("/v1/waf/{domain}/packages", map[string]string{
-		"domain": data.DomainName.ValueString(),
-	})
+
+	path := r.client.BuildPath(
+		"/v1/waf/{domain}/packages", map[string]string{
+			"domain": data.DomainName.ValueString(),
+		},
+	)
 
 	err := r.client.Post(ctx, path, createReq, &wafPackage)
 	if err != nil {
-		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to create WAF package, got error: %s", err))
+		resp.Diagnostics.AddError(
+			"Client Error",
+			fmt.Sprintf("Unable to create WAF package, got error: %s", err),
+		)
+
 		return
 	}
 
 	// Map response back to schema
 	r.mapWAFPackageToModel(ctx, &wafPackage, &data, &resp.Diagnostics)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -165,187 +195,60 @@ func (r *WAFPackageResource) Create(ctx context.Context, req resource.CreateRequ
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
-func (r *WAFPackageResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
-	var data WAFPackageResourceModel
+// Read reads a WAF package from the API.
+func (r *WAFPackageResource) Read(
+	ctx context.Context,
+	req resource.ReadRequest,
+	resp *resource.ReadResponse,
+) {
+	var (
+		data       WAFPackageResourceModel
+		wafPackage models.WAFPackage
+	)
 
-	// Read Terraform prior state data into the model
-	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	// Get WAF package from API
-	var wafPackage models.WAFPackage
-	path := r.client.BuildPath("/v1/waf/{domain}/packages/{id}", map[string]string{
-		"domain": data.DomainName.ValueString(),
-		"id":     data.PackageID.ValueString(),
-	})
-
-	err := r.client.Get(ctx, path, &wafPackage)
-	if err != nil {
-		if client.IsNotFoundError(err) {
-			resp.State.RemoveResource(ctx)
-			return
-		}
-		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to read WAF package, got error: %s", err))
-		return
-	}
-
-	// Map response back to schema
-	r.mapWAFPackageToModel(ctx, &wafPackage, &data, &resp.Diagnostics)
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	// Save updated data into Terraform state
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
-}
-
-// Helper function to map WAF package to model
-func (r *WAFPackageResource) mapWAFPackageToModel(ctx context.Context, wafPackage *models.WAFPackage, data *WAFPackageResourceModel, diagnostics *diag.Diagnostics) {
-	data.ID = types.StringValue(wafPackage.ID)
-	data.PackageID = types.StringValue(wafPackage.ID)
-	data.Name = types.StringValue(wafPackage.Name)
-	data.IsEnabled = types.BoolValue(wafPackage.IsEnabled)
-	data.PackageProvider = types.StringValue(wafPackage.Provider)
-
-	// Convert disabled rules to list
-	if wafPackage.DisabledRules != nil {
-		disabledRules := make([]types.String, len(wafPackage.DisabledRules))
-		for i, rule := range wafPackage.DisabledRules {
-			disabledRules[i] = types.StringValue(rule)
-		}
-		disabledRulesList, diags := types.ListValueFrom(ctx, types.StringType, disabledRules)
-		diagnostics.Append(diags...)
-		if diagnostics.HasError() {
-			return
-		}
-		data.DisabledRules = disabledRulesList
-	}
-
-	// Convert disabled rulesets to list
-	if wafPackage.DisabledRulesets != nil {
-		disabledRulesets := make([]types.String, len(wafPackage.DisabledRulesets))
-		for i, ruleset := range wafPackage.DisabledRulesets {
-			disabledRulesets[i] = types.StringValue(ruleset)
-		}
-		disabledRulesetsList, diags := types.ListValueFrom(ctx, types.StringType, disabledRulesets)
-		diagnostics.Append(diags...)
-		if diagnostics.HasError() {
-			return
-		}
-		data.DisabledRulesets = disabledRulesetsList
-	}
-
-	// Convert params to map
-	if wafPackage.Params != nil {
-		paramsMap := make(map[string]string)
-		for k, v := range wafPackage.Params {
-			if str, ok := v.(string); ok {
-				paramsMap[k] = str
+	config := ResourceReadConfig{
+		APIPath: "/v1/waf/{domain}/packages/{id}",
+		PathParams: func(data any) map[string]string {
+			d, ok := data.(*WAFPackageResourceModel)
+			if !ok {
+				return map[string]string{}
 			}
-		}
-		paramsValue, diags := types.MapValueFrom(ctx, types.StringType, paramsMap)
-		diagnostics.Append(diags...)
-		if diagnostics.HasError() {
-			return
-		}
-		data.Params = paramsValue
-	}
-
-	// Convert params schema to map
-	if wafPackage.ParamsSchema != nil {
-		paramsSchemaMap := make(map[string]string)
-		for k, v := range wafPackage.ParamsSchema {
-			if str, ok := v.(string); ok {
-				paramsSchemaMap[k] = str
+			return map[string]string{
+				"domain": d.DomainName.ValueString(),
+				"id":     d.PackageID.ValueString(),
 			}
-		}
-		paramsSchemaValue, diags := types.MapValueFrom(ctx, types.StringType, paramsSchemaMap)
-		diagnostics.Append(diags...)
-		if diagnostics.HasError() {
-			return
-		}
-		data.ParamsSchema = paramsSchemaValue
+		},
+		ResourceName: "WAF package",
+		MapToModel: func(ctx context.Context, apiResponse, data any, diags *diag.Diagnostics) {
+			wafPackage, ok := apiResponse.(*models.WAFPackage)
+			if !ok {
+				diags.AddError(
+					"Type Assertion Error",
+					"Failed to convert API response to WAFPackage model",
+				)
+				return
+			}
+			model, ok := data.(*WAFPackageResourceModel)
+			if !ok {
+				diags.AddError(
+					"Type Assertion Error",
+					"Failed to convert data to WAFPackageResourceModel",
+				)
+				return
+			}
+			r.mapWAFPackageToModel(ctx, wafPackage, model, diags)
+		},
 	}
+
+	GenericResourceRead(ctx, req, resp, r.client, config, &data, &wafPackage)
 }
 
-func (r *WAFPackageResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
-	var data WAFPackageResourceModel
-
-	// Read Terraform plan data into the model
-	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	// Convert disabled rules from list
-	var disabledRules []string
-	if !data.DisabledRules.IsNull() && !data.DisabledRules.IsUnknown() {
-		resp.Diagnostics.Append(data.DisabledRules.ElementsAs(ctx, &disabledRules, false)...)
-		if resp.Diagnostics.HasError() {
-			return
-		}
-	}
-
-	// Convert disabled rulesets from list
-	var disabledRulesets []string
-	if !data.DisabledRulesets.IsNull() && !data.DisabledRulesets.IsUnknown() {
-		resp.Diagnostics.Append(data.DisabledRulesets.ElementsAs(ctx, &disabledRulesets, false)...)
-		if resp.Diagnostics.HasError() {
-			return
-		}
-	}
-
-	// Convert params from map
-	var params map[string]interface{}
-	if !data.Params.IsNull() && !data.Params.IsUnknown() {
-		paramsMap := make(map[string]string)
-		resp.Diagnostics.Append(data.Params.ElementsAs(ctx, &paramsMap, false)...)
-		if resp.Diagnostics.HasError() {
-			return
-		}
-
-		params = make(map[string]interface{})
-		for k, v := range paramsMap {
-			params[k] = v
-		}
-	}
-
-	// Create API request
-	updateReq := models.UpdateWAFPackageRequest{
-		IsEnabled:        &[]bool{data.IsEnabled.ValueBool()}[0],
-		DisabledRules:    disabledRules,
-		DisabledRulesets: disabledRulesets,
-		Params:           params,
-	}
-
-	// Call API
-	var wafPackage models.WAFPackage
-	path := r.client.BuildPath("/v1/waf/{domain}/packages/{id}", map[string]string{
-		"domain": data.DomainName.ValueString(),
-		"id":     data.PackageID.ValueString(),
-	})
-
-	err := r.client.Put(ctx, path, updateReq, &wafPackage)
-	if err != nil {
-		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to update WAF package, got error: %s", err))
-		return
-	}
-
-	// Map response back to schema
-	r.mapWAFPackageToModel(ctx, &wafPackage, &data, &resp.Diagnostics)
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	// Save updated data into Terraform state
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
-}
-
-func (r *WAFPackageResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
+// Delete deletes a WAF package from the API.
+func (r *WAFPackageResource) Delete(
+	ctx context.Context,
+	req resource.DeleteRequest,
+	resp *resource.DeleteResponse,
+) {
 	var data WAFPackageResourceModel
 
 	// Read Terraform prior state data into the model
@@ -356,18 +259,324 @@ func (r *WAFPackageResource) Delete(ctx context.Context, req resource.DeleteRequ
 	}
 
 	// Delete WAF package via API
-	path := r.client.BuildPath("/v1/waf/{domain}/packages/{id}", map[string]string{
-		"domain": data.DomainName.ValueString(),
-		"id":     data.PackageID.ValueString(),
-	})
+	path := r.client.BuildPath(
+		"/v1/waf/{domain}/packages/{id}", map[string]string{
+			"domain": data.DomainName.ValueString(),
+			"id":     data.PackageID.ValueString(),
+		},
+	)
 
 	err := r.client.Delete(ctx, path)
 	if err != nil {
-		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to delete WAF package, got error: %s", err))
+		resp.Diagnostics.AddError(
+			"Client Error",
+			fmt.Sprintf("Unable to delete WAF package, got error: %s", err),
+		)
+
 		return
 	}
 }
 
-func (r *WAFPackageResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
+// ImportState imports a WAF package from the API.
+func (r *WAFPackageResource) ImportState(ctx context.Context, req resource.ImportStateRequest,
+	resp *resource.ImportStateResponse,
+) {
 	resource.ImportStatePassthroughID(ctx, path.Root("package_id"), req, resp)
+}
+
+// Update updates a WAF package with new configuration.
+func (r *WAFPackageResource) Update(
+	ctx context.Context,
+	req resource.UpdateRequest,
+	resp *resource.UpdateResponse,
+) {
+	var data WAFPackageResourceModel
+
+	// Read Terraform plan data into the model
+	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
+
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	// Prepare update request data
+	updateReq, success := r.prepareUpdateRequest(ctx, &data, resp)
+	if !success {
+		return
+	}
+
+	// Execute API update
+	wafPackage, success := r.executeUpdate(ctx, &data, updateReq, resp)
+	if !success {
+		return
+	}
+
+	// Update model and save state
+	r.finalizeUpdate(ctx, wafPackage, &data, resp)
+}
+
+// mapWAFPackageToModel maps WAF package to model with reduced complexity.
+func (r *WAFPackageResource) mapWAFPackageToModel(
+	ctx context.Context,
+	wafPackage *models.WAFPackage,
+	data *WAFPackageResourceModel,
+	diagnostics *diag.Diagnostics,
+) {
+	// Map basic fields
+	r.mapBasicFields(wafPackage, data)
+
+	// Map complex fields with error handling
+	r.mapDisabledRules(ctx, wafPackage, data, diagnostics)
+
+	if diagnostics.HasError() {
+		return
+	}
+
+	r.mapDisabledRulesets(ctx, wafPackage, data, diagnostics)
+
+	if diagnostics.HasError() {
+		return
+	}
+
+	r.mapParams(ctx, wafPackage, data, diagnostics)
+
+	if diagnostics.HasError() {
+		return
+	}
+
+	r.mapParamsSchema(ctx, wafPackage, data, diagnostics)
+}
+
+// mapBasicFields maps simple string and boolean fields.
+func (r *WAFPackageResource) mapBasicFields(
+	wafPackage *models.WAFPackage,
+	data *WAFPackageResourceModel,
+) {
+	data.ID = types.StringValue(wafPackage.ID)
+	data.PackageID = types.StringValue(wafPackage.ID)
+	data.Name = types.StringValue(wafPackage.Name)
+	data.IsEnabled = types.BoolValue(wafPackage.IsEnabled)
+	data.PackageProvider = types.StringValue(wafPackage.Provider)
+}
+
+// mapDisabledRules converts disabled rules to Terraform list.
+func (r *WAFPackageResource) mapDisabledRules(ctx context.Context, wafPackage *models.WAFPackage,
+	data *WAFPackageResourceModel, diagnostics *diag.Diagnostics,
+) {
+	if wafPackage.DisabledRules == nil {
+		return
+	}
+
+	disabledRules := make([]types.String, len(wafPackage.DisabledRules))
+	for i, rule := range wafPackage.DisabledRules {
+		disabledRules[i] = types.StringValue(rule)
+	}
+
+	disabledRulesList, diags := types.ListValueFrom(ctx, types.StringType, disabledRules)
+	diagnostics.Append(diags...)
+
+	if !diagnostics.HasError() {
+		data.DisabledRules = disabledRulesList
+	}
+}
+
+// mapDisabledRulesets converts disabled rulesets to Terraform list.
+func (r *WAFPackageResource) mapDisabledRulesets(ctx context.Context, wafPackage *models.WAFPackage,
+	data *WAFPackageResourceModel, diagnostics *diag.Diagnostics,
+) {
+	if wafPackage.DisabledRulesets == nil {
+		return
+	}
+
+	disabledRulesets := make([]types.String, len(wafPackage.DisabledRulesets))
+	for i, ruleset := range wafPackage.DisabledRulesets {
+		disabledRulesets[i] = types.StringValue(ruleset)
+	}
+
+	disabledRulesetsList, diags := types.ListValueFrom(ctx, types.StringType, disabledRulesets)
+	diagnostics.Append(diags...)
+
+	if !diagnostics.HasError() {
+		data.DisabledRulesets = disabledRulesetsList
+	}
+}
+
+// mapParams converts params to Terraform map.
+func (r *WAFPackageResource) mapParams(ctx context.Context, wafPackage *models.WAFPackage,
+	data *WAFPackageResourceModel, diagnostics *diag.Diagnostics,
+) {
+	if wafPackage.Params == nil {
+		return
+	}
+
+	paramsMap := r.convertInterfaceMapToStringMap(wafPackage.Params)
+	paramsValue, diags := types.MapValueFrom(ctx, types.StringType, paramsMap)
+	diagnostics.Append(diags...)
+
+	if !diagnostics.HasError() {
+		data.Params = paramsValue
+	}
+}
+
+// mapParamsSchema converts params schema to Terraform map.
+func (r *WAFPackageResource) mapParamsSchema(ctx context.Context, wafPackage *models.WAFPackage,
+	data *WAFPackageResourceModel, diagnostics *diag.Diagnostics,
+) {
+	if wafPackage.ParamsSchema == nil {
+		return
+	}
+
+	paramsSchemaMap := r.convertInterfaceMapToStringMap(wafPackage.ParamsSchema)
+	paramsSchemaValue, diags := types.MapValueFrom(ctx, types.StringType, paramsSchemaMap)
+	diagnostics.Append(diags...)
+
+	if !diagnostics.HasError() {
+		data.ParamsSchema = paramsSchemaValue
+	}
+}
+
+// convertInterfaceMapToStringMap safely converts map[string]any to map[string]string.
+func (r *WAFPackageResource) convertInterfaceMapToStringMap(
+	input map[string]any,
+) map[string]string {
+	result := make(map[string]string)
+	for k, v := range input {
+		if str, ok := v.(string); ok {
+			result[k] = str
+		}
+	}
+
+	return result
+}
+
+// prepareUpdateRequest converts Terraform data to API request format.
+func (r *WAFPackageResource) prepareUpdateRequest(
+	ctx context.Context, data *WAFPackageResourceModel, resp *resource.UpdateResponse,
+) (*models.UpdateWAFPackageRequest, bool) {
+	// Convert disabled rules from list
+	disabledRules, success := r.convertDisabledRules(ctx, data, resp)
+	if !success {
+		return nil, false
+	}
+
+	// Convert disabled rulesets from list
+	disabledRulesets, success := r.convertDisabledRulesets(ctx, data, resp)
+	if !success {
+		return nil, false
+	}
+
+	// Convert params from map
+	params, success := r.convertParams(ctx, data, resp)
+	if !success {
+		return nil, false
+	}
+
+	// Create API request
+	updateReq := &models.UpdateWAFPackageRequest{
+		IsEnabled:        &[]bool{data.IsEnabled.ValueBool()}[0],
+		DisabledRules:    disabledRules,
+		DisabledRulesets: disabledRulesets,
+		Params:           params,
+	}
+
+	return updateReq, true
+}
+
+// convertDisabledRules converts disabled rules from Terraform list to Go slice.
+func (r *WAFPackageResource) convertDisabledRules(
+	ctx context.Context, data *WAFPackageResourceModel, resp *resource.UpdateResponse,
+) ([]string, bool) {
+	var disabledRules []string
+	if !data.DisabledRules.IsNull() && !data.DisabledRules.IsUnknown() {
+		resp.Diagnostics.Append(data.DisabledRules.ElementsAs(ctx, &disabledRules, false)...)
+
+		if resp.Diagnostics.HasError() {
+			return nil, false
+		}
+	}
+
+	return disabledRules, true
+}
+
+// convertDisabledRulesets converts disabled rulesets from Terraform list to Go slice.
+func (r *WAFPackageResource) convertDisabledRulesets(
+	ctx context.Context, data *WAFPackageResourceModel, resp *resource.UpdateResponse,
+) ([]string, bool) {
+	var disabledRulesets []string
+	if !data.DisabledRulesets.IsNull() && !data.DisabledRulesets.IsUnknown() {
+		resp.Diagnostics.Append(data.DisabledRulesets.ElementsAs(ctx, &disabledRulesets, false)...)
+
+		if resp.Diagnostics.HasError() {
+			return nil, false
+		}
+	}
+
+	return disabledRulesets, true
+}
+
+// convertParams converts params from Terraform map to Go map.
+func (r *WAFPackageResource) convertParams(
+	ctx context.Context, data *WAFPackageResourceModel, resp *resource.UpdateResponse,
+) (map[string]any, bool) {
+	var params map[string]any
+	if !data.Params.IsNull() && !data.Params.IsUnknown() {
+		paramsMap := make(map[string]string)
+		resp.Diagnostics.Append(data.Params.ElementsAs(ctx, &paramsMap, false)...)
+
+		if resp.Diagnostics.HasError() {
+			return nil, false
+		}
+
+		params = make(map[string]any)
+		for k, v := range paramsMap {
+			params[k] = v
+		}
+	}
+
+	return params, true
+}
+
+// executeUpdate performs the API call to update the WAF package.
+func (r *WAFPackageResource) executeUpdate(
+	ctx context.Context, data *WAFPackageResourceModel,
+	updateReq *models.UpdateWAFPackageRequest, resp *resource.UpdateResponse,
+) (*models.WAFPackage, bool) {
+	var wafPackage models.WAFPackage
+
+	path := r.client.BuildPath(
+		"/v1/waf/{domain}/packages/{id}", map[string]string{
+			"domain": data.DomainName.ValueString(),
+			"id":     data.PackageID.ValueString(),
+		},
+	)
+
+	err := r.client.Put(ctx, path, updateReq, &wafPackage)
+	if err != nil {
+		resp.Diagnostics.AddError(
+			"Client Error",
+			fmt.Sprintf("Unable to update WAF package, got error: %s", err),
+		)
+
+		return nil, false
+	}
+
+	return &wafPackage, true
+}
+
+// finalizeUpdate maps the API response back to the model and saves state.
+func (r *WAFPackageResource) finalizeUpdate(
+	ctx context.Context,
+	wafPackage *models.WAFPackage,
+	data *WAFPackageResourceModel,
+	resp *resource.UpdateResponse,
+) {
+	// Map response back to schema
+	r.mapWAFPackageToModel(ctx, wafPackage, data, &resp.Diagnostics)
+
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	// Save updated data into Terraform state
+	resp.Diagnostics.Append(resp.State.Set(ctx, data)...)
 }
