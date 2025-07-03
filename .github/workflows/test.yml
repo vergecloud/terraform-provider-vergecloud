@@ -216,7 +216,7 @@ jobs:
         timeout-minutes: 15
       - name: Upload coverage to Codecov
         if: matrix.os == 'ubuntu-latest' && matrix.terraform == '1.9.*'
-        uses: codecov/codecov-action@v4
+        uses: codecov/codecov-action@v5
         with:
           file: ./coverage.out
           flags: unittests
