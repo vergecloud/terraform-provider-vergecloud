@@ -164,7 +164,8 @@ func (c *Client) Delete(ctx context.Context, path string) error {
 func (c *Client) BuildPath(pathTemplate string, params map[string]string) string {
 	path := pathTemplate
 	for key, value := range params {
-		path = strings.ReplaceAll(path, "{"+key+"}", value)
+		escapedValue := url.PathEscape(value)
+		path = strings.ReplaceAll(path, "{"+key+"}", escapedValue)
 	}
 
 	return path
