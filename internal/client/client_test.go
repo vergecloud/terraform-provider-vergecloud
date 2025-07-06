@@ -325,6 +325,12 @@ func TestClient_BuildPath(t *testing.T) {
 			params:   map[string]string{},
 			expected: "/v1/domains",
 		},
+		{
+			name:     "url escaping",
+			template: "/v1/domains/{domain}/records/{id}",
+			params:   map[string]string{"domain": "example.com", "id": "foo bar"},
+			expected: "/v1/domains/example.com/records/foo%20bar",
+		},
 	}
 
 	for _, tt := range tests {
