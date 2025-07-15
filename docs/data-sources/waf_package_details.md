@@ -17,5 +17,23 @@ WAF package details data source for VergeCloud CDN
 
 ### Required
 
-- `domain_name` (String) Domain name
-- `package_id` (String) WAF package ID
+- `package_id` (String) WAF package ID (default, comodo, or crs)
+
+### Read-Only
+
+- `disabled_rules` (List of String) List of disabled rules
+- `disabled_rulesets` (List of String) List of disabled rulesets
+- `id` (String) WAF package identifier
+- `name` (String) WAF package name
+- `package_vendor` (String) WAF package provider
+- `params_schema` (Map of String) Parameters schema for the package
+- `rulesets` (Attributes List) List of rulesets in the package (see [below for nested schema](#nestedatt--rulesets))
+
+<a id="nestedatt--rulesets"></a>
+### Nested Schema for `rulesets`
+
+Read-Only:
+
+- `description` (String) Ruleset description
+- `id` (String) Ruleset ID
+- `name` (String) Ruleset name

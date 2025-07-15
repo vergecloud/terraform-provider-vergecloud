@@ -3,12 +3,12 @@
 page_title: "vergecloud_ssl_certificates Data Source - terraform-provider-vergecloud"
 subcategory: ""
 description: |-
-  SSL certificates data source for VergeCloud CDN
+  Fetch SSL certificates for a domain.
 ---
 
 # vergecloud_ssl_certificates (Data Source)
 
-SSL certificates data source for VergeCloud CDN
+Fetch SSL certificates for a domain.
 
 ## Example Usage
 
@@ -23,4 +23,24 @@ data "vergecloud_ssl_certificates" "example_ssl_certificates" {
 
 ### Required
 
-- `domain_name` (String) Domain name
+- `domain_name` (String) The domain name to fetch SSL certificates for.
+
+### Read-Only
+
+- `certificates` (Attributes List) List of SSL certificates. (see [below for nested schema](#nestedatt--certificates))
+
+<a id="nestedatt--certificates"></a>
+### Nested Schema for `certificates`
+
+Read-Only:
+
+- `active` (Boolean) Whether the certificate is active.
+- `created_at` (String) Certificate creation timestamp.
+- `domain_names` (List of String) Domain names covered by the certificate.
+- `expiry_date` (String) Certificate expiry date.
+- `id` (String) SSL certificate identifier.
+- `is_revoked` (Boolean) Whether the certificate is revoked.
+- `issuer` (String) Certificate issuer.
+- `key_type` (String) Key type of the certificate.
+- `type` (String) Type of SSL certificate.
+- `updated_at` (String) Certificate last update timestamp.

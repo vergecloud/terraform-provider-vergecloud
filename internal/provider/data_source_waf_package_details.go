@@ -23,7 +23,7 @@ type WAFPackageDetailsDataSourceModel struct {
 	PackageID        types.String `tfsdk:"package_id"`
 	ID               types.String `tfsdk:"id"`
 	Name             types.String `tfsdk:"name"`
-	Provider         types.String `tfsdk:"provider"`
+	PackageVendor    types.String `tfsdk:"package_vendor"`
 	DisabledRules    types.List   `tfsdk:"disabled_rules"`
 	DisabledRulesets types.List   `tfsdk:"disabled_rulesets"`
 	ParamsSchema     types.Map    `tfsdk:"params_schema"`
@@ -66,7 +66,7 @@ func (d *WAFPackageDetailsDataSource) Schema(_ context.Context, _ datasource.Sch
 				Computed:            true,
 				MarkdownDescription: "WAF package name",
 			},
-			"provider": schema.StringAttribute{
+			"package_vendor": schema.StringAttribute{
 				Computed:            true,
 				MarkdownDescription: "WAF package provider",
 			},
@@ -158,7 +158,7 @@ func (d *WAFPackageDetailsDataSource) Read(
 	packageDetails := apiResponse.Data
 	data.ID = types.StringValue(packageDetails.ID)
 	data.Name = types.StringValue(packageDetails.Name)
-	data.Provider = types.StringValue(packageDetails.Provider)
+	data.PackageVendor = types.StringValue(packageDetails.PackageVendor)
 
 	// Convert disabled rules to list
 	if packageDetails.DisabledRules != nil {
@@ -228,13 +228,15 @@ func (d *WAFPackageDetailsDataSource) Read(
 		}
 		data.Rulesets = rulesetsList
 	} else {
-		data.Rulesets = types.ListNull(types.ObjectType{
-			AttrTypes: map[string]attr.Type{
-				"id":          types.StringType,
-				"name":        types.StringType,
-				"description": types.StringType,
+		data.Rulesets = types.ListNull(
+			types.ObjectType{
+				AttrTypes: map[string]attr.Type{
+					"id":          types.StringType,
+					"name":        types.StringType,
+					"description": types.StringType,
+				},
 			},
-		})
+		)
 	}
 
 	// Save data into Terraform state

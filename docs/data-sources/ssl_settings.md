@@ -3,12 +3,12 @@
 page_title: "vergecloud_ssl_settings Data Source - terraform-provider-vergecloud"
 subcategory: ""
 description: |-
-  SSL settings data source for VergeCloud CDN
+  Fetch SSL settings for a domain.
 ---
 
 # vergecloud_ssl_settings (Data Source)
 
-SSL settings data source for VergeCloud CDN
+Fetch SSL settings for a domain.
 
 
 
@@ -17,4 +17,14 @@ SSL settings data source for VergeCloud CDN
 
 ### Required
 
-- `domain_name` (String) Domain name
+- `domain_name` (String) The domain name to fetch SSL settings for.
+
+### Read-Only
+
+- `cipher_suite` (String) Cipher suite configuration.
+- `hsts` (Boolean) Whether HSTS is enabled.
+- `hsts_include_subdomains` (Boolean) Whether HSTS includes subdomains.
+- `hsts_max_age` (Number) HSTS max age in seconds.
+- `hsts_preload` (Boolean) Whether HSTS preload is enabled.
+- `min_tls_version` (String) Minimum TLS version.
+- `mode` (String) SSL mode (off, flexible, full, strict).

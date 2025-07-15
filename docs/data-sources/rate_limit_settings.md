@@ -3,12 +3,12 @@
 page_title: "vergecloud_rate_limit_settings Data Source - terraform-provider-vergecloud"
 subcategory: ""
 description: |-
-  Rate limit settings data source for VergeCloud CDN
+  Fetch rate limit settings for a domain.
 ---
 
 # vergecloud_rate_limit_settings (Data Source)
 
-Rate limit settings data source for VergeCloud CDN
+Fetch rate limit settings for a domain.
 
 
 
@@ -17,4 +17,8 @@ Rate limit settings data source for VergeCloud CDN
 
 ### Required
 
-- `domain_name` (String) Domain name
+- `domain_name` (String) The domain name to fetch rate limit settings for.
+
+### Read-Only
+
+- `is_enabled` (Boolean) Whether rate limiting is enabled.

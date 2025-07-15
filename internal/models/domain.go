@@ -92,7 +92,7 @@ type WAFPackage struct {
 	ParamsSchema     map[string]any `json:"params_schema,omitempty"`
 	ID               string         `json:"id,omitempty"`
 	Name             string         `json:"name"`
-	Provider         string         `json:"provider,omitempty"`
+	PackageVendor    string         `json:"package_vendor,omitempty"`
 	DisabledRules    []string       `json:"disabled_rules,omitempty"`
 	DisabledRulesets []string       `json:"disabled_rulesets,omitempty"`
 	IsEnabled        bool           `json:"is_enabled"`

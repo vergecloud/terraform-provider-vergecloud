@@ -27,7 +27,7 @@ type WAFPackagesDataSourceModel struct {
 type WAFPackageModel struct {
 	ID               types.String `tfsdk:"id"`
 	Name             types.String `tfsdk:"name"`
-	Provider         types.String `tfsdk:"provider"`
+	PackageVendor    types.String `tfsdk:"package_vendor"`
 	IsEnabled        types.Bool   `tfsdk:"is_enabled"`
 	DisabledRules    types.List   `tfsdk:"disabled_rules"`
 	DisabledRulesets types.List   `tfsdk:"disabled_rulesets"`
@@ -73,8 +73,8 @@ func (d *WAFPackagesDataSource) Schema(
 							MarkdownDescription: "Name of the WAF package.",
 							Computed:            true,
 						},
-						"provider": schema.StringAttribute{
-							MarkdownDescription: "WAF package provider.",
+						"package_vendor": schema.StringAttribute{
+							MarkdownDescription: "WAF package vendor.",
 							Computed:            true,
 						},
 						"is_enabled": schema.BoolAttribute{
@@ -231,7 +231,7 @@ func (d *WAFPackagesDataSource) Read(
 		packages[i] = WAFPackageModel{
 			ID:               types.StringValue(pkg.ID),
 			Name:             types.StringValue(pkg.Name),
-			Provider:         types.StringValue(pkg.Provider),
+			PackageVendor:    types.StringValue(pkg.PackageVendor),
 			IsEnabled:        types.BoolValue(pkg.IsEnabled),
 			DisabledRules:    disabledRulesList,
 			DisabledRulesets: disabledRulesetsList,

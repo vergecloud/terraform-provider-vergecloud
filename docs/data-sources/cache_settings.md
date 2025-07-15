@@ -3,12 +3,12 @@
 page_title: "vergecloud_cache_settings Data Source - terraform-provider-vergecloud"
 subcategory: ""
 description: |-
-  Cache settings data source for VergeCloud CDN
+  Fetch cache settings for a domain.
 ---
 
 # vergecloud_cache_settings (Data Source)
 
-Cache settings data source for VergeCloud CDN
+Fetch cache settings for a domain.
 
 
 
@@ -17,4 +17,18 @@ Cache settings data source for VergeCloud CDN
 
 ### Required
 
-- `domain_name` (String) Domain name
+- `domain_name` (String) The domain name to fetch cache settings for.
+
+### Read-Only
+
+- `cache_arg` (String) Cache argument configuration.
+- `cache_args` (Boolean) Whether to cache arguments.
+- `cache_browser` (String) Browser cache configuration.
+- `cache_bypass_on_cookie` (Boolean) Whether to bypass cache on cookie.
+- `cache_consistent_uptime` (Boolean) Whether cache consistent uptime is enabled.
+- `cache_cookie` (String) Cache cookie configuration.
+- `cache_developer_mode` (Boolean) Whether cache developer mode is enabled.
+- `cache_max_age` (String) Cache max age configuration.
+- `cache_max_size` (Number) Maximum cache size in bytes.
+- `cache_page_any` (String) Cache page any configuration.
+- `cache_status` (String) Cache status configuration.

@@ -3,12 +3,12 @@
 page_title: "vergecloud_acceleration_settings Data Source - terraform-provider-vergecloud"
 subcategory: ""
 description: |-
-  Acceleration settings data source for VergeCloud CDN
+  Fetch acceleration settings for a domain.
 ---
 
 # vergecloud_acceleration_settings (Data Source)
 
-Acceleration settings data source for VergeCloud CDN
+Fetch acceleration settings for a domain.
 
 
 
@@ -17,4 +17,9 @@ Acceleration settings data source for VergeCloud CDN
 
 ### Required
 
-- `domain_name` (String) Domain name
+- `domain_name` (String) The domain name to fetch acceleration settings for.
+
+### Read-Only
+
+- `extensions` (List of String) List of file extensions to accelerate.
+- `status` (String) Acceleration status (enabled, disabled).

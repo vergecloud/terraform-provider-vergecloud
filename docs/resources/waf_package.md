@@ -39,7 +39,7 @@ resource "vergecloud_waf_package" "example_waf_package" {
 
 - `id` (String) WAF package identifier
 - `name` (String) Name of the WAF package
-- `package_provider` (String) Provider of the WAF package
+- `package_vendor` (String) Provider of the WAF package
 - `params_schema` (Map of String) Schema for the WAF package parameters
 
 ## Import
