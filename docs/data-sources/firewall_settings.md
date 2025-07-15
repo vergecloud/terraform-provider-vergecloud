@@ -3,12 +3,12 @@
 page_title: "vergecloud_firewall_settings Data Source - terraform-provider-vergecloud"
 subcategory: ""
 description: |-
-  Firewall settings data source for VergeCloud CDN
+  Fetch firewall settings for a domain.
 ---
 
 # vergecloud_firewall_settings (Data Source)
 
-Firewall settings data source for VergeCloud CDN
+Fetch firewall settings for a domain.
 
 
 
@@ -17,4 +17,13 @@ Firewall settings data source for VergeCloud CDN
 
 ### Required
 
-- `domain_name` (String) Domain name
+- `domain_name` (String) The domain name to fetch firewall settings for.
+
+### Read-Only
+
+- `browser_integrity_check` (Boolean) Whether browser integrity check is enabled.
+- `challenge_passage` (Number) Challenge passage time in seconds.
+- `email_obfuscation` (Boolean) Whether email obfuscation is enabled.
+- `hotlink_protection` (Boolean) Whether hotlink protection is enabled.
+- `security_level` (String) Security level (off, essentially_off, low, medium, high, under_attack).
+- `server_side_excludes` (Boolean) Whether server side excludes are enabled.

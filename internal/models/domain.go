@@ -171,6 +171,53 @@ type LoadBalancerOrigin struct {
 	Enabled bool   `json:"enabled"`
 }
 
+// FirewallSettings represents firewall settings for a domain.
+type FirewallSettings struct {
+	SecurityLevel         string `json:"security_level"`
+	ChallengePassage      int    `json:"challenge_passage"`
+	BrowserIntegrityCheck bool   `json:"browser_integrity_check"`
+	HotlinkProtection     bool   `json:"hotlink_protection"`
+	EmailObfuscation      bool   `json:"email_obfuscation"`
+	ServerSideExcludes    bool   `json:"server_side_excludes"`
+}
+
+// WAFSettings represents WAF settings for a domain.
+type WAFSettings struct {
+	Mode      string `json:"mode"`
+	IsEnabled bool   `json:"is_enabled"`
+}
+
+// RateLimitSettings represents rate limit settings for a domain.
+type RateLimitSettings struct {
+	IsEnabled bool `json:"is_enabled"`
+}
+
+// SSLSettings represents SSL settings for a domain.
+type SSLSettings struct {
+	Mode                  string `json:"mode"`
+	MinTLSVersion         string `json:"min_tls_version"`
+	CipherSuite           string `json:"cipher_suite"`
+	HSTSMaxAge            int    `json:"hsts_max_age"`
+	HSTS                  bool   `json:"hsts"`
+	HSTSIncludeSubdomains bool   `json:"hsts_include_subdomains"`
+	HSTSPreload           bool   `json:"hsts_preload"`
+}
+
+// CacheSettings represents cache settings for a domain.
+type CacheSettings struct {
+	CacheStatus           string `json:"cache_status"`
+	CacheBrowser          string `json:"cache_browser"`
+	CacheMaxAge           string `json:"cache_max_age"`
+	CachePageAny          string `json:"cache_page_any"`
+	CacheArg              string `json:"cache_arg"`
+	CacheCookie           string `json:"cache_cookie"`
+	CacheMaxSize          int    `json:"cache_max_size"`
+	CacheArgs             bool   `json:"cache_args"`
+	CacheBypassOnCookie   bool   `json:"cache_bypass_on_cookie"`
+	CacheConsistentUptime bool   `json:"cache_consistent_uptime"`
+	CacheDeveloperMode    bool   `json:"cache_developer_mode"`
+}
+
 // LoadBalancerHealthCheck represents health check configuration.
 type LoadBalancerHealthCheck struct {
 	Path     string `json:"path,omitempty"`
