@@ -13,6 +13,21 @@ Cache purge operation for a domain. This resource triggers cache purging and tra
 ## Example Usage
 
 ```terraform
+terraform {
+  required_providers {
+    vergecloud = {
+      source  = "vergecloud/vergecloud"
+      version = "~> 1.0"
+    }
+  }
+}
+
+provider "vergecloud" {
+  # Configuration via environment variables:
+  # VERGECLOUD_TOKEN
+  # VERGECLOUD_ENDPOINT
+}
+
 # Purge all cache for a domain
 resource "vergecloud_cache_purge" "purge_all" {
   domain_name = "example.com"
@@ -46,12 +61,8 @@ resource "vergecloud_cache_purge" "deployment_purge" {
   domain_name = "example.com"
   purge_type  = "all"
 
-  # Trigger purge when deployment changes
-  lifecycle {
-    replace_triggered_by = [
-      var.deployment_version
-    ]
-  }
+  # Note: In a real scenario, you would trigger this based on resource changes
+  # For example: replace_triggered_by = [vergecloud_dns_record.www]
 }
 ```
 

@@ -13,11 +13,27 @@ WAF rule resource for VergeCloud CDN
 ## Example Usage
 
 ```terraform
+terraform {
+  required_providers {
+    vergecloud = {
+      source  = "vergecloud/vergecloud"
+      version = "~> 1.0"
+    }
+  }
+}
+
+provider "vergecloud" {
+  # Configuration via environment variables:
+  # VERGECLOUD_TOKEN
+  # VERGECLOUD_ENDPOINT
+}
+
+
 resource "vergecloud_waf_rule" "example_waf_rule" {
   domain_name = "example.com"
-  package_id  = "owasp"
   rule_id     = "100001"
-  mode        = "on"
+  action      = "block"
+  is_enabled  = true
 }
 ```
 
@@ -45,5 +61,5 @@ Import is supported using the following syntax:
 The [`terraform import` command](https://developer.hashicorp.com/terraform/cli/commands/import) can be used, for example:
 
 ```shell
-$ terraform import vergecloud_waf_rule.example_waf_rule example.com/package_id/rule_id
+$ terraform import vergecloud_waf_rule.example_waf_rule example.com:100001
 ```

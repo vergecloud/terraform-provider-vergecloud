@@ -13,6 +13,22 @@ DDoS protection rule for a domain.
 ## Example Usage
 
 ```terraform
+terraform {
+  required_providers {
+    vergecloud = {
+      source  = "vergecloud/vergecloud"
+      version = "~> 1.0"
+    }
+  }
+}
+
+provider "vergecloud" {
+  # Configuration via environment variables:
+  # VERGECLOUD_TOKEN
+  # VERGECLOUD_ENDPOINT
+}
+
+
 # Basic DDoS rule to block specific patterns
 resource "vergecloud_ddos_rule" "block_admin" {
   domain_name = "example.com"

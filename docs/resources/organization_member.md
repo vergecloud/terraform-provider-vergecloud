@@ -13,6 +13,27 @@ Organization member resource for managing VergeCloud organization members.
 ## Example Usage
 
 ```terraform
+terraform {
+  required_providers {
+    vergecloud = {
+      source  = "vergecloud/vergecloud"
+      version = "~> 1.0"
+    }
+  }
+}
+
+provider "vergecloud" {
+  # Configuration via environment variables:
+  # VERGECLOUD_TOKEN
+  # VERGECLOUD_ENDPOINT
+}
+
+# Create an organization first
+resource "vergecloud_organization" "example" {
+  name        = "Example Organization"
+  description = "Example organization for testing"
+}
+
 # Organization admin member
 resource "vergecloud_organization_member" "admin" {
   organization_id = vergecloud_organization.example.id

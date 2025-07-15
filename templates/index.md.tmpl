@@ -1,6 +1,5 @@
 ---
 page_title: "VergeCloud Provider"
-subcategory: ""
 description: |-
   The VergeCloud provider is used to interact with VergeCloud resources.
 ---

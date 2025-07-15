@@ -1,3 +1,31 @@
+terraform {
+  required_providers {
+    vergecloud = {
+      source  = "vergecloud/vergecloud"
+      version = "~> 1.0"
+    }
+  }
+}
+
+provider "vergecloud" {
+  # Configuration via environment variables:
+  # VERGECLOUD_TOKEN
+  # VERGECLOUD_ENDPOINT
+}
+
+variable "hcaptcha_site_key" {
+  description = "hCaptcha site key"
+  type        = string
+  default     = "your-site-key"
+}
+
+variable "hcaptcha_secret_key" {
+  description = "hCaptcha secret key"
+  type        = string
+  sensitive   = true
+  default     = "your-secret-key"
+}
+
 # Basic DDoS protection configuration
 resource "vergecloud_ddos_settings" "example" {
   domain_name     = "example.com"

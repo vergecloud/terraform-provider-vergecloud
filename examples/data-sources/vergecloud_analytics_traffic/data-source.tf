@@ -1,3 +1,21 @@
+# Example: Using vergecloud data source
+
+terraform {
+  required_providers {
+    vergecloud = {
+      source  = "vergecloud/vergecloud"
+      version = "~> 1.0"
+    }
+  }
+}
+
+provider "vergecloud" {
+  # Configuration via environment variables:
+  # VERGECLOUD_TOKEN
+  # VERGECLOUD_ENDPOINT
+}
+
+
 # Get traffic analytics for the last 7 days
 data "vergecloud_analytics_traffic" "last_week" {
   domain_name = "example.com"

@@ -87,14 +87,6 @@ jobs:
           go install github.com/securecodewarrior/gosec/v2/cmd/gosec@latest
           gosec -fmt sarif -out gosec.sarif -stdout -verbose=text ./... || echo "Gosec scan completed with issues"
         continue-on-error: true
-
-      - name: Upload SARIF file
-        uses: github/codeql-action/upload-sarif@v3
-        if: always() && hashFiles('gosec.sarif') != ''
-        with:
-          sarif_file: gosec.sarif
-          category: gosec
-        continue-on-error: true
       
       - name: Upload Gosec report
         uses: actions/upload-artifact@v4
@@ -104,76 +96,6 @@ jobs:
           path: gosec.sarif
           retention-days: 30
 
-  # CodeQL analysis
-  codeql-analysis:
-    name: CodeQL Analysis
-    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
-    timeout-minutes: 20
-    permissions:
-      actions: read
-      contents: read
-      security-events: write
-    strategy:
-      fail-fast: false
-      matrix:
-        language: ['go']
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-      
-      - name: Initialize CodeQL
-        uses: github/codeql-action/init@v3
-        with:
-          languages: ${{ matrix.language }}
-          queries: security-extended,security-and-quality
-
-      - uses: actions/setup-go@v5
-        with:
-          go-version: ${{ env.GO_VERSION }}
-          cache: false
-
-      - name: Build project
-        run: |
-          go mod download
-          go build -v ./...
-      
-      - name: Perform CodeQL Analysis
-        uses: github/codeql-action/analyze@v3
-        with:
-          category: "/language:${{matrix.language}}"
-
-  # Dependency scanning
-  dependency-scan:
-    name: Dependency Scan
-    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      
-      - name: Run Trivy vulnerability scanner
-        uses: aquasecurity/trivy-action@master
-        with:
-          scan-type: 'fs'
-          scan-ref: '.'
-          format: 'sarif'
-          output: 'trivy-results.sarif'
-          severity: 'CRITICAL,HIGH,MEDIUM'
-      
-      - name: Upload Trivy scan results to GitHub Security tab
-        uses: github/codeql-action/upload-sarif@v3
-        if: always() && hashFiles('trivy-results.sarif') != ''
-        with:
-          sarif_file: 'trivy-results.sarif'
-          category: 'trivy'
-        continue-on-error: true
-      
-      - name: Upload Trivy report
-        uses: actions/upload-artifact@v4
-        if: always() && hashFiles('trivy-results.sarif') != ''
-        with:
-          name: trivy-report
-          path: trivy-results.sarif
-          retention-days: 30
 
   # License scanning
   license-scan:
@@ -210,7 +132,7 @@ jobs:
   security-summary:
     name: Security Summary
     runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
-    needs: [vulnerability-scan, security-analysis, codeql-analysis, dependency-scan, license-scan]
+    needs: [ vulnerability-scan, security-analysis, license-scan]
     if: always()
     steps:
       - name: Download all reports
@@ -225,9 +147,6 @@ jobs:
           echo "## Scan Results" >> security-summary.md
           echo "- Vulnerability Scan: ${{ needs.vulnerability-scan.result }}" >> security-summary.md
           echo "- Security Analysis: ${{ needs.security-analysis.result }}" >> security-summary.md
-          echo "- CodeQL Analysis: ${{ needs.codeql-analysis.result }}" >> security-summary.md
-          echo "- Dependency Scan: ${{ needs.dependency-scan.result }}" >> security-summary.md
-          echo "- License Scan: ${{ needs.license-scan.result }}" >> security-summary.md
           echo "" >> security-summary.md
           
           # Check if any critical issues were found

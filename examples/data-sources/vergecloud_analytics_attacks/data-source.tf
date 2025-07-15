@@ -1,3 +1,20 @@
+# Example: Using vergecloud_analytics_attacks data source
+
+terraform {
+  required_providers {
+    vergecloud = {
+      source  = "vergecloud/vergecloud"
+      version = "~> 1.0"
+    }
+  }
+}
+
+provider "vergecloud" {
+  # Configuration via environment variables:
+  # VERGECLOUD_TOKEN
+  # VERGECLOUD_ENDPOINT
+}
+
 # Get attack analytics for the last 24 hours
 data "vergecloud_analytics_attacks" "last_24h" {
   domain_name = "example.com"
