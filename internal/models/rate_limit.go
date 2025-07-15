@@ -189,6 +189,18 @@ type CustomPage struct {
 	StatusCode int    `json:"status_code"`
 }
 
+// OrganizationMember represents an organization member.
+type OrganizationMember struct {
+	ID        string   `json:"id"`
+	Email     string   `json:"email"`
+	Roles     []string `json:"roles"`
+	Scope     string   `json:"scope"`
+	Domains   []string `json:"domains"`
+	Status    string   `json:"status"`
+	InvitedAt string   `json:"invited_at"`
+	JoinedAt  string   `json:"joined_at"`
+}
+
 // Feature represents a domain feature.
 type Feature struct {
 	Name        string `json:"name"`

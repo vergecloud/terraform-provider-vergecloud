@@ -34,7 +34,17 @@ testacc:
 # Generate documentation
 .PHONY: docs
 docs:
-	go generate ./...
+	@echo "Installing terraform-plugin-docs..."
+	@go install github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs@latest
+	@echo "Generating documentation..."
+	@$(shell go env GOPATH)/bin/tfplugindocs generate
+	@echo "Documentation generated in docs/ directory"
+
+# Install documentation generation tool
+.PHONY: install-docs-tool
+install-docs-tool:
+	@echo "Installing terraform-plugin-docs..."
+	@go install github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs@latest
 
 # Format code
 .PHONY: fmt

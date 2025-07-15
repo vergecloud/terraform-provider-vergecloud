@@ -311,6 +311,10 @@ func (r *OrganizationResource) mapOrganizationToModel(
 	data.Industry = types.StringValue(organization.Industry)
 	data.Size = types.StringValue(organization.Size)
 	data.Country = types.StringValue(organization.Country)
-	data.CreatedAt = types.StringValue(organization.CreatedAt)
-	data.UpdatedAt = types.StringValue(organization.UpdatedAt)
+	if !organization.CreatedAt.IsZero() {
+		data.CreatedAt = types.StringValue(organization.CreatedAt.Format("2006-01-02T15:04:05Z"))
+	}
+	if !organization.UpdatedAt.IsZero() {
+		data.UpdatedAt = types.StringValue(organization.UpdatedAt.Format("2006-01-02T15:04:05Z"))
+	}
 }

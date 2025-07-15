@@ -8,7 +8,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
@@ -159,9 +158,11 @@ func (r *OrganizationMemberResource) Create(ctx context.Context, req resource.Cr
 	requestBody := r.buildMemberRequest(&data)
 
 	// Create organization member
-	path := r.client.BuildPath("/v1/organizations/{id}/members", map[string]string{
-		"id": data.OrganizationID.ValueString(),
-	})
+	path := r.client.BuildPath(
+		"/v1/organizations/{id}/members", map[string]string{
+			"id": data.OrganizationID.ValueString(),
+		},
+	)
 
 	var member models.OrganizationMember
 	err := r.client.Post(ctx, path, requestBody, &member)
@@ -194,10 +195,12 @@ func (r *OrganizationMemberResource) Read(ctx context.Context, req resource.Read
 	}
 
 	// Get organization member from API
-	path := r.client.BuildPath("/v1/organizations/{org_id}/members/{member_id}", map[string]string{
-		"org_id":    data.OrganizationID.ValueString(),
-		"member_id": data.ID.ValueString(),
-	})
+	path := r.client.BuildPath(
+		"/v1/organizations/{org_id}/members/{member_id}", map[string]string{
+			"org_id":    data.OrganizationID.ValueString(),
+			"member_id": data.ID.ValueString(),
+		},
+	)
 
 	var member models.OrganizationMember
 	err := r.client.Get(ctx, path, &member)
@@ -247,10 +250,12 @@ func (r *OrganizationMemberResource) Update(ctx context.Context, req resource.Up
 	requestBody := r.buildMemberRequest(&data)
 
 	// Update organization member
-	path := r.client.BuildPath("/v1/organizations/{org_id}/members/{member_id}", map[string]string{
-		"org_id":    data.OrganizationID.ValueString(),
-		"member_id": data.ID.ValueString(),
-	})
+	path := r.client.BuildPath(
+		"/v1/organizations/{org_id}/members/{member_id}", map[string]string{
+			"org_id":    data.OrganizationID.ValueString(),
+			"member_id": data.ID.ValueString(),
+		},
+	)
 
 	var member models.OrganizationMember
 	err := r.client.Put(ctx, path, requestBody, &member)
@@ -282,10 +287,12 @@ func (r *OrganizationMemberResource) Delete(ctx context.Context, req resource.De
 		return
 	}
 
-	path := r.client.BuildPath("/v1/organizations/{org_id}/members/{member_id}", map[string]string{
-		"org_id":    data.OrganizationID.ValueString(),
-		"member_id": data.ID.ValueString(),
-	})
+	path := r.client.BuildPath(
+		"/v1/organizations/{org_id}/members/{member_id}", map[string]string{
+			"org_id":    data.OrganizationID.ValueString(),
+			"member_id": data.ID.ValueString(),
+		},
+	)
 
 	err := r.client.Delete(ctx, path)
 	if err != nil {

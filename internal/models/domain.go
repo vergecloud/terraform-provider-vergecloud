@@ -246,3 +246,123 @@ type UpdateLoadBalancerRequest struct {
 	Region      string                   `json:"region,omitempty"`
 	Origins     []LoadBalancerOrigin     `json:"origins,omitempty"`
 }
+
+// User represents a user in VergeCloud.
+type User struct {
+	CreatedAt     time.Time      `json:"created_at,omitempty"`
+	UpdatedAt     time.Time      `json:"updated_at,omitempty"`
+	ID            string         `json:"id,omitempty"`
+	Name          string         `json:"name"`
+	Email         string         `json:"email"`
+	Language      string         `json:"language,omitempty"`
+	TimeZone      string         `json:"time_zone,omitempty"`
+	Theme         string         `json:"theme,omitempty"`
+	Organizations []Organization `json:"organizations,omitempty"`
+}
+
+// CreateUserRequest represents the request to create a user.
+type CreateUserRequest struct {
+	Name     string `json:"name"`
+	Email    string `json:"email"`
+	Language string `json:"language,omitempty"`
+	TimeZone string `json:"time_zone,omitempty"`
+	Theme    string `json:"theme,omitempty"`
+}
+
+// UpdateUserRequest represents the request to update a user.
+type UpdateUserRequest struct {
+	Name     string `json:"name,omitempty"`
+	Language string `json:"language,omitempty"`
+	TimeZone string `json:"time_zone,omitempty"`
+	Theme    string `json:"theme,omitempty"`
+}
+
+// UserInvitation represents a user invitation.
+type UserInvitation struct {
+	CreatedAt time.Time `json:"created_at,omitempty"`
+	UpdatedAt time.Time `json:"updated_at,omitempty"`
+	ID        string    `json:"id,omitempty"`
+	Email     string    `json:"email"`
+	Role      string    `json:"role"`
+	Status    string    `json:"status,omitempty"`
+	ExpiresAt time.Time `json:"expires_at,omitempty"`
+}
+
+// CreateUserInvitationRequest represents the request to create a user invitation.
+type CreateUserInvitationRequest struct {
+	Email               string `json:"email"`
+	Role                string `json:"role"`
+	SendInvitationEmail bool   `json:"send_invitation_email"`
+}
+
+// MFAEnrollment represents MFA enrollment configuration.
+type MFAEnrollment struct {
+	ID                    string                 `json:"id,omitempty"`
+	UserID                string                 `json:"user_id,omitempty"`
+	Type                  string                 `json:"type"`
+	Enabled               bool                   `json:"enabled"`
+	CreatedAt             time.Time              `json:"created_at,omitempty"`
+	UpdatedAt             time.Time              `json:"updated_at,omitempty"`
+	AuthenticationMethods []AuthenticationMethod `json:"authentication_methods,omitempty"`
+}
+
+// AuthenticationMethod represents an authentication method.
+type AuthenticationMethod struct {
+	ID   string `json:"id"`
+	Type string `json:"type"`
+}
+
+// CreateMFAEnrollmentRequest represents the request to create MFA enrollment.
+type CreateMFAEnrollmentRequest struct {
+	Type    string `json:"type"`
+	Enabled bool   `json:"enabled"`
+}
+
+// UpdateMFAEnrollmentRequest represents the request to update MFA enrollment.
+type UpdateMFAEnrollmentRequest struct {
+	Enabled *bool `json:"enabled,omitempty"`
+}
+
+// Organization represents an organization.
+type Organization struct {
+	CreatedAt   time.Time `json:"created_at,omitempty"`
+	UpdatedAt   time.Time `json:"updated_at,omitempty"`
+	ID          string    `json:"id,omitempty"`
+	Name        string    `json:"name"`
+	Description string    `json:"description,omitempty"`
+	Website     string    `json:"website,omitempty"`
+	Industry    string    `json:"industry,omitempty"`
+	Size        string    `json:"size,omitempty"`
+	Country     string    `json:"country,omitempty"`
+}
+
+// Subscription represents a billing subscription.
+type Subscription struct {
+	CreatedAt          time.Time `json:"created_at,omitempty"`
+	UpdatedAt          time.Time `json:"updated_at,omitempty"`
+	ID                 string    `json:"id,omitempty"`
+	PlanID             string    `json:"plan_id"`
+	Status             string    `json:"status,omitempty"`
+	CurrentPeriodStart time.Time `json:"current_period_start,omitempty"`
+	CurrentPeriodEnd   time.Time `json:"current_period_end,omitempty"`
+	CancelAtPeriodEnd  bool      `json:"cancel_at_period_end,omitempty"`
+}
+
+// CreateSubscriptionRequest represents the request to create a subscription.
+type CreateSubscriptionRequest struct {
+	PlanID string `json:"plan_id"`
+}
+
+// UpdateSubscriptionRequest represents the request to update a subscription.
+type UpdateSubscriptionRequest struct {
+	PlanID            string `json:"plan_id,omitempty"`
+	CancelAtPeriodEnd *bool  `json:"cancel_at_period_end,omitempty"`
+}
+
+// UsageTracking represents usage tracking data.
+type UsageTracking struct {
+	Period      string                 `json:"period"`
+	Usage       map[string]interface{} `json:"usage"`
+	Limits      map[string]interface{} `json:"limits"`
+	LastUpdated time.Time              `json:"last_updated,omitempty"`
+}
