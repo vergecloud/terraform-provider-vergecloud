@@ -21,9 +21,7 @@ on:
       - 'templates/**'
       - '.github/workflows/docs.yml'
   workflow_dispatch:
-  schedule:
-    # Regenerate docs weekly on Sundays at 2:00 AM UTC
-    - cron: '0 2 * * 0'
+
 
 # Concurrency control for documentation workflows
 # Cancel in-progress runs as documentation generation is fast and safe to cancel

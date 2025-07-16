@@ -19,9 +19,7 @@ on:
       - 'go.mod'
       - 'go.sum'
       - '.github/workflows/security.yml'
-  schedule:
-    # Run security scans daily at 3:00 AM UTC
-    - cron: '0 3 * * *'
+
   workflow_dispatch:
 
 # Concurrency control for security scanning

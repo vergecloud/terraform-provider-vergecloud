@@ -1,4 +1,5 @@
 ---
+layout: ""
 page_title: "VergeCloud Provider"
 description: |-
   The VergeCloud provider is used to interact with VergeCloud resources.
@@ -12,36 +13,9 @@ Use the navigation to the left to read about the available resources.
 
 ## Example Usage
 
-```terraform
-terraform {
-  required_providers {
-    vergecloud = {
-      source  = "vergecloud/vergecloud"
-      version = "~> 1.0"
-    }
-  }
-}
+{{ tffile "examples/provider/provider.tf" }}
 
-# Configure the VergeCloud Provider
-provider "vergecloud" {
-  api_token = var.vergecloud_api_token
-  base_url  = "https://api.vergecloud.com" # Optional, defaults to production API
-}
-
-# Create a domain
-resource "vergecloud_domain" "example" {
-  name = "example.com"
-}
-
-# Create a DNS record
-resource "vergecloud_dns_record" "www" {
-  domain_name = vergecloud_domain.example.name
-  name        = "www"
-  type        = "A"
-  content     = "192.0.2.1"
-  ttl         = 300
-}
-```
+{{ .SchemaMarkdown | trimspace }}
 
 ## Authentication
 
