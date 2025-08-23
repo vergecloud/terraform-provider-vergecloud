@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework/providerserver"
@@ -154,8 +155,8 @@ func (m *MockClient) Delete(_ context.Context, path string) error {
 // BuildPath implements the BuildPath method.
 func (m *MockClient) BuildPath(pathTemplate string, params map[string]string) string {
 	path := pathTemplate
-	for _, value := range params {
-		path = fmt.Sprintf(path, value)
+	for k, v := range params {
+		path = strings.ReplaceAll(path, "{"+k+"}", v)
 	}
 
 	return path
