@@ -295,6 +295,56 @@ func TestClient_Delete(t *testing.T) {
 	}
 }
 
+func TestClient_DeleteError(t *testing.T) {
+	// Create a test server that returns an internal server error
+	server := httptest.NewServer(
+		http.HandlerFunc(
+			func(w http.ResponseWriter, r *http.Request) {
+				// Check method
+				if r.Method != http.MethodDelete {
+					t.Errorf("expected DELETE method, got %s", r.Method)
+				}
+
+				w.WriteHeader(http.StatusInternalServerError)
+
+				response := client.APIError{
+					StatusCode: http.StatusInternalServerError,
+					Message:    "Internal Server Error",
+				}
+
+				err := json.NewEncoder(w).Encode(response)
+				if err != nil {
+					t.Errorf("Failed to encode response: %v", err)
+				}
+			},
+		),
+	)
+	defer server.Close()
+
+	c, err := client.NewClient(server.URL, "test-token")
+	if err != nil {
+		t.Fatalf("failed to create client: %v", err)
+	}
+
+	err = c.Delete(context.Background(), "/test")
+	if err == nil {
+		t.Error("expected error but got none")
+		return
+	}
+
+	apiErr := &client.APIError{}
+
+	ok := errors.As(err, &apiErr)
+	if !ok {
+		t.Errorf("expected APIError, got %T", err)
+		return
+	}
+
+	if apiErr.StatusCode != http.StatusInternalServerError {
+		t.Errorf("expected status code %d, got %d", http.StatusInternalServerError, apiErr.StatusCode)
+	}
+}
+
 func TestClient_BuildPath(t *testing.T) {
 	c, err := client.NewClient("https://api.example.com", "test-token")
 	if err != nil {
