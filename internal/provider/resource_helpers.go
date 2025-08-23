@@ -90,8 +90,8 @@ func GenericImportState(
 	config ImportStateConfig,
 ) {
 	// Parse import ID (format: domain_name:resource_id)
-	parts := splitImportID(req.ID)
-	if len(parts) != ImportIDPartsCount {
+	parts, err := splitImportID(req.ID)
+	if err != nil {
 		resp.Diagnostics.AddError(
 			"Invalid Import ID",
 			"Import ID must be in the format: "+config.IDFormat,
@@ -117,9 +117,20 @@ func GenericImportState(
 
 // Helper functions
 
-// splitImportID splits an import ID by colon separator.
-func splitImportID(id string) []string {
-	return strings.Split(id, ":")
+// splitImportID splits an import ID by colon separator and validates components.
+func splitImportID(id string) ([]string, error) {
+	parts := strings.Split(id, ":")
+	if len(parts) != ImportIDPartsCount {
+		return nil, fmt.Errorf("invalid format")
+	}
+	for i, part := range parts {
+		parts[i] = strings.TrimSpace(part)
+		if parts[i] == "" {
+			return nil, fmt.Errorf("missing component")
+		}
+	}
+
+	return parts, nil
 }
 
 // getAttributePath returns the attribute path for setting state.
