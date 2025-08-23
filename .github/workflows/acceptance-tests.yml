@@ -23,9 +23,7 @@ on:
       - 'internal/**'
       - 'go.mod'
       - 'go.sum'
-  schedule:
-    # Run acceptance tests weekly on Sundays at 3 AM UTC
-    - cron: '0 3 * * 0'
+
 
 # Concurrency control for acceptance tests
 # Don't cancel in-progress runs as they are expensive and provide valuable feedback
@@ -53,7 +51,7 @@ jobs:
     outputs:
       should_run: ${{ steps.check.outputs.should_run }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Check if acceptance tests should run
         id: check
         run: |
@@ -93,7 +91,7 @@ jobs:
       VERGECLOUD_TEST_DOMAIN: ${{ secrets.VERGECLOUD_TEST_DOMAIN }}
       TF_ACC_TERRAFORM_VERSION: ${{ matrix.terraform }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - uses: actions/setup-go@v5
         with:
@@ -147,7 +145,7 @@ jobs:
       VERGECLOUD_TEST_DOMAIN: ${{ secrets.VERGECLOUD_TEST_DOMAIN }}
       TF_ACC_TERRAFORM_VERSION: ${{ matrix.terraform }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - uses: actions/setup-go@v5
         with:
@@ -192,7 +190,7 @@ jobs:
       VERGECLOUD_TEST_DOMAIN: ${{ secrets.VERGECLOUD_TEST_DOMAIN }}
       TF_ACC_TERRAFORM_VERSION: ${{ github.event.inputs.terraform_version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - uses: actions/setup-go@v5
         with:

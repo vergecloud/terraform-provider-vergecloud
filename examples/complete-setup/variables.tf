@@ -1,6 +1,7 @@
 variable "domain_name" {
   description = "The domain name to manage with VergeCloud"
   type        = string
+  default     = "example.com"
 
   validation {
     condition     = can(regex("^[a-zA-Z0-9][a-zA-Z0-9-]{0,61}[a-zA-Z0-9]\\.[a-zA-Z]{2,}$", var.domain_name))
@@ -11,6 +12,7 @@ variable "domain_name" {
 variable "origin_ip" {
   description = "Origin server IP address"
   type        = string
+  default     = "192.0.2.1"
 
   validation {
     condition     = can(cidrhost("${var.origin_ip}/32", 0))
@@ -21,6 +23,7 @@ variable "origin_ip" {
 variable "api_ip" {
   description = "API server IP address"
   type        = string
+  default     = "192.0.2.2"
 
   validation {
     condition     = can(cidrhost("${var.api_ip}/32", 0))

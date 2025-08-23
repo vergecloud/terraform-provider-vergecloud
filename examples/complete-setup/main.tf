@@ -11,24 +11,7 @@ terraform {
   }
 }
 
-# Variables
-variable "domain_name" {
-  description = "The domain name to manage"
-  type        = string
-  default     = "example.com"
-}
-
-variable "origin_ip" {
-  description = "Origin server IP address"
-  type        = string
-  default     = "192.0.2.1"
-}
-
-variable "api_ip" {
-  description = "API server IP address"
-  type        = string
-  default     = "192.0.2.2"
-}
+# Variables are defined in variables.tf
 
 # Provider configuration
 provider "vergecloud" {
@@ -83,8 +66,9 @@ resource "vergecloud_dns_record" "mail" {
 
 # SSL Certificate
 resource "vergecloud_ssl_certificate" "main" {
-  domain_name = vergecloud_domain.main.name
-  type        = "universal"
+  domain_name  = vergecloud_domain.main.name
+  domain_names = [var.domain_name, "www.${var.domain_name}"]
+  key_type     = "rsa"
 }
 
 # Security - Firewall Rules
@@ -161,22 +145,30 @@ resource "vergecloud_rate_limit_rule" "login_rate_limit" {
 resource "vergecloud_load_balancer" "api" {
   domain_name = vergecloud_domain.main.name
   name        = "api-lb"
-  is_enabled  = true
+  description = "Load balancer for API endpoints"
+  enabled     = var.enable_load_balancer
+  region      = "us-east-1"
 }
 
 # Health Check
 resource "vergecloud_health_check" "api" {
   domain_name = vergecloud_domain.main.name
   name        = "api-health"
-  url         = "https://api.${var.domain_name}/health"
-  is_enabled  = true
+  type        = "https"
+  address     = "api.${var.domain_name}"
+  path        = "/health"
+  port        = 443
+  enabled     = var.enable_health_checks
 }
 
 # Log Forwarding (optional)
 resource "vergecloud_log_forwarder" "security_logs" {
   domain_name = vergecloud_domain.main.name
   name        = "security-logs"
-  is_enabled  = true
+  type        = "syslog"
+  destination = "logs.example.com:514"
+  description = "Forward security logs to external SIEM"
+  enabled     = var.enable_log_forwarding
 }
 
 # Outputs

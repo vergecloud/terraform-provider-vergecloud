@@ -23,9 +23,7 @@ on:
       - 'examples/**'
       - '.github/ISSUE_TEMPLATE/**'
       - '.github/PULL_REQUEST_TEMPLATE.md'
-  schedule:
-    # Run tests daily at 2 AM UTC
-    - cron: '0 2 * * *'
+
   workflow_dispatch:
     inputs:
       terraform_version:
@@ -55,7 +53,7 @@ jobs:
       go: ${{ steps.changes.outputs.go }}
       workflows: ${{ steps.changes.outputs.workflows }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: dorny/paths-filter@v3
         id: changes
         with:
@@ -77,7 +75,7 @@ jobs:
     if: needs.changes.outputs.go == 'true' || needs.changes.outputs.workflows == 'true'
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - uses: actions/setup-go@v5
         with:
@@ -104,7 +102,7 @@ jobs:
     if: needs.changes.outputs.go == 'true' || needs.changes.outputs.workflows == 'true'
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - uses: actions/setup-go@v5
         with:
@@ -142,7 +140,7 @@ jobs:
     if: needs.changes.outputs.go == 'true' || needs.changes.outputs.workflows == 'true'
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - uses: actions/setup-go@v5
         with:
@@ -197,7 +195,7 @@ jobs:
             go: '1.24'
             os: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - uses: actions/setup-go@v5
         with:
@@ -233,7 +231,7 @@ jobs:
     runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - uses: actions/setup-go@v5
         with:

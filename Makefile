@@ -34,7 +34,31 @@ testacc:
 # Generate documentation
 .PHONY: docs
 docs:
-	go generate ./...
+	@echo "Installing terraform-plugin-docs..."
+	@go install github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs@latest
+	@echo "Generating documentation..."
+	@$(shell go env GOPATH)/bin/tfplugindocs generate
+	@echo "Documentation generated in docs/ directory"
+
+# Validate documentation
+.PHONY: docs-validate
+docs-validate:
+	@echo "Installing terraform-plugin-docs..."
+	@go install github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs@latest
+	@echo "Validating documentation..."
+	@$(shell go env GOPATH)/bin/tfplugindocs validate
+
+# Validate examples
+.PHONY: examples-validate
+examples-validate: build
+	@echo "Validating example Terraform configurations..."
+	@./scripts/validate-examples.sh
+
+# Install documentation generation tool
+.PHONY: install-docs-tool
+install-docs-tool:
+	@echo "Installing terraform-plugin-docs..."
+	@go install github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs@latest
 
 # Format code
 .PHONY: fmt
@@ -89,16 +113,18 @@ release:
 .PHONY: help
 help:
 	@echo "Available targets:"
-	@echo "  build      - Build the provider binary"
-	@echo "  install    - Install the provider locally"
-	@echo "  test       - Run unit tests"
-	@echo "  testacc    - Run acceptance tests"
-	@echo "  docs       - Generate documentation"
-	@echo "  fmt        - Format Go code"
-	@echo "  lint       - Run linter"
-	@echo "  clean      - Clean build artifacts"
-	@echo "  deps       - Download and tidy dependencies"
-	@echo "  check      - Run fmt, lint, and test"
-	@echo "  dev-setup  - Set up development environment"
-	@echo "  release    - Build cross-platform binaries"
-	@echo "  help       - Show this help message"
+	@echo "  build             - Build the provider binary"
+	@echo "  install           - Install the provider locally"
+	@echo "  test              - Run unit tests"
+	@echo "  testacc           - Run acceptance tests"
+	@echo "  docs              - Generate documentation"
+	@echo "  docs-validate     - Validate documentation"
+	@echo "  examples-validate - Validate example configurations"
+	@echo "  fmt               - Format Go code"
+	@echo "  lint              - Run linter"
+	@echo "  clean             - Clean build artifacts"
+	@echo "  deps              - Download and tidy dependencies"
+	@echo "  check             - Run fmt, lint, and test"
+	@echo "  dev-setup         - Set up development environment"
+	@echo "  release           - Build cross-platform binaries"
+	@echo "  help              - Show this help message"
