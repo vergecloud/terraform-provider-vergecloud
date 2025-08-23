@@ -17752,7 +17752,7 @@ paths:
           description: Internal Server Error
       security:
         - JWT Auth: []
-      summary: Get Reprot Of Attacks As Geo-Map
+      summary: Get Report Of Attacks As Geo-Map
       tags:
         - Report
   /v1/reports/{domain}/attacks/uri:
