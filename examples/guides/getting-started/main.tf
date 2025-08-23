@@ -62,8 +62,9 @@ resource "vergecloud_dns_record" "www" {
 
 # Step 3: Enable SSL certificate
 resource "vergecloud_ssl_certificate" "main" {
-  domain_name = vergecloud_domain.main.name
-  type        = "universal"
+  domain_name  = vergecloud_domain.main.name
+  domain_names = [var.domain_name, "www.${var.domain_name}"]
+  key_type     = "rsa"
 }
 
 # Step 4: Add basic security
@@ -88,9 +89,9 @@ output "name_servers" {
   value       = vergecloud_domain.main.name_servers
 }
 
-output "ssl_certificate_status" {
-  description = "SSL certificate status"
-  value       = vergecloud_ssl_certificate.main.status
+output "ssl_certificate_active" {
+  description = "Whether SSL certificate is active"
+  value       = vergecloud_ssl_certificate.main.active
 }
 
 output "next_steps" {

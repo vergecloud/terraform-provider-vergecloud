@@ -4,16 +4,20 @@ package client
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"math/big"
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-log/tflog"
+	"golang.org/x/time/rate"
 )
 
 // HTTP client configuration constants.
@@ -22,13 +26,95 @@ const (
 	DefaultHTTPTimeout = 30 * time.Second
 	// HTTPErrorStatusThreshold is the minimum status code considered an error.
 	HTTPErrorStatusThreshold = 400
+	// DefaultRateLimit is the default rate limit (requests per second).
+	DefaultRateLimit = 10
+	// DefaultBurst is the default burst size for rate limiting.
+	DefaultBurst = 20
+	// CircuitBreakerFailureThreshold is the number of failures before opening the circuit.
+	CircuitBreakerFailureThreshold = 5
+	// CircuitBreakerTimeout is how long to wait before trying again after circuit opens.
+	CircuitBreakerTimeout = 30 * time.Second
 )
+
+// CircuitBreakerState represents the state of the circuit breaker.
+type CircuitBreakerState int
+
+const (
+	// CircuitBreakerClosed means requests are allowed through.
+	CircuitBreakerClosed CircuitBreakerState = iota
+	// CircuitBreakerOpen means requests are blocked.
+	CircuitBreakerOpen
+	// CircuitBreakerHalfOpen means testing if service is back up.
+	CircuitBreakerHalfOpen
+)
+
+// CircuitBreaker implements the circuit breaker pattern.
+type CircuitBreaker struct {
+	mu           sync.RWMutex
+	state        CircuitBreakerState
+	failures     int
+	lastFailTime time.Time
+	threshold    int
+	timeout      time.Duration
+}
+
+// NewCircuitBreaker creates a new circuit breaker.
+func NewCircuitBreaker(threshold int, timeout time.Duration) *CircuitBreaker {
+	return &CircuitBreaker{
+		threshold: threshold,
+		timeout:   timeout,
+		state:     CircuitBreakerClosed,
+	}
+}
+
+// Call executes the given function if the circuit breaker allows it.
+func (cb *CircuitBreaker) Call(fn func() error) error {
+	cb.mu.Lock()
+	defer cb.mu.Unlock()
+
+	if cb.state == CircuitBreakerOpen {
+		if time.Since(cb.lastFailTime) > cb.timeout {
+			cb.state = CircuitBreakerHalfOpen
+		} else {
+			return errors.New("circuit breaker is open")
+		}
+	}
+
+	err := fn()
+	if err != nil {
+		cb.failures++
+		cb.lastFailTime = time.Now()
+		if cb.failures >= cb.threshold {
+			cb.state = CircuitBreakerOpen
+		}
+		return err
+	}
+
+	// Success - reset circuit breaker
+	cb.failures = 0
+	cb.state = CircuitBreakerClosed
+	return nil
+}
 
 // Client represents the VergeCloud API client.
 type Client struct {
-	BaseURL    *url.URL
-	HTTPClient *http.Client
-	Token      string
+	BaseURL        *url.URL
+	HTTPClient     *http.Client
+	Token          string
+	RateLimiter    *rate.Limiter
+	CircuitBreaker *CircuitBreaker
+	RequestID      func() string
+}
+
+// generateRequestID generates a unique request ID for correlation.
+func generateRequestID() string {
+	const charset = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+	b := make([]byte, 16)
+	for i := range b {
+		n, _ := rand.Int(rand.Reader, big.NewInt(int64(len(charset))))
+		b[i] = charset[n.Int64()]
+	}
+	return string(b)
 }
 
 // NewClient creates a new VergeCloud API client.
@@ -52,6 +138,9 @@ func NewClient(endpoint, token string) (*Client, error) {
 		HTTPClient: &http.Client{
 			Timeout: DefaultHTTPTimeout,
 		},
+		RateLimiter:    rate.NewLimiter(rate.Limit(DefaultRateLimit), DefaultBurst),
+		CircuitBreaker: NewCircuitBreaker(CircuitBreakerFailureThreshold, CircuitBreakerTimeout),
+		RequestID:      generateRequestID,
 	}, nil
 }
 
@@ -139,6 +228,34 @@ func (c *Client) Put(ctx context.Context, path string, body, result any) error {
 	return nil
 }
 
+// Patch performs a PATCH request.
+func (c *Client) Patch(ctx context.Context, path string, body, result any) error {
+	resp, err := c.makeRequest(ctx, "PATCH", path, body)
+	if err != nil {
+		return err
+	}
+
+	defer func() {
+		closeErr := resp.Body.Close()
+		if closeErr != nil {
+			tflog.Warn(
+				ctx, "Failed to close response body", map[string]any{
+					"error": closeErr.Error(),
+				},
+			)
+		}
+	}()
+
+	if result != nil {
+		err = json.NewDecoder(resp.Body).Decode(result)
+		if err != nil {
+			return fmt.Errorf("failed to decode response: %w", err)
+		}
+	}
+
+	return nil
+}
+
 // Delete performs a DELETE request.
 func (c *Client) Delete(ctx context.Context, path string) error {
 	resp, err := c.makeRequest(ctx, "DELETE", path, nil)
@@ -170,6 +287,26 @@ func (c *Client) BuildPath(pathTemplate string, params map[string]string) string
 	return path
 }
 
+// BuildPathWithQuery builds a path with parameters and query string.
+func (c *Client) BuildPathWithQuery(path string, queryParams map[string]string) string {
+	if len(queryParams) == 0 {
+		return path
+	}
+
+	u, err := url.Parse(path)
+	if err != nil {
+		return path
+	}
+
+	q := u.Query()
+	for key, value := range queryParams {
+		q.Set(key, value)
+	}
+	u.RawQuery = q.Encode()
+
+	return u.String()
+}
+
 // IsNotFoundError checks if an error is a 404 Not Found error.
 func (c *Client) IsNotFoundError(err error) bool {
 	apiErr := &APIError{}
@@ -180,8 +317,32 @@ func (c *Client) IsNotFoundError(err error) bool {
 	return false
 }
 
-// makeRequest performs an HTTP request to the VergeCloud API.
+// makeRequest performs an HTTP request to the VergeCloud API with rate limiting and circuit breaker.
 func (c *Client) makeRequest(
+	ctx context.Context,
+	method, path string,
+	body any,
+) (*http.Response, error) {
+	// Apply rate limiting
+	if err := c.RateLimiter.Wait(ctx); err != nil {
+		return nil, fmt.Errorf("rate limit wait failed: %w", err)
+	}
+
+	// Use circuit breaker pattern
+	var resp *http.Response
+	err := c.CircuitBreaker.Call(
+		func() error {
+			var callErr error
+			resp, callErr = c.doRequest(ctx, method, path, body)
+			return callErr
+		},
+	)
+
+	return resp, err
+}
+
+// doRequest performs the actual HTTP request.
+func (c *Client) doRequest(
 	ctx context.Context,
 	method, path string,
 	body any,
@@ -246,11 +407,18 @@ func (c *Client) createRequest(
 		return nil, fmt.Errorf("failed to create request: %w", err)
 	}
 
+	// Generate request ID for correlation
+	requestID := c.RequestID()
+
 	// Set headers
 	req.Header.Set("Authorization", "Bearer "+c.Token)
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("User-Agent", "terraform-provider-vergecloud")
+	req.Header.Set("X-Request-ID", requestID)
+
+	// Add request ID to context for logging
+	ctx = tflog.SetField(ctx, "request_id", requestID)
 
 	return req, nil
 }
@@ -261,30 +429,40 @@ func (c *Client) executeRequest(
 	req *http.Request,
 	url string,
 ) (*http.Response, error) {
-	// Log request details
+	requestID := req.Header.Get("X-Request-ID")
+
+	// Log request details with correlation ID
 	tflog.Debug(
 		ctx, "Making API request", map[string]any{
-			"method": req.Method,
-			"url":    url,
+			"method":     req.Method,
+			"url":        url,
+			"request_id": requestID,
 		},
 	)
 
+	startTime := time.Now()
 	resp, err := c.HTTPClient.Do(req)
+	duration := time.Since(startTime)
+
 	if err != nil {
 		tflog.Error(
 			ctx, "API request failed", map[string]any{
-				"error": err.Error(),
-				"url":   url,
+				"error":      err.Error(),
+				"url":        url,
+				"request_id": requestID,
+				"duration":   duration.String(),
 			},
 		)
 
 		return nil, fmt.Errorf("request failed: %w", err)
 	}
 
-	// Log response details
+	// Log response details with timing
 	tflog.Debug(
 		ctx, "API response received", map[string]any{
 			"status_code": resp.StatusCode,
+			"request_id":  requestID,
+			"duration":    duration.String(),
 			"status":      resp.Status,
 		},
 	)
@@ -318,7 +496,11 @@ func (c *Client) handleErrorResponse(ctx context.Context, resp *http.Response) e
 		apiErr = APIError{
 			StatusCode: resp.StatusCode,
 			Message:    resp.Status,
+			Headers:    resp.Header,
 		}
+	} else {
+		// Add headers to the decoded error
+		apiErr.Headers = resp.Header
 	}
 
 	apiErr.StatusCode = resp.StatusCode
