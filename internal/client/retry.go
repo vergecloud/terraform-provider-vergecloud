@@ -6,6 +6,8 @@ import (
 	"errors"
 	"math"
 	"math/big"
+	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-log/tflog"
@@ -116,6 +118,26 @@ func (c *Client) WithRetry(ctx context.Context, operation string, fn RetryableFu
 			return err
 		}
 
+		// Handle rate limiting with special delay
+		if c.isRateLimitError(err) {
+			rateLimitDelay := c.calculateRateLimitDelay(err)
+			if rateLimitDelay > 0 {
+				tflog.Debug(
+					ctx, "Rate limit detected, using custom delay", map[string]any{
+						"operation": operation,
+						"delay":     rateLimitDelay.String(),
+					},
+				)
+
+				select {
+				case <-time.After(rateLimitDelay):
+					continue
+				case <-ctx.Done():
+					return ctx.Err()
+				}
+			}
+		}
+
 		tflog.Debug(
 			ctx, "Operation failed, will retry", map[string]any{
 				"operation": operation,
@@ -157,6 +179,42 @@ func (c *Client) calculateDelay(config *RetryConfig, attempt int) time.Duration 
 	}
 
 	return time.Duration(delay)
+}
+
+// isRateLimitError checks if an error is a rate limit error (429).
+func (c *Client) isRateLimitError(err error) bool {
+	apiErr := &APIError{}
+	if errors.As(err, &apiErr) {
+		return apiErr.StatusCode == http.StatusTooManyRequests
+	}
+	return false
+}
+
+// calculateRateLimitDelay calculates delay based on Retry-After header.
+func (c *Client) calculateRateLimitDelay(err error) time.Duration {
+	apiErr := &APIError{}
+	if !errors.As(err, &apiErr) {
+		return 0
+	}
+
+	// Check for Retry-After header in the response
+	if retryAfter := apiErr.Headers.Get("Retry-After"); retryAfter != "" {
+		// Try to parse as seconds
+		if seconds, parseErr := strconv.Atoi(retryAfter); parseErr == nil {
+			return time.Duration(seconds) * time.Second
+		}
+
+		// Try to parse as HTTP date
+		if retryTime, parseErr := time.Parse(time.RFC1123, retryAfter); parseErr == nil {
+			delay := time.Until(retryTime)
+			if delay > 0 {
+				return delay
+			}
+		}
+	}
+
+	// Default rate limit delay if no Retry-After header
+	return 60 * time.Second
 }
 
 // isRetryableError checks if an error should be retried.

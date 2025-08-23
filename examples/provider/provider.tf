@@ -7,6 +7,12 @@ terraform {
   }
 }
 
+variable "vergecloud_api_token" {
+  description = "VergeCloud API token"
+  type        = string
+  sensitive   = true
+}
+
 provider "vergecloud" {
   token = var.vergecloud_api_token
 }
