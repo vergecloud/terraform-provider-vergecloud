@@ -8,10 +8,11 @@ import (
 
 // APIError represents an error response from the VergeCloud API.
 type APIError struct {
-	Message    string `json:"message"`
-	Detail     string `json:"detail"`
-	RequestID  string `json:"request_id,omitempty"`
-	StatusCode int    `json:"status_code"`
+	Message    string      `json:"message"`
+	Detail     string      `json:"detail"`
+	RequestID  string      `json:"request_id,omitempty"`
+	StatusCode int         `json:"status_code"`
+	Headers    http.Header `json:"-"`
 }
 
 func (e *APIError) Error() string {

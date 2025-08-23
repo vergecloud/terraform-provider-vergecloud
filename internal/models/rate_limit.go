@@ -138,58 +138,74 @@ type Country struct {
 	CallingCodes []string `json:"calling_codes"`
 }
 
+// DdosSettings represents DDoS protection settings.
+type DdosSettings struct {
+	IsEnabled      bool           `json:"is_enabled"`
+	ProtectionMode string         `json:"protection_mode"`
+	HTTPSOnly      bool           `json:"https_only"`
+	TTL            int            `json:"ttl"`
+	CaptchaService string         `json:"captcha_service"`
+	SiteKey        string         `json:"site_key"`
+	SecretKey      string         `json:"secret_key"`
+	Preflight      *DdosPreflight `json:"preflight,omitempty"`
+}
+
+// DdosPreflight represents CORS preflight settings for DDoS protection.
+type DdosPreflight struct {
+	AccessOrigin        string   `json:"access_origin"`
+	AccessMethods       []string `json:"access_methods"`
+	AccessHeaders       string   `json:"access_headers"`
+	AccessExposeHeaders string   `json:"access_expose_headers"`
+	AccessCredentials   string   `json:"access_credentials"`
+}
+
+// DdosRule represents a DDoS protection rule.
+type DdosRule struct {
+	ID          string   `json:"id"`
+	URLPattern  string   `json:"url_pattern"`
+	Action      string   `json:"action"`
+	Description string   `json:"description"`
+	IsEnabled   bool     `json:"is_enabled"`
+	Sources     []string `json:"sources"`
+}
+
+// CustomPages represents custom error pages configuration.
+type CustomPages struct {
+	DdosCaptcha       *CustomPage `json:"ddos_captcha,omitempty"`
+	DdosJS            *CustomPage `json:"ddos_js,omitempty"`
+	Error500          *CustomPage `json:"error_500,omitempty"`
+	FirewallError     *CustomPage `json:"firewall_error,omitempty"`
+	RateLimitExceeded *CustomPage `json:"rate_limit_exceeded,omitempty"`
+	SecureLinkExpired *CustomPage `json:"secure_link_expired,omitempty"`
+	SecureLinkInvalid *CustomPage `json:"secure_link_invalid,omitempty"`
+	UnderConstruction *CustomPage `json:"under_construction,omitempty"`
+	WafProtection     *CustomPage `json:"waf_protection,omitempty"`
+}
+
+// CustomPage represents a single custom error page.
+type CustomPage struct {
+	Type       string `json:"type"`
+	URL        string `json:"url"`
+	StatusCode int    `json:"status_code"`
+}
+
+// OrganizationMember represents an organization member.
+type OrganizationMember struct {
+	ID        string   `json:"id"`
+	Email     string   `json:"email"`
+	Roles     []string `json:"roles"`
+	Scope     string   `json:"scope"`
+	Domains   []string `json:"domains"`
+	Status    string   `json:"status"`
+	InvitedAt string   `json:"invited_at"`
+	JoinedAt  string   `json:"joined_at"`
+}
+
 // Feature represents a domain feature.
 type Feature struct {
 	Name        string `json:"name"`
 	Description string `json:"description,omitempty"`
 	Enabled     bool   `json:"enabled"`
-}
-
-// FirewallSettings represents firewall settings.
-type FirewallSettings struct {
-	DefaultActionDetails map[string]any `json:"default_action_details,omitempty"`
-	SkipGlobalFirewall   *bool          `json:"skip_global_firewall,omitempty"`
-	SkipGlobalWhitelist  *bool          `json:"skip_global_whitelist,omitempty"`
-	DefaultAction        string         `json:"default_action,omitempty"`
-	IsEnabled            bool           `json:"is_enabled"`
-	VerifySNI            bool           `json:"verify_sni,omitempty"`
-}
-
-// WAFSettings represents WAF settings.
-type WAFSettings struct {
-	Mode      string `json:"mode,omitempty"`
-	IsEnabled bool   `json:"is_enabled"`
-}
-
-// RateLimitSettings represents rate limit settings.
-type RateLimitSettings struct {
-	IsEnabled bool `json:"is_enabled"`
-}
-
-// SSLSettings represents SSL settings.
-type SSLSettings struct {
-	Mode                  string `json:"mode,omitempty"`
-	MinTLSVersion         string `json:"min_tls_version,omitempty"`
-	CipherSuite           string `json:"cipher_suite,omitempty"`
-	HSTSMaxAge            int    `json:"hsts_max_age,omitempty"`
-	HSTS                  bool   `json:"hsts,omitempty"`
-	HSTSIncludeSubdomains bool   `json:"hsts_include_subdomains,omitempty"`
-	HSTSPreload           bool   `json:"hsts_preload,omitempty"`
-}
-
-// CacheSettings represents cache settings.
-type CacheSettings struct {
-	CacheStatus           string `json:"cache_status,omitempty"`
-	CacheBrowser          string `json:"cache_browser,omitempty"`
-	CacheMaxAge           string `json:"cache_max_age,omitempty"`
-	CachePageAny          string `json:"cache_page_any,omitempty"`
-	CacheArg              string `json:"cache_arg,omitempty"`
-	CacheCookie           string `json:"cache_cookie,omitempty"`
-	CacheMaxSize          int    `json:"cache_max_size,omitempty"`
-	CacheArgs             bool   `json:"cache_args,omitempty"`
-	CacheBypassOnCookie   bool   `json:"cache_bypass_on_cookie,omitempty"`
-	CacheConsistentUptime bool   `json:"cache_consistent_uptime,omitempty"`
-	CacheDeveloperMode    bool   `json:"cache_developer_mode,omitempty"`
 }
 
 // AccelerationSettings represents acceleration settings.
@@ -217,7 +233,7 @@ type WAFPackageDetails struct {
 	ParamsSchema     map[string]any `json:"params_schema,omitempty"`
 	ID               string         `json:"id"`
 	Name             string         `json:"name"`
-	Provider         string         `json:"provider"`
+	PackageVendor    string         `json:"package_vendor,omitempty"`
 	DisabledRules    []string       `json:"disabled_rules,omitempty"`
 	DisabledRulesets []string       `json:"disabled_rulesets,omitempty"`
 	Rulesets         []WAFRuleset   `json:"rulesets,omitempty"`

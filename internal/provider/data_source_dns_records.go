@@ -7,12 +7,31 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/client"
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/models"
 )
 
 // DNSRecordsDataSource provides access to DNS records for a domain.
 type DNSRecordsDataSource struct {
 	client *client.Client
+}
+
+// DNSRecordsDataSourceModel describes the data source data model.
+type DNSRecordsDataSourceModel struct {
+	DomainName types.String     `tfsdk:"domain_name"`
+	Records    []DNSRecordModel `tfsdk:"records"`
+}
+
+// DNSRecordModel describes a DNS record in the data source.
+type DNSRecordModel struct {
+	ID       types.String `tfsdk:"id"`
+	Name     types.String `tfsdk:"name"`
+	Type     types.String `tfsdk:"type"`
+	Content  types.String `tfsdk:"content"`
+	TTL      types.Int64  `tfsdk:"ttl"`
+	Priority types.Int64  `tfsdk:"priority"`
+	Proxied  types.Bool   `tfsdk:"proxied"`
 }
 
 // NewDNSRecordsDataSource creates a new DNS records data source.
@@ -95,9 +114,56 @@ func (d *DNSRecordsDataSource) Configure(_ context.Context, req datasource.Confi
 
 // Read fetches DNS records data.
 func (d *DNSRecordsDataSource) Read(
-	_ context.Context,
-	_ datasource.ReadRequest,
+	ctx context.Context,
+	req datasource.ReadRequest,
 	resp *datasource.ReadResponse,
 ) {
-	resp.Diagnostics.AddError("Not Implemented", "DNS records data source is not yet implemented")
+	var data DNSRecordsDataSourceModel
+
+	// Read Terraform configuration data into the model
+	resp.Diagnostics.Append(req.Config.Get(ctx, &data)...)
+
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	// Build the API path with domain parameter
+	path := d.client.BuildPath(
+		"/v1/dns/{domain}/records", map[string]string{
+			"domain": data.DomainName.ValueString(),
+		},
+	)
+
+	// Make API call to get DNS records
+	var apiResponse struct {
+		Body []models.DNSRecord `json:"body"`
+	}
+
+	err := d.client.Get(ctx, path, &apiResponse)
+	if err != nil {
+		resp.Diagnostics.AddError(
+			"Client Error",
+			fmt.Sprintf("Unable to read DNS records, got error: %s", err),
+		)
+		return
+	}
+
+	// Map API response to data source model
+	records := make([]DNSRecordModel, len(apiResponse.Body))
+	for i, record := range apiResponse.Body {
+		records[i] = DNSRecordModel{
+			ID:       types.StringValue(record.ID),
+			Name:     types.StringValue(record.Name),
+			Type:     types.StringValue(record.Type),
+			Content:  types.StringValue(record.Content),
+			TTL:      types.Int64Value(int64(record.TTL)),
+			Priority: types.Int64Value(int64(record.Priority)),
+			Proxied:  types.BoolValue(record.Proxied),
+		}
+	}
+
+	data.Records = records
+
+	// Save data into Terraform state
+	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }

@@ -41,7 +41,7 @@ type WAFPackageResourceModel struct {
 	DomainName       types.String `tfsdk:"domain_name"`
 	PackageID        types.String `tfsdk:"package_id"`
 	Name             types.String `tfsdk:"name"`
-	PackageProvider  types.String `tfsdk:"package_provider"`
+	PackageVendor    types.String `tfsdk:"package_vendor"`
 	IsEnabled        types.Bool   `tfsdk:"is_enabled"`
 }
 
@@ -91,7 +91,7 @@ func (r *WAFPackageResource) Schema(
 				Computed:            true,
 				MarkdownDescription: "Whether the WAF package is enabled",
 			},
-			"package_provider": schema.StringAttribute{
+			"package_vendor": schema.StringAttribute{
 				Computed:            true,
 				MarkdownDescription: "Provider of the WAF package",
 			},
@@ -356,7 +356,7 @@ func (r *WAFPackageResource) mapBasicFields(
 	data.PackageID = types.StringValue(wafPackage.ID)
 	data.Name = types.StringValue(wafPackage.Name)
 	data.IsEnabled = types.BoolValue(wafPackage.IsEnabled)
-	data.PackageProvider = types.StringValue(wafPackage.Provider)
+	data.PackageVendor = types.StringValue(wafPackage.PackageVendor)
 }
 
 // mapDisabledRules converts disabled rules to Terraform list.
