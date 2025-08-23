@@ -54,8 +54,4 @@ output "name_servers" {
   value       = vergecloud_domain.example.name_servers
 }
 
-output "verification_key" {
-  description = "Domain verification key"
-  value       = vergecloud_domain.example.verification_key
-  sensitive   = true
-}
+

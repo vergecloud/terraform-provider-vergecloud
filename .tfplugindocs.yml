@@ -1,0 +1,6 @@
+provider_name: vergecloud
+rendered_provider_name: VergeCloud
+rendered_website_dir: docs
+examples_dir: examples
+website_source_dir: templates
+ignore_deprecated: false

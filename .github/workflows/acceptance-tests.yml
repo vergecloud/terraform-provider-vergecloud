@@ -23,9 +23,7 @@ on:
       - 'internal/**'
       - 'go.mod'
       - 'go.sum'
-  schedule:
-    # Run acceptance tests weekly on Sundays at 3 AM UTC
-    - cron: '0 3 * * 0'
+
 
 # Concurrency control for acceptance tests
 # Don't cancel in-progress runs as they are expensive and provide valuable feedback

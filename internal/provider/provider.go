@@ -106,6 +106,18 @@ func (p *VergeCloudProvider) Resources(_ context.Context) []func() resource.Reso
 		NewRateLimitRuleResource,
 		NewHealthCheckResource,
 		NewLogForwarderResource,
+		NewDdosSettingsResource,
+		NewDdosRuleResource,
+		NewCustomPagesResource,
+		NewCachePurgeResource,
+		NewOrganizationResource,
+		NewOrganizationMemberResource,
+		// New user management resources
+		NewUserResource,
+		NewUserInvitationResource,
+		NewMFAEnrollmentResource,
+		// New billing resources
+		NewSubscriptionResource,
 	}
 }
 
@@ -130,6 +142,14 @@ func (p *VergeCloudProvider) DataSources(_ context.Context) []func() datasource.
 		NewHealthCheckZonesDataSource,
 		NewLoadBalancerRegionsDataSource,
 		NewWAFPackageDetailsDataSource,
+		NewAnalyticsTrafficDataSource,
+		NewAnalyticsAttacksDataSource,
+		// New analytics data sources
+		NewAnalyticsErrorsDataSource,
+		NewAnalyticsResponseTimeDataSource,
+		NewAnalyticsVisitorsDataSource,
+		// New billing data sources
+		NewUsageTrackingDataSource,
 	}
 }
 

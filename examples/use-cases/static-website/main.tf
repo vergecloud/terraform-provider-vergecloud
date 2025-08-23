@@ -63,8 +63,9 @@ resource "vergecloud_dns_record" "www" {
 
 # SSL Certificate
 resource "vergecloud_ssl_certificate" "website" {
-  domain_name = vergecloud_domain.website.name
-  type        = "universal"
+  domain_name  = vergecloud_domain.website.name
+  domain_names = [var.domain_name, "www.${var.domain_name}"]
+  key_type     = "rsa"
 }
 
 # Security Rules
@@ -121,8 +122,11 @@ resource "vergecloud_rate_limit_rule" "contact_form" {
 resource "vergecloud_health_check" "website" {
   domain_name = vergecloud_domain.website.name
   name        = "website-health"
-  url         = "https://${var.domain_name}/"
-  is_enabled  = true
+  type        = "https"
+  address     = var.domain_name
+  path        = "/"
+  port        = 443
+  enabled     = true
 }
 
 # Outputs
@@ -143,7 +147,7 @@ output "name_servers" {
 
 output "ssl_status" {
   description = "SSL certificate status"
-  value       = vergecloud_ssl_certificate.website.status
+  value       = vergecloud_ssl_certificate.website.active ? "active" : "inactive"
 }
 
 output "setup_instructions" {
