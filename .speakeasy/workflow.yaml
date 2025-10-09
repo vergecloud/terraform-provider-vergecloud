@@ -13,3 +13,7 @@ targets:
     verge-cloud:
         target: terraform
         source: VergeCloud CDN Services
+        publish:
+            terraform:
+                gpgPrivateKey: $terraform_gpg_private_key
+                gpgPassPhrase: $terraform_gpg_passphrase

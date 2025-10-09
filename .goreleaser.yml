@@ -1,51 +1,39 @@
-# GoReleaser configuration for VergeCloud Terraform Provider
-# Optimized for Terraform Registry publishing
-# Visit https://goreleaser.com for documentation on how to customize this behavior.
-
+# Visit https://goreleaser.com for documentation on how to customize this
+# behavior.
 version: 2
 
 before:
   hooks:
-    # Ensure dependencies are up to date
+    # this is just an example and not a requirement for provider building/publishing
     - go mod tidy
-    # Generate documentation
-    - go generate ./...
 builds:
-- env:
-    # goreleaser does not work with CGO, it could also complicate
-    # usage by users in CI/CD systems like Terraform Cloud where
-    # they are unable to install libraries.
-    - CGO_ENABLED=0
-  mod_timestamp: '{{ .CommitTimestamp }}'
-  flags:
-    - -trimpath
-  ldflags:
-    - '-s -w -X main.version={{.Version}} -X main.commit={{.Commit}}'
-  # Terraform Registry recommended OS/Architecture combinations
-  goos:
-    - freebsd
-    - windows
-    - linux
-    - darwin
-  goarch:
-    - amd64
-    - '386'
-    - arm
-    - arm64
-  ignore:
-    - goos: darwin
-      goarch: '386'
-    - goos: freebsd
-      goarch: arm
-    - goos: freebsd
-      goarch: arm64
-  binary: '{{ .ProjectName }}_v{{ .Version }}'
+  - env:
+      # goreleaser does not work with CGO, it could also complicate
+      # usage by users in CI/CD systems like Terraform Cloud where
+      # they are unable to install libraries.
+      - CGO_ENABLED=0
+    mod_timestamp: '{{ .CommitTimestamp }}'
+    flags:
+      - -trimpath
+    ldflags:
+      - '-s -w -X main.version={{.Version}} -X main.commit={{.Commit}}'
+    goos:
+      - freebsd
+      - windows
+      - linux
+      - darwin
+    goarch:
+      - amd64
+      - '386'
+      - arm
+      - arm64
+    ignore:
+      - goos: darwin
+        goarch: '386'
+    binary: '{{ .ProjectName }}_v{{ .Version }}'
 archives:
-- format: zip
-  name_template: '{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}'
-  files:
-    - none*  # Only include the binary, no additional files
-
+  - format: zip
+    name_template: '{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}'
 checksum:
   extra_files:
     - glob: 'terraform-registry-manifest.json'
@@ -55,7 +43,8 @@ checksum:
 signs:
   - artifacts: checksum
     args:
-      # Required for automated pipelines (GitHub Actions)
+      # if you are using this in a GitHub action or some other automated pipeline, you
+      # need to pass the batch flag to indicate its not interactive.
       - "--batch"
       - "--local-user"
       - "{{ .Env.GPG_FINGERPRINT }}" # set this environment variable for your signing key
@@ -63,20 +52,11 @@ signs:
       - "${signature}"
       - "--detach-sign"
       - "${artifact}"
-
 release:
   extra_files:
     - glob: 'terraform-registry-manifest.json'
       name_template: '{{ .ProjectName }}_{{ .Version }}_manifest.json'
-  # Set to true if you want to manually review releases before publishing
-  draft: false
-  # Prerelease detection
-  prerelease: auto
-
+  # If you want to manually examine the release before its live, uncomment this line:
+  # draft: true
 changelog:
-  # Disable changelog generation for cleaner releases
   disable: true
-
-# Terraform Registry publishing metadata
-metadata:
-  mod_timestamp: '{{ .CommitTimestamp }}'
