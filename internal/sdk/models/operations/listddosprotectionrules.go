@@ -159,6 +159,8 @@ type ListDdosProtectionRulesResponse struct {
 	HumaResponseListDdosRuleBody *shared.HumaResponseListDdosRuleBody
 	// Unauthorized
 	ErrorModel *shared.ErrorModel
+
+	Next func() (*ListDdosProtectionRulesResponse, error)
 }
 
 func (l *ListDdosProtectionRulesResponse) GetContentType() string {

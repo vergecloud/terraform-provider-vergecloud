@@ -80,6 +80,8 @@ type GetListOfLogForwarderResponse struct {
 	HumaResponseListLogForwarderSummaryBody *shared.HumaResponseListLogForwarderSummaryBody
 	// Unauthorized
 	ErrorModel *shared.ErrorModel
+
+	Next func() (*GetListOfLogForwarderResponse, error)
 }
 
 func (g *GetListOfLogForwarderResponse) GetContentType() string {

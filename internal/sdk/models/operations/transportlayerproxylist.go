@@ -80,6 +80,8 @@ type TransportLayerProxyListResponse struct {
 	HumaResponseListTransportLayerProxyBody *shared.HumaResponseListTransportLayerProxyBody
 	// Unauthorized
 	ErrorModel *shared.ErrorModel
+
+	Next func() (*TransportLayerProxyListResponse, error)
 }
 
 func (t *TransportLayerProxyListResponse) GetContentType() string {

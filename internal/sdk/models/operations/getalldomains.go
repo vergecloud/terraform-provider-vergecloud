@@ -124,6 +124,8 @@ type GetAllDomainsResponse struct {
 	HumaResponseListDomainBody *shared.HumaResponseListDomainBody
 	// Bad Request
 	ErrorModel *shared.ErrorModel
+
+	Next func() (*GetAllDomainsResponse, error)
 }
 
 func (g *GetAllDomainsResponse) GetContentType() string {

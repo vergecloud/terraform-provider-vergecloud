@@ -174,9 +174,9 @@ func WithTimeout(timeout time.Duration) SDKOption {
 // New creates a new instance of the SDK with the provided options
 func New(opts ...SDKOption) *VergeCloud {
 	sdk := &VergeCloud{
-		SDKVersion: "0.1.8",
+		SDKVersion: "0.3.4",
 		sdkConfiguration: config.SDKConfiguration{
-			UserAgent:  "speakeasy-sdk/terraform 0.1.8 2.723.8 1.0.0 github.com/vergecloud/terraform-provider-vergecloud/internal/sdk",
+			UserAgent:  "speakeasy-sdk/terraform 0.3.4 2.723.8 1.0.0 github.com/vergecloud/terraform-provider-vergecloud/internal/sdk",
 			ServerList: ServerList,
 		},
 		hooks: hooks.New(),

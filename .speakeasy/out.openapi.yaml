@@ -6526,6 +6526,7 @@ info:
   title: "VergeCloud CDN Services"
   version: "1.0.0"
 openapi: "3.1.0"
+x-speakeasy-retries: {"strategy": "backoff", "statusCodes": ["5XX"]}
 paths:
   "/v1/acceleration/{domain}":
     get:
@@ -6768,6 +6769,9 @@ paths:
               - "7d"
               - "30d"
             type: "string"
+      x-speakeasy-pagination: {"type": "offsetLimit", "inputs": [{"name": "page", "in": "parameters", "type": "page"}, {"name": "per_page", "in": "parameters", "type": "limit"}], "outputs": {"results": "$.data"}}
+      x-speakeasy-group: "actionLog"
+      x-speakeasy-name-override: "list"
       responses:
         "200":
           content:
@@ -6795,8 +6799,6 @@ paths:
       summary: "Get Action Logs"
       tags:
         - "Action Log"
-      x-speakeasy-group: "actionLog"
-      x-speakeasy-name-override: "list"
   "/v1/api-keys":
     post:
       operationId: "create-api-key"
@@ -6891,6 +6893,9 @@ paths:
             examples:
               - false
             type: "boolean"
+      x-speakeasy-pagination: {"type": "offsetLimit", "inputs": [{"name": "page", "in": "parameters", "type": "page"}, {"name": "per_page", "in": "parameters", "type": "limit"}], "outputs": {"results": "$.data"}}
+      x-speakeasy-group: "apiKeys"
+      x-speakeasy-name-override: "getByOrganization"
       responses:
         "200":
           content:
@@ -6922,8 +6927,6 @@ paths:
       summary: "Get API Keys By Organization"
       tags:
         - "API Keys"
-      x-speakeasy-group: "apiKeys"
-      x-speakeasy-name-override: "getByOrganization"
   "/v1/api-keys/validate":
     post:
       operationId: "validate-api-key"
@@ -7509,6 +7512,9 @@ paths:
             examples:
               - "blog"
             type: "string"
+      x-speakeasy-pagination: {"type": "offsetLimit", "inputs": [{"name": "page", "in": "parameters", "type": "page"}, {"name": "per_page", "in": "parameters", "type": "limit"}], "outputs": {"results": "$.data"}}
+      x-speakeasy-group: "ddos"
+      x-speakeasy-name-override: "listRules"
       responses:
         "200":
           content:
@@ -7541,8 +7547,6 @@ paths:
       summary: "List all DDoS protection rules configured for a domain"
       tags:
         - "DDoS"
-      x-speakeasy-group: "ddos"
-      x-speakeasy-name-override: "listRules"
     post:
       operationId: "create-ddos-protection-rules"
       parameters:
@@ -8064,6 +8068,9 @@ paths:
           name: "type"
           schema:
             type: "string"
+      x-speakeasy-pagination: {"type": "offsetLimit", "inputs": [{"name": "page", "in": "parameters", "type": "page"}, {"name": "per_page", "in": "parameters", "type": "limit"}], "outputs": {"results": "$.data"}}
+      x-speakeasy-group: "dns"
+      x-speakeasy-name-override: "getRecords"
       responses:
         "200":
           content:
@@ -8096,8 +8103,6 @@ paths:
       summary: "Get DNS Records"
       tags:
         - "DNS"
-      x-speakeasy-group: "dns"
-      x-speakeasy-name-override: "getRecords"
     post:
       operationId: "create-new-dns-record"
       parameters:
@@ -11508,6 +11513,9 @@ paths:
             type:
               - "array"
               - "null"
+      x-speakeasy-pagination: {"type": "offsetLimit", "inputs": [{"name": "page", "in": "parameters", "type": "page"}, {"name": "per_page", "in": "parameters", "type": "limit"}], "outputs": {"results": "$.data"}}
+      x-speakeasy-group: "domains"
+      x-speakeasy-name-override: "getAll"
       responses:
         "200":
           content:
@@ -11540,8 +11548,6 @@ paths:
       summary: "Get All Domains"
       tags:
         - "Domain"
-      x-speakeasy-group: "domains"
-      x-speakeasy-name-override: "getAll"
     post:
       operationId: "create-domain"
       requestBody:
@@ -12727,6 +12733,8 @@ paths:
               - "desc"
               - "asc"
             type: "string"
+      x-speakeasy-pagination: {"type": "offsetLimit", "inputs": [{"name": "page", "in": "parameters", "type": "page"}, {"name": "per_page", "in": "parameters", "type": "limit"}], "outputs": {"results": "$.data"}}
+      x-speakeasy-name-override: "list"
       responses:
         "200":
           content:
@@ -12759,7 +12767,6 @@ paths:
       summary: "List all firewall rules for a domain"
       tags:
         - "Firewall"
-      x-speakeasy-name-override: "list"
     post:
       operationId: "store-firewall"
       parameters:
@@ -13807,6 +13814,9 @@ paths:
               - 1
             format: "int32"
             type: "integer"
+      x-speakeasy-pagination: {"type": "offsetLimit", "inputs": [{"name": "page", "in": "parameters", "type": "page"}, {"name": "per_page", "in": "parameters", "type": "limit"}], "outputs": {"results": "$.data"}}
+      x-speakeasy-group: "healthChecks"
+      x-speakeasy-name-override: "getReportDetails"
       responses:
         "200":
           content:
@@ -13844,8 +13854,6 @@ paths:
       summary: "Get Details of Reports"
       tags:
         - "Health Check"
-      x-speakeasy-group: "healthChecks"
-      x-speakeasy-name-override: "getReportDetails"
   "/v1/health-checks/{domain}/reports/summary":
     get:
       operationId: "get-summary-of-reports"
@@ -14430,6 +14438,9 @@ paths:
           name: "name"
           schema:
             type: "string"
+      x-speakeasy-pagination: {"type": "offsetLimit", "inputs": [{"name": "page", "in": "parameters", "type": "page"}, {"name": "per_page", "in": "parameters", "type": "limit"}], "outputs": {"results": "$.data"}}
+      x-speakeasy-group: "ipList"
+      x-speakeasy-name-override: "get"
       responses:
         "200":
           content:
@@ -14457,8 +14468,6 @@ paths:
       summary: "Get Lists of IP List"
       tags:
         - "IP List"
-      x-speakeasy-group: "ipList"
-      x-speakeasy-name-override: "get"
     post:
       operationId: "store-ip-list"
       requestBody:
@@ -15994,6 +16003,9 @@ paths:
               - 1
             format: "int32"
             type: "integer"
+      x-speakeasy-pagination: {"type": "offsetLimit", "inputs": [{"name": "page", "in": "parameters", "type": "page"}, {"name": "per_page", "in": "parameters", "type": "limit"}], "outputs": {"results": "$.data"}}
+      x-speakeasy-group: "logForwarders"
+      x-speakeasy-name-override: "getList"
       responses:
         "200":
           content:
@@ -16031,8 +16043,6 @@ paths:
       summary: "Get List Of log forwarders"
       tags:
         - "Log Forwarder"
-      x-speakeasy-group: "logForwarders"
-      x-speakeasy-name-override: "getList"
     post:
       operationId: "create-new-log-forwarder"
       parameters:
@@ -16659,6 +16669,9 @@ paths:
               - 10
             format: "int32"
             type: "integer"
+      x-speakeasy-pagination: {"type": "offsetLimit", "inputs": [{"name": "page", "in": "parameters", "type": "page"}, {"name": "per_page", "in": "parameters", "type": "limit"}], "outputs": {"results": "$.data"}}
+      x-speakeasy-group: "metricExporters"
+      x-speakeasy-name-override: "list"
       responses:
         "200":
           content:
@@ -16696,8 +16709,6 @@ paths:
       summary: "Get List of Account Metric Exporters"
       tags:
         - "Metric Exporters"
-      x-speakeasy-group: "metricExporters"
-      x-speakeasy-name-override: "list"
   "/v1/metric-exporters/{domain}":
     post:
       operationId: "create-metric-exporter"
@@ -17242,6 +17253,9 @@ paths:
               - "successful"
               - "canceled"
             type: "string"
+      x-speakeasy-pagination: {"type": "offsetLimit", "inputs": [{"name": "page", "in": "parameters", "type": "page"}, {"name": "per_page", "in": "parameters", "type": "limit"}], "outputs": {"results": "$.data"}}
+      x-speakeasy-group: "organizations"
+      x-speakeasy-name-override: "getInvitations"
       responses:
         "200":
           content:
@@ -17279,8 +17293,6 @@ paths:
       summary: "Get Organization Invitations"
       tags:
         - "Organization"
-      x-speakeasy-group: "organizations"
-      x-speakeasy-name-override: "getInvitations"
     post:
       operationId: "create-user-invitation"
       requestBody:
@@ -17446,6 +17458,9 @@ paths:
               - 10
             format: "int32"
             type: "integer"
+      x-speakeasy-pagination: {"type": "offsetLimit", "inputs": [{"name": "page", "in": "parameters", "type": "page"}, {"name": "per_page", "in": "parameters", "type": "limit"}], "outputs": {"results": "$.data"}}
+      x-speakeasy-group: "organizations"
+      x-speakeasy-name-override: "getMembers"
       responses:
         "200":
           content:
@@ -17483,8 +17498,6 @@ paths:
       summary: "Get List of Members"
       tags:
         - "Organization"
-      x-speakeasy-group: "organizations"
-      x-speakeasy-name-override: "getMembers"
   "/v1/organizations/members/{user_id}":
     delete:
       operationId: "remove-user"
@@ -17727,6 +17740,9 @@ paths:
             examples:
               - "desc"
             type: "string"
+      x-speakeasy-pagination: {"type": "offsetLimit", "inputs": [{"name": "page", "in": "parameters", "type": "page"}, {"name": "per_page", "in": "parameters", "type": "limit"}], "outputs": {"results": "$.data"}}
+      x-speakeasy-group: "pageRules"
+      x-speakeasy-name-override: "getList"
       responses:
         "200":
           content:
@@ -17764,8 +17780,6 @@ paths:
       summary: "Get List Page Rules"
       tags:
         - "Page Rule"
-      x-speakeasy-group: "pageRules"
-      x-speakeasy-name-override: "getList"
     post:
       description: "Create a new page rule for a domain. Configure caching behavior, redirects, custom headers, and other advanced features. Requires appropriate domain features and quota.\n\nHere is the fields that is advised to group by (inspiried by UI button groups): \npagerule.ConvertedPageRule\n  - BasePageRule\n    - URL\n    - Seq\n  - BoostPart\n    - Acceleration\n      - Status\n      - Extensions\n  - BrowserCachePart\n    - CacheBrowser\n  - CacheByDeviceTypePart\n    - CacheByDeviceType\n  - CachePart\n    - CacheMaxAge\n    - CacheAny\n    - CacheCookie\n    - CacheLevel\n    - CacheArgs\n    - CacheArg\n    - CacheBypassOnCookie\n    - CacheIgnoreVary\n  - ChangeHostHeaderPart\n    - ChangeHostHeaderForCnameRecords\n  - ResHideHeadersPart\n    - ResHideHeaders\n  - LoadBalancerPart\n    - LoadBalancer\n  - ReqCustomHeadersPart\n    - ReqCustomHeaders\n  - RedirectPart\n    - Redirect\n      - Enable\n      - StatusCode\n      - URL\n  - SlinkSecretPart\n    - SlinkSecret\n  - SetUpstreamTimeoutPart\n    - SetUpstreamTimeout\n      - ConnectTimeout\n      - ReadTimeout\n      - SendTimeout\n  - RewriteURLPart\n    - RewriteURL\n  - ResCustomHeadersPart\n    - ResCustomHeaders\n  - OriginCacheControlPart\n    - OriginCacheControl\n  - ImageResizePart\n    - ImageResize\n      - Status\n      - HeightBy\n      - WidthBy\n      - Mode\n      - ModeBy\n  - RuleManagementPart\n    - ID\n    - IsProtected\n    - Status\n  - TimePart"
       operationId: "create-page-rule"
@@ -18831,6 +18845,9 @@ paths:
             examples:
               - "blog"
             type: "string"
+      x-speakeasy-pagination: {"type": "offsetLimit", "inputs": [{"name": "page", "in": "parameters", "type": "page"}, {"name": "per_page", "in": "parameters", "type": "limit"}], "outputs": {"results": "$.data"}}
+      x-speakeasy-group: "rateLimits"
+      x-speakeasy-name-override: "listRules"
       responses:
         "200":
           content:
@@ -18873,8 +18890,6 @@ paths:
       summary: "List all rate limiting rules configured for a domain"
       tags:
         - "Rate Limit"
-      x-speakeasy-group: "rateLimits"
-      x-speakeasy-name-override: "listRules"
     post:
       operationId: "Add-rate-limit-rule"
       parameters:
@@ -19459,6 +19474,9 @@ paths:
               - 1
             format: "int32"
             type: "integer"
+      x-speakeasy-pagination: {"type": "offsetLimit", "inputs": [{"name": "page", "in": "parameters", "type": "page"}, {"name": "per_page", "in": "parameters", "type": "limit"}], "outputs": {"results": "$.data"}}
+      x-speakeasy-group: "reports"
+      x-speakeasy-name-override: "getAttackDetails"
       responses:
         "200":
           content:
@@ -19496,8 +19514,6 @@ paths:
       summary: "Get Detail Of Attacks"
       tags:
         - "Report"
-      x-speakeasy-group: "reports"
-      x-speakeasy-name-override: "getAttackDetails"
   "/v1/reports/{domain}/attacks/geo-map":
     get:
       operationId: "get-reprot-of-attacks-as-geo-map"
@@ -20063,6 +20079,8 @@ paths:
               - 1
             format: "int32"
             type: "integer"
+      x-speakeasy-pagination: {"type": "offsetLimit", "inputs": [{"name": "page", "in": "parameters", "type": "page"}, {"name": "per_page", "in": "parameters", "type": "limit"}], "outputs": {"results": "$.data"}}
+      x-speakeasy-name-override: "getHighestRequestIps"
       responses:
         "200":
           content:
@@ -20100,7 +20118,6 @@ paths:
       summary: "Get Report Of Highest Requests Of IPs"
       tags:
         - "Report"
-      x-speakeasy-name-override: "getHighestRequestIps"
   "/v1/reports/{domain}/response-time":
     get:
       operationId: "get-report-of-response-time"
@@ -20830,6 +20847,9 @@ paths:
               - 1
             format: "int32"
             type: "integer"
+      x-speakeasy-pagination: {"type": "offsetLimit", "inputs": [{"name": "page", "in": "parameters", "type": "page"}, {"name": "per_page", "in": "parameters", "type": "limit"}], "outputs": {"results": "$.data"}}
+      x-speakeasy-group: "smartChecker"
+      x-speakeasy-name-override: "list"
       responses:
         "200":
           content:
@@ -20867,8 +20887,6 @@ paths:
       summary: "Get List Of Smart Checker"
       tags:
         - "Smart Checker"
-      x-speakeasy-group: "smartChecker"
-      x-speakeasy-name-override: "list"
     post:
       operationId: "create-new-smart-checker"
       parameters:
@@ -21631,6 +21649,9 @@ paths:
               - 10
             format: "int32"
             type: "integer"
+      x-speakeasy-pagination: {"type": "offsetLimit", "inputs": [{"name": "page", "in": "parameters", "type": "page"}, {"name": "per_page", "in": "parameters", "type": "limit"}], "outputs": {"results": "$.data"}}
+      x-speakeasy-group: "transportLayerProxy"
+      x-speakeasy-name-override: "list"
       responses:
         "200":
           content:
@@ -21668,8 +21689,6 @@ paths:
       summary: "Transport Layer Proxy List"
       tags:
         - "Transport Layer Proxy"
-      x-speakeasy-group: "transportLayerProxy"
-      x-speakeasy-name-override: "list"
     post:
       operationId: "create-transport-layer-proxy"
       parameters:
@@ -23378,6 +23397,9 @@ paths:
             examples:
               - "blog"
             type: "string"
+      x-speakeasy-pagination: {"type": "offsetLimit", "inputs": [{"name": "page", "in": "parameters", "type": "page"}, {"name": "per_page", "in": "parameters", "type": "limit"}], "outputs": {"results": "$.data"}}
+      x-speakeasy-group: "waf"
+      x-speakeasy-name-override: "list"
       responses:
         "200":
           content:
@@ -23415,8 +23437,6 @@ paths:
       summary: "Get All WAF Rules"
       tags:
         - "WAF"
-      x-speakeasy-group: "waf"
-      x-speakeasy-name-override: "list"
     post:
       operationId: "create-custom-waf-rule"
       parameters:

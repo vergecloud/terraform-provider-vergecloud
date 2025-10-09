@@ -127,6 +127,8 @@ type GetListPageRulesResponse struct {
 	HumaResponseListPageRuleSummaryBody *shared.HumaResponseListPageRuleSummaryBody
 	// Unauthorized
 	ErrorModel *shared.ErrorModel
+
+	Next func() (*GetListPageRulesResponse, error)
 }
 
 func (g *GetListPageRulesResponse) GetContentType() string {

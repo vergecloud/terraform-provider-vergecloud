@@ -237,6 +237,8 @@ type GetDetailsOfReportsResponse struct {
 	HumaResponseListHealthCheckReportDetailBody *shared.HumaResponseListHealthCheckReportDetailBody
 	// Unauthorized
 	ErrorModel *shared.ErrorModel
+
+	Next func() (*GetDetailsOfReportsResponse, error)
 }
 
 func (g *GetDetailsOfReportsResponse) GetContentType() string {

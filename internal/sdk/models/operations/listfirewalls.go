@@ -159,6 +159,8 @@ type ListFirewallsResponse struct {
 	HumaResponseListConvertedFirewallBody *shared.HumaResponseListConvertedFirewallBody
 	// Unauthorized
 	ErrorModel *shared.ErrorModel
+
+	Next func() (*ListFirewallsResponse, error)
 }
 
 func (l *ListFirewallsResponse) GetContentType() string {

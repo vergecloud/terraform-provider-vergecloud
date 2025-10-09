@@ -159,6 +159,8 @@ type GetAllWafRulesResponse struct {
 	HumaResponseListSingleRuleResponseBody *shared.HumaResponseListSingleRuleResponseBody
 	// Unauthorized
 	ErrorModel *shared.ErrorModel
+
+	Next func() (*GetAllWafRulesResponse, error)
 }
 
 func (g *GetAllWafRulesResponse) GetContentType() string {

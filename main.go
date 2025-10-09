@@ -30,7 +30,7 @@ func main() {
 	flag.Parse()
 
 	opts := providerserver.ServeOpts{
-		Address: "registry.terraform.io/speakeasy/terraform-provider-vergecloud",
+		Address: "registry.terraform.io/vergecloud/terraform-provider-vergecloud",
 		Debug:   debug,
 	}
 

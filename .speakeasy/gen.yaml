@@ -25,7 +25,7 @@ generation:
     skipResponseBodyAssertions: false
   baseServerURL: api.vergecloud.com
 terraform:
-  version: 0.1.8
+  version: 0.3.4
   additionalDataSources: []
   additionalDependencies: {}
   additionalEphemeralResources: []

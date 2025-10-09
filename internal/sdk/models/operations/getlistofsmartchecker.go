@@ -80,6 +80,8 @@ type GetListOfSmartCheckerResponse struct {
 	HumaResponseListSmartCheckerBody *shared.HumaResponseListSmartCheckerBody
 	// Bad Request
 	ErrorModel *shared.ErrorModel
+
+	Next func() (*GetListOfSmartCheckerResponse, error)
 }
 
 func (g *GetListOfSmartCheckerResponse) GetContentType() string {

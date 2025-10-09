@@ -1,12 +1,12 @@
 lockVersion: 2.0.0
 id: 4318f926-7df3-471a-8fb5-ed73c0231519
 management:
-  docChecksum: 9c43e0782e65b397cc90c389d910d573
+  docChecksum: 117351bf9863ce24a77aea61904b32e7
   docVersion: 1.0.0
   speakeasyVersion: 1.636.2
   generationVersion: 2.723.8
-  releaseVersion: 0.1.8
-  configChecksum: 32eced259556ef094dfea28484f921d9
+  releaseVersion: 0.3.4
+  configChecksum: ccfc17e3eaf5a29d51a4759854780ad4
 features:
   terraform:
     additionalDependencies: 0.1.0
@@ -20,6 +20,8 @@ features:
     methodSecurity: 2.82.2
     nameOverrides: 2.81.3
     nullables: 0.0.0
+    pagination: 2.83.1
+    retries: 2.81.4
     unions: 2.81.18
 generatedFiles:
   - .gitattributes
@@ -67,6 +69,7 @@ generatedFiles:
   - internal/sdk/custompages.go
   - internal/sdk/ddos.go
   - internal/sdk/dns.go
+  - internal/sdk/docs/models/operations/option.md
   - internal/sdk/domain.go
   - internal/sdk/domains.go
   - internal/sdk/features.go

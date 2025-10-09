@@ -113,6 +113,8 @@ type GetOrganizationInvitationsResponse struct {
 	HumaResponseListInvitationBody *shared.HumaResponseListInvitationBody
 	// Unauthorized
 	ErrorModel *shared.ErrorModel
+
+	Next func() (*GetOrganizationInvitationsResponse, error)
 }
 
 func (g *GetOrganizationInvitationsResponse) GetContentType() string {

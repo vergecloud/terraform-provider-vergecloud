@@ -97,6 +97,8 @@ type GetDNSRecordsResponse struct {
 	HumaResponseListDNSRecordResponseBody *shared.HumaResponseListDNSRecordResponseBody
 	// Unauthorized
 	ErrorModel *shared.ErrorModel
+
+	Next func() (*GetDNSRecordsResponse, error)
 }
 
 func (g *GetDNSRecordsResponse) GetContentType() string {

@@ -71,6 +71,8 @@ type GetListOfMembersResponse struct {
 	HumaResponseListMemberDetailedAccessBody *shared.HumaResponseListMemberDetailedAccessBody
 	// Unauthorized
 	ErrorModel *shared.ErrorModel
+
+	Next func() (*GetListOfMembersResponse, error)
 }
 
 func (g *GetListOfMembersResponse) GetContentType() string {

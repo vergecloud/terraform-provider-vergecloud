@@ -122,6 +122,8 @@ type GetActionLogListResponse struct {
 	HumaResponseListActionLogBody *shared.HumaResponseListActionLogBody
 	// Unauthorized
 	ErrorModel *shared.ErrorModel
+
+	Next func() (*GetActionLogListResponse, error)
 }
 
 func (g *GetActionLogListResponse) GetContentType() string {

@@ -152,6 +152,8 @@ type GetListsOfIPListResponse struct {
 	HumaResponseListListBody *shared.HumaResponseListListBody
 	// Unauthorized
 	ErrorModel *shared.ErrorModel
+
+	Next func() (*GetListsOfIPListResponse, error)
 }
 
 func (g *GetListsOfIPListResponse) GetContentType() string {

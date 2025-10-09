@@ -70,6 +70,8 @@ type GetAPIKeysByOrganizationResponse struct {
 	HumaResponseListAPIKeyResponseBody *shared.HumaResponseListAPIKeyResponseBody
 	// Unauthorized
 	ErrorModel *shared.ErrorModel
+
+	Next func() (*GetAPIKeysByOrganizationResponse, error)
 }
 
 func (g *GetAPIKeysByOrganizationResponse) GetContentType() string {

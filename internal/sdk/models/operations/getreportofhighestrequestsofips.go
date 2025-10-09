@@ -148,6 +148,8 @@ type GetReportOfHighestRequestsOfIpsResponse struct {
 	HumaResponseListHighRequestedIPBody *shared.HumaResponseListHighRequestedIPBody
 	// Bad Request
 	ErrorModel *shared.ErrorModel
+
+	Next func() (*GetReportOfHighestRequestsOfIpsResponse, error)
 }
 
 func (g *GetReportOfHighestRequestsOfIpsResponse) GetContentType() string {

@@ -71,6 +71,8 @@ type GetListOfAccountMetricExportersResponse struct {
 	HumaResponseListMetricExporterSummaryBody *shared.HumaResponseListMetricExporterSummaryBody
 	// Bad Request
 	ErrorModel *shared.ErrorModel
+
+	Next func() (*GetListOfAccountMetricExportersResponse, error)
 }
 
 func (g *GetListOfAccountMetricExportersResponse) GetContentType() string {

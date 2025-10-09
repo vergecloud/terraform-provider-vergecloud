@@ -131,6 +131,8 @@ type GetDetailOfAttacksResponse struct {
 	HumaResponseListGetAttacksDetailResponseBody *shared.HumaResponseListGetAttacksDetailResponseBody
 	// Bad Request
 	ErrorModel *shared.ErrorModel
+
+	Next func() (*GetDetailOfAttacksResponse, error)
 }
 
 func (g *GetDetailOfAttacksResponse) GetContentType() string {

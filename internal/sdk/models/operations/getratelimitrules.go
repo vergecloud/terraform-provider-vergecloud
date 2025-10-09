@@ -159,6 +159,8 @@ type GetRateLimitRulesResponse struct {
 	HumaResponseListRateLimitRuleViewResponseBody *shared.HumaResponseListRateLimitRuleViewResponseBody
 	// Bad Request
 	ErrorModel *shared.ErrorModel
+
+	Next func() (*GetRateLimitRulesResponse, error)
 }
 
 func (g *GetRateLimitRulesResponse) GetContentType() string {
