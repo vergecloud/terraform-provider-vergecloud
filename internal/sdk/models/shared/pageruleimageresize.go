@@ -5,7 +5,8 @@ package shared
 import (
 	"encoding/json"
 	"fmt"
-	"github.com/speakeasy/terraform-provider-terraform-provider-vergecloud/internal/sdk/internal/utils"
+
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/internal/utils"
 )
 
 // PageRuleImageResizeMode - Aspect ratio preservation mode: 'f' (fit), 's' (scale), 'l' (long side)

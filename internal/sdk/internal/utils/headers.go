@@ -9,7 +9,7 @@ import (
 	"reflect"
 	"strings"
 
-	"github.com/speakeasy/terraform-provider-terraform-provider-vergecloud/internal/sdk/optionalnullable"
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/optionalnullable"
 )
 
 func PopulateHeaders(_ context.Context, req *http.Request, headers interface{}, globals interface{}) {

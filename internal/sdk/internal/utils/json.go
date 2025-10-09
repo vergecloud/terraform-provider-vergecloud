@@ -14,7 +14,7 @@ import (
 	"time"
 	"unsafe"
 
-	"github.com/speakeasy/terraform-provider-terraform-provider-vergecloud/internal/sdk/types"
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/types"
 )
 
 func MarshalJSON(v interface{}, tag reflect.StructTag, topLevel bool) ([]byte, error) {

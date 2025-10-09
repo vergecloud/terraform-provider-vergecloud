@@ -4,9 +4,10 @@ package operations
 
 import (
 	"errors"
-	"github.com/speakeasy/terraform-provider-terraform-provider-vergecloud/internal/sdk/internal/utils"
-	"github.com/speakeasy/terraform-provider-terraform-provider-vergecloud/internal/sdk/retry"
 	"time"
+
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/internal/utils"
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/retry"
 )
 
 var ErrUnsupportedOption = errors.New("unsupported option")

@@ -5,9 +5,10 @@ package operations
 import (
 	"encoding/json"
 	"fmt"
-	"github.com/speakeasy/terraform-provider-terraform-provider-vergecloud/internal/sdk/internal/utils"
-	"github.com/speakeasy/terraform-provider-terraform-provider-vergecloud/internal/sdk/models/shared"
 	"net/http"
+
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/internal/utils"
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/models/shared"
 )
 
 type GetListPageRulesSecurity struct {

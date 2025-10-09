@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/speakeasy/terraform-provider-terraform-provider-vergecloud/internal/sdk/optionalnullable"
-	"github.com/speakeasy/terraform-provider-terraform-provider-vergecloud/internal/sdk/types"
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/optionalnullable"
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/types"
 )
 
 func GenerateURL(_ context.Context, serverURL, path string, pathParams interface{}, globals interface{}) (string, error) {

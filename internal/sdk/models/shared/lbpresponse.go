@@ -3,8 +3,9 @@
 package shared
 
 import (
-	"github.com/speakeasy/terraform-provider-terraform-provider-vergecloud/internal/sdk/internal/utils"
 	"time"
+
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/internal/utils"
 )
 
 type LBPResponse struct {

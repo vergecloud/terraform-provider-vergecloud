@@ -4,7 +4,8 @@ package listplanmodifier
 
 import (
 	"context"
-	"github.com/speakeasy/terraform-provider-terraform-provider-vergecloud/internal/planmodifiers/utils"
+
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/planmodifiers/utils"
 
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 )

@@ -3,7 +3,7 @@
 package typeconvert
 
 import (
-	sdkTypes "github.com/speakeasy/terraform-provider-terraform-provider-vergecloud/internal/sdk/types"
+	sdkTypes "github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/types"
 )
 
 // Converts a date types.Date to string.

@@ -4,9 +4,10 @@ package validators
 
 import (
 	"context"
+
 	"github.com/hashicorp/terraform-plugin-framework-validators/helpers/validatordiag"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
-	"github.com/speakeasy/terraform-provider-terraform-provider-vergecloud/internal/sdk/types"
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/types"
 )
 
 var _ validator.String = DateValidator{}

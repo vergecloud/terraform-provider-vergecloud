@@ -3,8 +3,9 @@
 package operations
 
 import (
-	"github.com/speakeasy/terraform-provider-terraform-provider-vergecloud/internal/sdk/models/shared"
 	"net/http"
+
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/models/shared"
 )
 
 type UpdateExistingLoadBalancerPoolWithoutOriginsSecurity struct {

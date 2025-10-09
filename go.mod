@@ -1,4 +1,4 @@
-module github.com/speakeasy/terraform-provider-terraform-provider-vergecloud
+module github.com/vergecloud/terraform-provider-vergecloud
 
 go 1.23.7
 

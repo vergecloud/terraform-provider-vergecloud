@@ -6,14 +6,15 @@ import (
 	"bytes"
 	"context"
 	"fmt"
-	"github.com/speakeasy/terraform-provider-terraform-provider-vergecloud/internal/sdk/internal/config"
-	"github.com/speakeasy/terraform-provider-terraform-provider-vergecloud/internal/sdk/internal/hooks"
-	"github.com/speakeasy/terraform-provider-terraform-provider-vergecloud/internal/sdk/internal/utils"
-	"github.com/speakeasy/terraform-provider-terraform-provider-vergecloud/internal/sdk/models/errors"
-	"github.com/speakeasy/terraform-provider-terraform-provider-vergecloud/internal/sdk/models/operations"
-	"github.com/speakeasy/terraform-provider-terraform-provider-vergecloud/internal/sdk/models/shared"
 	"net/http"
 	"net/url"
+
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/internal/config"
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/internal/hooks"
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/internal/utils"
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/models/errors"
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/models/operations"
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/models/shared"
 )
 
 // Organization and user management

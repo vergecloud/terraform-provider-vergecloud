@@ -6,10 +6,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/speakeasy/terraform-provider-terraform-provider-vergecloud/internal/sdk/internal/utils"
-	"github.com/speakeasy/terraform-provider-terraform-provider-vergecloud/internal/sdk/models/shared"
 	"net/http"
 	"time"
+
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/internal/utils"
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/models/shared"
 )
 
 type CreateNewHealthCheckSecurity struct {

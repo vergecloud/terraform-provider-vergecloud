@@ -7,13 +7,14 @@ package sdk
 import (
 	"context"
 	"fmt"
-	"github.com/speakeasy/terraform-provider-terraform-provider-vergecloud/internal/sdk/internal/config"
-	"github.com/speakeasy/terraform-provider-terraform-provider-vergecloud/internal/sdk/internal/hooks"
-	"github.com/speakeasy/terraform-provider-terraform-provider-vergecloud/internal/sdk/internal/utils"
-	"github.com/speakeasy/terraform-provider-terraform-provider-vergecloud/internal/sdk/models/shared"
-	"github.com/speakeasy/terraform-provider-terraform-provider-vergecloud/internal/sdk/retry"
 	"net/http"
 	"time"
+
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/internal/config"
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/internal/hooks"
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/internal/utils"
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/models/shared"
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/retry"
 )
 
 // ServerList contains the list of servers available to the SDK
@@ -175,7 +176,7 @@ func New(opts ...SDKOption) *VergeCloud {
 	sdk := &VergeCloud{
 		SDKVersion: "0.1.8",
 		sdkConfiguration: config.SDKConfiguration{
-			UserAgent:  "speakeasy-sdk/terraform 0.1.8 2.723.8 1.0.0 github.com/speakeasy/terraform-provider-terraform-provider-vergecloud/internal/sdk",
+			UserAgent:  "speakeasy-sdk/terraform 0.1.8 2.723.8 1.0.0 github.com/vergecloud/terraform-provider-vergecloud/internal/sdk",
 			ServerList: ServerList,
 		},
 		hooks: hooks.New(),

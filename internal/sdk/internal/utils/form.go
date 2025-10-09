@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/speakeasy/terraform-provider-terraform-provider-vergecloud/internal/sdk/optionalnullable"
-	"github.com/speakeasy/terraform-provider-terraform-provider-vergecloud/internal/sdk/types"
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/optionalnullable"
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/types"
 )
 
 func populateForm(paramName string, explode bool, objType reflect.Type, objValue reflect.Value, delimiter string, defaultValue *string, getFieldName func(reflect.StructField) string) url.Values {

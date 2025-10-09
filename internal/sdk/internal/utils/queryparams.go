@@ -12,8 +12,8 @@ import (
 	"reflect"
 	"time"
 
-	"github.com/speakeasy/terraform-provider-terraform-provider-vergecloud/internal/sdk/optionalnullable"
-	"github.com/speakeasy/terraform-provider-terraform-provider-vergecloud/internal/sdk/types"
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/optionalnullable"
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/types"
 )
 
 func PopulateQueryParams(_ context.Context, req *http.Request, queryParams interface{}, globals interface{}) error {

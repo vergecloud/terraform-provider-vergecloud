@@ -4,15 +4,16 @@ package provider
 
 import (
 	"context"
+	"net/http"
+
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/ephemeral"
 	"github.com/hashicorp/terraform-plugin-framework/provider"
 	"github.com/hashicorp/terraform-plugin-framework/provider/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/speakeasy/terraform-provider-terraform-provider-vergecloud/internal/sdk"
-	"github.com/speakeasy/terraform-provider-terraform-provider-vergecloud/internal/sdk/models/shared"
-	"net/http"
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk"
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/models/shared"
 )
 
 var _ provider.Provider = (*TerraformProviderVergecloudProvider)(nil)
