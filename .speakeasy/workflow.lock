@@ -1,0 +1,31 @@
+speakeasyVersion: 1.636.2
+sources:
+    VergeCloud CDN Services:
+        sourceNamespace: verge-cloud-cdn-services
+        sourceRevisionDigest: sha256:0fa8cd05d9c02fa1637d55071b314a3196686c6d271e4da660b8ac44f1daa85e
+        sourceBlobDigest: sha256:dab27578373cff9b57cbdd2f96b8b4825a8e74651890f4561906403e1771aba7
+        tags:
+            - latest
+            - 1.0.0
+targets:
+    verge-cloud:
+        source: VergeCloud CDN Services
+        sourceNamespace: verge-cloud-cdn-services
+        sourceRevisionDigest: sha256:0fa8cd05d9c02fa1637d55071b314a3196686c6d271e4da660b8ac44f1daa85e
+        sourceBlobDigest: sha256:dab27578373cff9b57cbdd2f96b8b4825a8e74651890f4561906403e1771aba7
+workflow:
+    workflowVersion: 1.0.0
+    speakeasyVersion: latest
+    sources:
+        VergeCloud CDN Services:
+            inputs:
+                - location: ./internal-openapi.json
+            overlays:
+                - location: .speakeasy/speakeasy-modifications-overlay.yaml
+            output: .speakeasy/out.openapi.yaml
+            registry:
+                location: registry.speakeasyapi.dev/vergecloud/api/verge-cloud-cdn-services
+    targets:
+        verge-cloud:
+            target: terraform
+            source: VergeCloud CDN Services
