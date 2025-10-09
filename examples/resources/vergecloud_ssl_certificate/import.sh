@@ -1,1 +1,0 @@
-$ terraform import vergecloud_ssl_certificate.example_ssl_certificate example.com/certificate_id
