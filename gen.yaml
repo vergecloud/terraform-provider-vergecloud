@@ -50,7 +50,7 @@ go:
   responseFormat: envelope-http
   sdkPackageName: vergecloud
 terraform:
-  version: 0.3.17
+  version: 0.3.18
   additionalDataSources: []
   additionalDependencies:
     modulePath: github.com/vergecloud/terraform-provider-terraform

@@ -5,8 +5,8 @@ management:
   docVersion: 1.0.0
   speakeasyVersion: 1.636.2
   generationVersion: 2.723.8
-  releaseVersion: 0.3.17
-  configChecksum: 3657bcdeaf483eb61a7e090de360ebdd
+  releaseVersion: 0.3.18
+  configChecksum: c9726e2abc2bd3e266df0928af2f85c1
 features:
   terraform:
     additionalDependencies: 0.1.0
