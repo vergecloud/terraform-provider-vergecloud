@@ -394,7 +394,7 @@ data_sources:
   cache_settings:
     read:
       path: /v1/caching/{domain}
-      method: GE
+      method: GET
     schema:
       attributes:
         aliases:
