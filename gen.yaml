@@ -1,0 +1,68 @@
+configVersion: 2.0.0
+generation:
+  sdkClassName: VergeCloud
+  maintainOpenAPIOrder: true
+  usageSnippets:
+    optionalPropertyRendering: withExample
+    sdkInitStyle: constructor
+  useClassNamesForArrayFields: true
+  fixes:
+    nameResolutionDec2023: true
+    nameResolutionFeb2025: true
+    parameterOrderingFeb2024: true
+    requestResponseComponentNamesFeb2024: true
+    securityFeb2025: true
+    sharedErrorComponentsApr2025: true
+  auth:
+    oAuth2ClientCredentialsEnabled: true
+    oAuth2PasswordEnabled: true
+    hoistGlobalSecurity: true
+  inferSSEOverload: true
+  sdkHooksConfigAccess: true
+  tests:
+    generateTests: false
+    generateNewTests: true
+    skipResponseBodyAssertions: false
+  baseServerURL: api.vergecloud.com
+go:
+  version: 0.3.8
+  additionalDependencies: {}
+  baseErrorName: VergeCloudError
+  clientServerStatusCodesAsErrors: true
+  defaultErrorName: APIError
+  flattenGlobalSecurity: true
+  imports:
+    option: openapi
+    paths:
+      callbacks: models/callbacks
+      errors: models/apierrors
+      operations: models/operations
+      shared: models/components
+      webhooks: models/webhooks
+  inputModelSuffix: input
+  maxMethodParams: 4
+  methodArguments: require-security-and-request
+  modulePath: github.com/vergecloud/terraform-provider-terraform
+  nullableOptionalWrapper: true
+  outputModelSuffix: output
+  packageName: github.com/vergecloud/terraform-provider-terraform
+  respectRequiredFields: false
+  responseFormat: envelope-http
+  sdkPackageName: vergecloud
+terraform:
+  version: 0.3.19
+  additionalDataSources: []
+  additionalDependencies: {}
+  additionalEphemeralResources: []
+  additionalProviderAttributes:
+    httpHeaders: ""
+    tlsSkipVerify: ""
+  additionalResources: []
+  author: vergecloud
+  baseErrorName: VergeCloudError
+  defaultErrorName: APIError
+  enableTypeDeduplication: false
+  environmentVariables:
+    - env: SERVER_URL
+      providerAttribute: server_url
+  packageName: vergecloud

@@ -1,0 +1,2158 @@
+overlay: 1.0.0
+x-speakeasy-jsonpath: rfc9535
+info:
+  title: Speakeasy Modifications
+  version: 0.0.2
+  x-speakeasy-metadata:
+    after: ""
+    before: ""
+    type: speakeasy-modifications
+actions:
+  - target: $["paths"]["/v1/firewall/{domain}/rules/{firewall}"]["get"]
+    update:
+      x-speakeasy-name-override: getRule
+    x-speakeasy-metadata:
+      after: sdk.firewall.getRule()
+      before: sdk.Firewall.show-firewall()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/load-balancers/regions"]["get"]
+    update:
+      x-speakeasy-group: loadBalancers
+      x-speakeasy-name-override: getRegions
+    x-speakeasy-metadata:
+      after: sdk.loadBalancers.getRegions()
+      before: sdk.Load Balancer.get-list-of-regions-for-load-balancer()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/metric-exporters/{domain}/{exporter-id}"]["put"]
+    update:
+      x-speakeasy-group: metricExporters
+      x-speakeasy-name-override: update
+    x-speakeasy-metadata:
+      after: sdk.metricExporters.update()
+      before: sdk.Metric Exporters.update-metric-exporter()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/reports/{domain}/attacks/uri"]["get"]
+    update:
+      x-speakeasy-name-override: listURLsUnderAttack
+    x-speakeasy-metadata:
+      after: sdk.report.listURLsUnderAttack()
+      before: sdk.Report.get-list-of-urls-under-attack()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/ssl/{domain}"]["get"]
+    update:
+      x-speakeasy-group: sslTls
+      x-speakeasy-name-override: getSettings
+    x-speakeasy-metadata:
+      after: sdk.sslTls.getSettings()
+      before: sdk.SSL/TLS.get-ssl-settings()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/plans"]["get"]
+    update:
+      x-speakeasy-name-override: get
+    x-speakeasy-metadata:
+      after: sdk.plans.get()
+      before: sdk.Plans.get-active-plans-list()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/smart-checker/{domain}"]["get"]
+    update:
+      x-speakeasy-group: smartChecker
+      x-speakeasy-name-override: list
+    x-speakeasy-metadata:
+      after: sdk.smartChecker.list()
+      before: sdk.Smart Checker.get-list-of-smart-checker()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/dns/{domain}/records/{id}"]["put"]
+    update:
+      x-speakeasy-group: dns
+      x-speakeasy-name-override: updateRecord
+    x-speakeasy-metadata:
+      after: sdk.dns.updateRecord()
+      before: sdk.DNS.update-single-dns-record()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/features/{domain}"]["get"]
+    update:
+      x-speakeasy-name-override: getForDomain
+    x-speakeasy-metadata:
+      after: sdk.features.getForDomain()
+      before: sdk.Features.get-features-of-domain()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/organizations/"]["get"]
+    update:
+      x-speakeasy-group: organizations
+      x-speakeasy-name-override: getInfo
+    x-speakeasy-metadata:
+      after: sdk.organizations.getInfo()
+      before: sdk.Organization.get-organization-info()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/rate-limit/{domain}/reprioritize"]["post"]
+    update:
+      x-speakeasy-group: rateLimits
+      x-speakeasy-name-override: reprioritize
+    x-speakeasy-metadata:
+      after: sdk.rateLimits.reprioritize()
+      before: sdk.Rate Limit.change-rate-limit's-rules-priority()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/load-balancers/{domain}/{load_balancer_id}/pools/{load_balancer_pool_id}/origins/{load_balancer_pool_origin_id}"]["get"]
+    update:
+      x-speakeasy-group: loadBalancers
+      x-speakeasy-name-override: getOrigin
+    x-speakeasy-metadata:
+      after: sdk.loadBalancers.getOrigin()
+      before: sdk.Load Balancer.get-load-balancer-origin-information()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/health-checks/{domain}/{health_check_id}"]["patch"]
+    update:
+      x-speakeasy-group: healthChecks
+      x-speakeasy-name-override: update
+    x-speakeasy-metadata:
+      after: sdk.healthChecks.update()
+      before: sdk.Health Check.update-health-check()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/log-forwarders/{domain}"]["post"]
+    update:
+      x-speakeasy-group: logForwarders
+      x-speakeasy-name-override: create
+    x-speakeasy-metadata:
+      after: sdk.logForwarders.create()
+      before: sdk.Log Forwarder.create-new-log-forwarder()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/health-checks/zones"]["get"]
+    update:
+      x-speakeasy-group: healthChecks
+      x-speakeasy-name-override: getZones
+    x-speakeasy-metadata:
+      after: sdk.healthChecks.getZones()
+      before: sdk.Health Check.get-list-of-health-check-zones()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/plans"]["post"]
+    update:
+      x-speakeasy-name-override: create
+    x-speakeasy-metadata:
+      after: sdk.plans.create()
+      before: sdk.Plans.create-plan()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/load-balancers/{domain}"]["post"]
+    update:
+      x-speakeasy-group: loadBalancers
+      x-speakeasy-name-override: create
+    x-speakeasy-metadata:
+      after: sdk.loadBalancers.create()
+      before: sdk.Load Balancer.create-new-load-balancer()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/domains/{domain}/hold"]["post"]
+    update:
+      x-speakeasy-name-override: holdCdnService
+    x-speakeasy-metadata:
+      after: sdk.domain.holdCdnService()
+      before: sdk.Domain.hold-domain-cdn-service()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/organizations/roles"]["get"]
+    update:
+      x-speakeasy-group: organizations
+      x-speakeasy-name-override: getRoles
+    x-speakeasy-metadata:
+      after: sdk.organizations.getRoles()
+      before: sdk.Organization.get-roles()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/api-keys/{id}"]["delete"]
+    update:
+      x-speakeasy-group: apiKeys
+      x-speakeasy-name-override: revoke
+    x-speakeasy-metadata:
+      after: sdk.apiKeys.revoke()
+      before: sdk.API Keys.revoke-api-key()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/rate-limit/{domain}/rules/{id}"]["delete"]
+    update:
+      x-speakeasy-group: rateLimit
+      x-speakeasy-name-override: deleteRule
+    x-speakeasy-metadata:
+      after: sdk.rateLimit.deleteRule()
+      before: sdk.Rate Limit.delete-single-rate-limit-rule()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/domains/{domain}/clone"]["post"]
+    update:
+      x-speakeasy-name-override: cloneConfig
+    x-speakeasy-metadata:
+      after: sdk.domain.cloneConfig()
+      before: sdk.Domain.clone-domain-config-from-another()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/payments/{domain}/update-plan"]["post"]
+    update:
+      x-speakeasy-group: payments
+      x-speakeasy-name-override: updatePlan
+    x-speakeasy-metadata:
+      after: sdk.payments.updatePlan()
+      before: sdk.Payment.update-subscription-plan()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/page-rules/{domain}/{id}"]["delete"]
+    update:
+      x-speakeasy-group: pageRules
+      x-speakeasy-name-override: delete
+    x-speakeasy-metadata:
+      after: sdk.pageRules.delete()
+      before: sdk.Page Rule.delete-page-rule()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/load-balancers/{domain}/{load_balancer_id}/pools/{load_balancer_pool_id}/origins"]["post"]
+    update:
+      x-speakeasy-group: loadBalancers
+      x-speakeasy-name-override: addOrigin
+    x-speakeasy-metadata:
+      after: sdk.loadBalancers.addOrigin()
+      before: sdk.Load Balancer.create-origin-in-the-pool-of-the-load-balancer()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/reports/{domain}/traffic/saved"]["get"]
+    update:
+      x-speakeasy-group: reports
+      x-speakeasy-name-override: getTrafficSaved
+    x-speakeasy-metadata:
+      after: sdk.reports.getTrafficSaved()
+      before: sdk.Report.get-report-of_traffic-saved-into-total-pie-chart()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/reports/{domain}/transport-layer-proxies/{transport_layer_proxy_id}"]["get"]
+    update:
+      x-speakeasy-group: reports
+      x-speakeasy-name-override: getTransportLayerProxyTraffic
+    x-speakeasy-metadata:
+      after: sdk.reports.getTransportLayerProxyTraffic()
+      before: sdk.Report.get-report-of-transport-layer-proxy-traffic()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/ddos/{domain}/rules/{ddos-rule-id}"]["patch"]
+    update:
+      x-speakeasy-group: ddos
+      x-speakeasy-name-override: updateRule
+    x-speakeasy-metadata:
+      after: sdk.ddos.updateRule()
+      before: sdk.DDoS.update-ddos-protection-rule()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/smart-checker/{domain}"]["post"]
+    update:
+      x-speakeasy-group: smartCheckers
+      x-speakeasy-name-override: create
+    x-speakeasy-metadata:
+      after: sdk.smartCheckers.create()
+      before: sdk.Smart Checker.create-new-smart-checker()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/organizations/members/{user_id}"]["get"]
+    update:
+      x-speakeasy-group: organizations
+      x-speakeasy-name-override: getUserWithRoles
+    x-speakeasy-metadata:
+      after: sdk.organizations.getUserWithRoles()
+      before: sdk.Organization.get-user-with-roles()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/organizations/roles/{user_id}"]["put"]
+    update:
+      x-speakeasy-group: organizations
+      x-speakeasy-name-override: updateRole
+    x-speakeasy-metadata:
+      after: sdk.organizations.updateRole()
+      before: sdk.Organization.update-organization-role()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/reports/{domain}/dns-requests"]["get"]
+    update:
+      x-speakeasy-group: reports
+      x-speakeasy-name-override: getDnsRequests
+    x-speakeasy-metadata:
+      after: sdk.reports.getDnsRequests()
+      before: sdk.Report.get-report-of-dns-request()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/firewall/{domain}/rules/{firewall}"]["patch"]
+    update:
+      x-speakeasy-name-override: updateRule
+    x-speakeasy-metadata:
+      after: sdk.firewall.updateRule()
+      before: sdk.Firewall.update-firewall()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/rate-limit/{domain}/rules"]["get"]
+    update:
+      x-speakeasy-group: rateLimits
+      x-speakeasy-name-override: listRules
+    x-speakeasy-metadata:
+      after: sdk.rateLimits.listRules()
+      before: sdk.Rate Limit.get-rate-limit-rules()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/ssl/{domain}/issue"]["post"]
+    update:
+      x-speakeasy-group: sslTls
+      x-speakeasy-name-override: requestIssuance
+    x-speakeasy-metadata:
+      after: sdk.sslTls.requestIssuance()
+      before: sdk.SSL/TLS.request-for-ssl-certificate-issuance()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/rate-limit/{domain}/settings"]["patch"]
+    update:
+      x-speakeasy-group: rateLimit
+      x-speakeasy-name-override: updateSettings
+    x-speakeasy-metadata:
+      after: sdk.rateLimit.updateSettings()
+      before: sdk.Rate Limit.update-rate-limit-settings()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/load-balancers/{domain}/{load_balancer_id}/pools/{load_balancer_pool_id}"]["put"]
+    update:
+      x-speakeasy-group: loadBalancer
+      x-speakeasy-name-override: updatePool
+    x-speakeasy-metadata:
+      after: sdk.loadBalancer.updatePool()
+      before: sdk.Load Balancer.update-existing-load-balancer-pool-with-origins()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/users/password-change"]["post"]
+    update:
+      x-speakeasy-group: users
+      x-speakeasy-name-override: createPasswordChangeTicket
+    x-speakeasy-metadata:
+      after: sdk.users.createPasswordChangeTicket()
+      before: sdk.User.create-password-change-ticket()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/load-balancers/{domain}/{load_balancer_id}/pools/{load_balancer_pool_id}/origins/{load_balancer_pool_origin_id}"]["delete"]
+    update:
+      x-speakeasy-group: loadBalancers
+      x-speakeasy-name-override: removeOriginFromPool
+    x-speakeasy-metadata:
+      after: sdk.loadBalancers.removeOriginFromPool()
+      before: sdk.Load Balancer.remove-origin-from-pool-of-load-balancer()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/users/auth/mfa"]["put"]
+    update:
+      x-speakeasy-group: users
+      x-speakeasy-name-override: manageMFA
+    x-speakeasy-metadata:
+      after: sdk.users.manageMFA()
+      before: sdk.User.enable-or-disable-mfa()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/lists/{list}"]["patch"]
+    update:
+      x-speakeasy-group: ipLists
+      x-speakeasy-name-override: update
+    x-speakeasy-metadata:
+      after: sdk.ipLists.update()
+      before: sdk.IP List.update-ip-list()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/users/{user}/notification"]["get"]
+    update:
+      x-speakeasy-name-override: getNotificationPreferences
+    x-speakeasy-metadata:
+      after: sdk.user.getNotificationPreferences()
+      before: sdk.User.user-notification-preferences()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/metric-exporters"]["get"]
+    update:
+      x-speakeasy-group: metricExporters
+      x-speakeasy-name-override: list
+    x-speakeasy-metadata:
+      after: sdk.metricExporters.list()
+      before: sdk.Metric Exporters.get-list-of-account-metric-exporters()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/metric-exporters/{domain}/{exporter-id}/metrics"]["get"]
+    update:
+      x-speakeasy-group: metricExporters
+      x-speakeasy-name-override: getMetrics
+    x-speakeasy-metadata:
+      after: sdk.metricExporters.getMetrics()
+      before: sdk.Metric Exporters.get-metrics-of-an-exporter()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/health-checks/{domain}"]["get"]
+    update:
+      x-speakeasy-group: healthChecks
+      x-speakeasy-name-override: getAll
+    x-speakeasy-metadata:
+      after: sdk.healthChecks.getAll()
+      before: sdk.Health Check.get-all-health-checks()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/caching/{domain}"]["patch"]
+    update:
+      x-speakeasy-name-override: updateSettings
+    x-speakeasy-metadata:
+      after: sdk.caching.updateSettings()
+      before: sdk.Caching.update-cache-settings()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/ddos/{domain}/rules"]["get"]
+    update:
+      x-speakeasy-group: ddos
+      x-speakeasy-name-override: listRules
+    x-speakeasy-metadata:
+      after: sdk.ddos.listRules()
+      before: sdk.DDoS.list-ddos-protection-rules()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/domains"]["get"]
+    update:
+      x-speakeasy-group: domains
+      x-speakeasy-name-override: getAll
+    x-speakeasy-metadata:
+      after: sdk.domains.getAll()
+      before: sdk.Domain.get-all-domains()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/transport-layer-proxy/{domain}"]["get"]
+    update:
+      x-speakeasy-group: transportLayerProxy
+      x-speakeasy-name-override: list
+    x-speakeasy-metadata:
+      after: sdk.transportLayerProxy.list()
+      before: sdk.Transport Layer Proxy.transport-layer-proxy-list()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/reports/{domain}/download"]["get"]
+    update:
+      x-speakeasy-name-override: getDownload
+    x-speakeasy-metadata:
+      after: sdk.report.getDownload()
+      before: sdk.Report.get-csv-file-contain-the-domains-report()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/log-forwarders/{domain}/{log_forwarder_id}"]["get"]
+    update:
+      x-speakeasy-group: logForwarder
+      x-speakeasy-name-override: get
+    x-speakeasy-metadata:
+      after: sdk.logForwarder.get()
+      before: sdk.Log Forwarder.get-single-log-forwarder-details()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/ssl/{domain}/orders"]["get"]
+    update:
+      x-speakeasy-group: sslTls
+      x-speakeasy-name-override: getOrders
+    x-speakeasy-metadata:
+      after: sdk.sslTls.getOrders()
+      before: sdk.SSL/TLS.get-all-managed-certificate-orders()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/log-forwarders/{domain}"]["get"]
+    update:
+      x-speakeasy-group: logForwarders
+      x-speakeasy-name-override: getList
+    x-speakeasy-metadata:
+      after: sdk.logForwarders.getList()
+      before: sdk.Log Forwarder.get-list-of-log-forwarder()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/load-balancers/{domain}/{load_balancer_id}/pools/{load_balancer_pool_id}"]["get"]
+    update:
+      x-speakeasy-group: loadBalancers
+      x-speakeasy-name-override: getPoolInfo
+    x-speakeasy-metadata:
+      after: sdk.loadBalancers.getPoolInfo()
+      before: sdk.Load Balancer.get-load-balancer-pool-information()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/transport-layer-proxy/{domain}/{transport-layer-id}"]["get"]
+    update:
+      x-speakeasy-group: transportLayerProxy
+      x-speakeasy-name-override: get
+    x-speakeasy-metadata:
+      after: sdk.transportLayerProxy.get()
+      before: sdk.Transport Layer Proxy.show-transport-layer-proxy()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/lists/{list}"]["post"]
+    update:
+      x-speakeasy-group: ipList
+      x-speakeasy-name-override: add
+    x-speakeasy-metadata:
+      after: sdk.ipList.add()
+      before: sdk.IP List.add-ip-values-to-ip-list()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/domains/{domain}/unhold"]["post"]
+    update:
+      x-speakeasy-group: domains
+      x-speakeasy-name-override: unholdCdnService
+    x-speakeasy-metadata:
+      after: sdk.domains.unholdCdnService()
+      before: sdk.Domain.un-hold-domain-cdn-service()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/health-checks/{domain}"]["post"]
+    update:
+      x-speakeasy-group: healthChecks
+      x-speakeasy-name-override: create
+    x-speakeasy-metadata:
+      after: sdk.healthChecks.create()
+      before: sdk.Health Check.create-new-health-check()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/waf/{domain}/packages/{id}"]["get"]
+    update:
+      x-speakeasy-group: waf
+      x-speakeasy-name-override: getPackage
+    x-speakeasy-metadata:
+      after: sdk.waf.getPackage()
+      before: sdk.WAF.get-domain-waf-package-information()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/dns/{domain}/records"]["post"]
+    update:
+      x-speakeasy-group: dns
+      x-speakeasy-name-override: createRecord
+    x-speakeasy-metadata:
+      after: sdk.dns.createRecord()
+      before: sdk.DNS.create-new-dns-record()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/metric-exporters/{domain}/{exporter-id}"]["patch"]
+    update:
+      x-speakeasy-group: metricExporters
+      x-speakeasy-name-override: updateStatus
+    x-speakeasy-metadata:
+      after: sdk.metricExporters.updateStatus()
+      before: sdk.Metric Exporters.update-metric-exporter-status()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/ssl/{domain}"]["patch"]
+    update:
+      x-speakeasy-group: sslTls
+      x-speakeasy-name-override: updateSettings
+    x-speakeasy-metadata:
+      after: sdk.sslTls.updateSettings()
+      before: sdk.SSL/TLS.update-ssl-settings()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/organizations/invitations/{invitation_id}"]["get"]
+    update:
+      x-speakeasy-group: organizations
+      x-speakeasy-name-override: getInvitationById
+    x-speakeasy-metadata:
+      after: sdk.organizations.getInvitationById()
+      before: sdk.Organization.get-invitation-by-id()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/ssl/{domain}/orders/action/retry"]["post"]
+    update:
+      x-speakeasy-group: sslTls
+      x-speakeasy-name-override: retryPreviouslyKilledOrder
+    x-speakeasy-metadata:
+      after: sdk.sslTls.retryPreviouslyKilledOrder()
+      before: sdk.SSL/TLS.retry-previously-killed-order()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/reports/{domain}/visitors"]["get"]
+    update:
+      x-speakeasy-group: reports
+      x-speakeasy-name-override: getVisitors
+    x-speakeasy-metadata:
+      after: sdk.reports.getVisitors()
+      before: sdk.Report.get-report-of-domain-visitors()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/load-balancers/{domain}/{load_balancer_id}/pools/{load_balancer_pool_id}/origins/{load_balancer_pool_origin_id}"]["patch"]
+    update:
+      x-speakeasy-group: loadBalancer
+      x-speakeasy-name-override: updateOrigin
+    x-speakeasy-metadata:
+      after: sdk.loadBalancer.updateOrigin()
+      before: sdk.Load Balancer.update-existing-origin-of-the-pool()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/waf/{domain}/rules/{id}"]["patch"]
+    update:
+      x-speakeasy-group: waf
+      x-speakeasy-name-override: updateRule
+    x-speakeasy-metadata:
+      after: sdk.waf.updateRule()
+      before: sdk.WAF.update-information-of-a-rule()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/features/{domain}/{feature}"]["get"]
+    update:
+      x-speakeasy-name-override: get
+    x-speakeasy-metadata:
+      after: sdk.features.get()
+      before: sdk.Features.get-feature-info()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/waf/{domain}/packages"]["get"]
+    update:
+      x-speakeasy-group: waf
+      x-speakeasy-name-override: getPackages
+    x-speakeasy-metadata:
+      after: sdk.waf.getPackages()
+      before: sdk.WAF.get-all-waf-packages()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/organizations/invitations/{invitation_id}/cancel"]["delete"]
+    update:
+      x-speakeasy-group: organizations
+      x-speakeasy-name-override: cancelInvitation
+    x-speakeasy-metadata:
+      after: sdk.organizations.cancelInvitation()
+      before: sdk.Organization.cancel-user-invitation()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/page-rules/{domain}/{id}/diff"]["get"]
+    update:
+      x-speakeasy-group: pageRules
+      x-speakeasy-name-override: getException
+    x-speakeasy-metadata:
+      after: sdk.pageRules.getException()
+      before: sdk.Page Rule.get-page-rule-exception()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/load-balancers/{domain}/{load_balancer_id}/pools/{load_balancer_pool_id}/origins"]["get"]
+    update:
+      x-speakeasy-group: loadBalancers
+      x-speakeasy-name-override: getPoolOrigins
+    x-speakeasy-metadata:
+      after: sdk.loadBalancers.getPoolOrigins()
+      before: sdk.Load Balancer.get-list-of-origins-of-a-pool()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/waf/packages/{id}"]["get"]
+    update:
+      x-speakeasy-group: waf
+      x-speakeasy-name-override: getPackageDetails
+    x-speakeasy-metadata:
+      after: sdk.waf.getPackageDetails()
+      before: sdk.WAF.get-waf-package-details()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/load-balancers/{domain}/{load_balancer_id}/pools/{load_balancer_pool_id}"]["delete"]
+    update:
+      x-speakeasy-group: loadBalancers
+      x-speakeasy-name-override: deletePool
+    x-speakeasy-metadata:
+      after: sdk.loadBalancers.deletePool()
+      before: sdk.Load Balancer.remove-load-balancer-pool()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/features/{domain}/addon-feature-info"]["get"]
+    update:
+      x-speakeasy-name-override: getAddonInfo
+    x-speakeasy-metadata:
+      after: sdk.features.getAddonInfo()
+      before: sdk.Features.get-addon-feature-info()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/log-forwarders/{domain}/{log_forwarder_id}/status"]["patch"]
+    update:
+      x-speakeasy-group: logForwarders
+      x-speakeasy-name-override: updateStatus
+    x-speakeasy-metadata:
+      after: sdk.logForwarders.updateStatus()
+      before: sdk.Log Forwarder.update-log-forwarder-status()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/acceleration/{domain}/image-resize"]["patch"]
+    update:
+      x-speakeasy-name-override: updateImageResize
+    x-speakeasy-metadata:
+      after: sdk.acceleration.updateImageResize()
+      before: sdk.Acceleration.update-image-resize-setting()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/users/permissions"]["get"]
+    update:
+      x-speakeasy-name-override: getPermissions
+    x-speakeasy-metadata:
+      after: sdk.user.getPermissions()
+      before: sdk.User.get-user-permissions()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/waf/{domain}/actions/reprioritize"]["post"]
+    update:
+      x-speakeasy-group: waf
+      x-speakeasy-name-override: reprioritizeRules
+    x-speakeasy-metadata:
+      after: sdk.waf.reprioritizeRules()
+      before: sdk.WAF.change-priority-of-waf-rules()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/load-balancers/{domain}/{load_balancer_id}/prioritize"]["post"]
+    update:
+      x-speakeasy-group: loadBalancers
+      x-speakeasy-name-override: reorderPools
+    x-speakeasy-metadata:
+      after: sdk.loadBalancers.reorderPools()
+      before: sdk.Load Balancer.reorder-the-priority-of-load-balancer-pools()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/users/me"]["get"]
+    update:
+      x-speakeasy-name-override: get
+    x-speakeasy-metadata:
+      after: sdk.user.get()
+      before: sdk.User.get-user-information()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/smart-checker/{domain}/latest"]["get"]
+    update:
+      x-speakeasy-group: smartChecker
+      x-speakeasy-name-override: getLatest
+    x-speakeasy-metadata:
+      after: sdk.smartChecker.getLatest()
+      before: sdk.Smart Checker.get-the-latest-smart-checker()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/rate-limit/{domain}/rules/{id}"]["patch"]
+    update:
+      x-speakeasy-group: rateLimit
+      x-speakeasy-name-override: updateRule
+    x-speakeasy-metadata:
+      after: sdk.rateLimit.updateRule()
+      before: sdk.Rate Limit.update-single-rate-limit-rule()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/page-rules/{domain}/{id}"]["patch"]
+    update:
+      x-speakeasy-group: pageRules
+      x-speakeasy-name-override: toggleStatus
+    x-speakeasy-metadata:
+      after: sdk.pageRules.toggleStatus()
+      before: sdk.Page Rule.toggle-page-rule-status()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/firewall/{domain}/reprioritize"]["post"]
+    update:
+      x-speakeasy-name-override: reprioritize
+    x-speakeasy-metadata:
+      after: sdk.firewall.reprioritize()
+      before: sdk.Firewall.change-firewall-rule-priority()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/firewall/{domain}/settings"]["get"]
+    update:
+      x-speakeasy-name-override: getSettings
+    x-speakeasy-metadata:
+      after: sdk.firewall.getSettings()
+      before: sdk.Firewall.get-firewall-configuration()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/countries"]["get"]
+    update:
+      x-speakeasy-name-override: getCountries
+    x-speakeasy-metadata:
+      after: sdk.user.getCountries()
+      before: sdk.User.get-countries()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/page-rules/{domain}"]["post"]
+    update:
+      x-speakeasy-group: pageRules
+      x-speakeasy-name-override: create
+    x-speakeasy-metadata:
+      after: sdk.pageRules.create()
+      before: sdk.Page Rule.create-page-rule()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/reports/{domain}/attacks/attackers"]["get"]
+    update:
+      x-speakeasy-group: reports
+      x-speakeasy-name-override: getAttackers
+    x-speakeasy-metadata:
+      after: sdk.reports.getAttackers()
+      before: sdk.Report.get-information-of-attackers()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/waf/{domain}/rules/{id}"]["get"]
+    update:
+      x-speakeasy-group: waf
+      x-speakeasy-name-override: getRule
+    x-speakeasy-metadata:
+      after: sdk.waf.getRule()
+      before: sdk.WAF.get-information-of-a-rule()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/custom-page/{domain}"]["get"]
+    update:
+      x-speakeasy-group: customPage
+      x-speakeasy-name-override: getAll
+    x-speakeasy-metadata:
+      after: sdk.customPage.getAll()
+      before: sdk.Custom Page.get-all-custom-page()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/users/auth/methods/{authenticationMethodID}"]["delete"]
+    update:
+      x-speakeasy-group: users
+      x-speakeasy-name-override: deleteAuthMethod
+    x-speakeasy-metadata:
+      after: sdk.users.deleteAuthMethod()
+      before: sdk.User.delete-auth-method()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/dns/{domain}/records/import"]["post"]
+    update:
+      x-speakeasy-group: dns
+      x-speakeasy-name-override: importRecords
+    x-speakeasy-metadata:
+      after: sdk.dns.importRecords()
+      before: sdk.DNS.import-to-dns-records()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/log-forwarders/{domain}/{log_forwarder_id}"]["delete"]
+    update:
+      x-speakeasy-group: logForwarders
+      x-speakeasy-name-override: delete
+    x-speakeasy-metadata:
+      after: sdk.logForwarders.delete()
+      before: sdk.Log Forwarder.delete-log-forwarder()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/domains"]["post"]
+    update:
+      x-speakeasy-name-override: create
+    x-speakeasy-metadata:
+      after: sdk.domain.create()
+      before: sdk.Domain.create-domain()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/ddos/{domain}/settings"]["get"]
+    update:
+      x-speakeasy-group: ddos
+      x-speakeasy-name-override: getSettings
+    x-speakeasy-metadata:
+      after: sdk.ddos.getSettings()
+      before: sdk.DDoS.get-ddos-protection-settings()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/dns/{domain}/records/{id}"]["get"]
+    update:
+      x-speakeasy-group: dns
+      x-speakeasy-name-override: getRecord
+    x-speakeasy-metadata:
+      after: sdk.dns.getRecord()
+      before: sdk.DNS.get-single-dns-record()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/users/notification"]["patch"]
+    update:
+      x-speakeasy-group: users
+      x-speakeasy-name-override: updateNotification
+    x-speakeasy-metadata:
+      after: sdk.users.updateNotification()
+      before: sdk.User.update-user-notification()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/reports/{domain}/traffic"]["get"]
+    update:
+      x-speakeasy-group: reports
+      x-speakeasy-name-override: getDomainTraffic
+    x-speakeasy-metadata:
+      after: sdk.reports.getDomainTraffic()
+      before: sdk.Report.get-report-of-domain-traffic()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/ssl/{domain}/certificates/{certificate-id}/revoke"]["post"]
+    update:
+      x-speakeasy-group: sslTls
+      x-speakeasy-name-override: revokeCertificate
+    x-speakeasy-metadata:
+      after: sdk.sslTls.revokeCertificate()
+      before: sdk.SSL/TLS.revoke-a-server-certificate()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/reports/{domain}/dns-geo"]["get"]
+    update:
+      x-speakeasy-group: reports
+      x-speakeasy-name-override: getDnsGeoMap
+    x-speakeasy-metadata:
+      after: sdk.reports.getDnsGeoMap()
+      before: sdk.Report.get-report-of-dns-requests-as-geo-map()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/plans/{plan_id}"]["put"]
+    update:
+      x-speakeasy-name-override: update
+    x-speakeasy-metadata:
+      after: sdk.plans.update()
+      before: sdk.Plans.update-plan()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/waf/{domain}/packages"]["post"]
+    update:
+      x-speakeasy-group: waf
+      x-speakeasy-name-override: addPackage
+    x-speakeasy-metadata:
+      after: sdk.waf.addPackage()
+      before: sdk.WAF.add-a-waf-package()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/load-balancers/{domain}/{load_balancer_id}"]["delete"]
+    update:
+      x-speakeasy-group: loadBalancers
+      x-speakeasy-name-override: remove
+    x-speakeasy-metadata:
+      after: sdk.loadBalancers.remove()
+      before: sdk.Load Balancer.remove-load-balancer()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/waf"]["get"]
+    update:
+      x-speakeasy-group: waf
+      x-speakeasy-name-override: getPresets
+    x-speakeasy-metadata:
+      after: sdk.waf.getPresets()
+      before: sdk.WAF.get-waf-presets()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/waf/{domain}/waf-sensitivity"]["put"]
+    update:
+      x-speakeasy-group: waf
+      x-speakeasy-name-override: updateSensitivity
+    x-speakeasy-metadata:
+      after: sdk.waf.updateSensitivity()
+      before: sdk.WAF.update-waf-package-sensitivity()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/acceleration/{domain}/image-resize"]["get"]
+    update:
+      x-speakeasy-name-override: getImageResizeSetting
+    x-speakeasy-metadata:
+      after: sdk.acceleration.getImageResizeSetting()
+      before: sdk.Acceleration.get-image-resize-setting()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/domains/{domain}/cname-setup/convert"]["post"]
+    update:
+      x-speakeasy-group: domains
+      x-speakeasy-name-override: convertSetupToCname
+    x-speakeasy-metadata:
+      after: sdk.domains.convertSetupToCname()
+      before: sdk.Domain.convert-domain-setup-to-cname()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/ssl/{domain}/certificates/{certificate-id}"]["delete"]
+    update:
+      x-speakeasy-group: sslTls
+      x-speakeasy-name-override: deleteCertificate
+    x-speakeasy-metadata:
+      after: sdk.sslTls.deleteCertificate()
+      before: sdk.SSL/TLS.delete-unused-certificate()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/lists/{list}"]["get"]
+    update:
+      x-speakeasy-group: ipList
+      x-speakeasy-name-override: show
+    x-speakeasy-metadata:
+      after: sdk.ipList.show()
+      before: sdk.IP List.show-ip-list()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/firewall/{domain}/rules/{firewall}"]["delete"]
+    update:
+      x-speakeasy-name-override: removeRule
+    x-speakeasy-metadata:
+      after: sdk.firewall.removeRule()
+      before: sdk.Firewall.delete-firewall()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/organizations/members"]["get"]
+    update:
+      x-speakeasy-group: organizations
+      x-speakeasy-name-override: getMembers
+    x-speakeasy-metadata:
+      after: sdk.organizations.getMembers()
+      before: sdk.Organization.get-list-of-members()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/reports/{domain}/attacks/geo-map"]["get"]
+    update:
+      x-speakeasy-group: reports
+      x-speakeasy-name-override: getGeoMapOfAttacks
+    x-speakeasy-metadata:
+      after: sdk.reports.getGeoMapOfAttacks()
+      before: sdk.Report.get-reprot-of-attacks-as-geo-map()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/waf/{domain}/settings"]["patch"]
+    update:
+      x-speakeasy-group: waf
+      x-speakeasy-name-override: updateSettings
+    x-speakeasy-metadata:
+      after: sdk.waf.updateSettings()
+      before: sdk.WAF.patch-domain-waf-module()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/lists/{list}"]["delete"]
+    update:
+      x-speakeasy-group: ipLists
+      x-speakeasy-name-override: delete
+    x-speakeasy-metadata:
+      after: sdk.ipLists.delete()
+      before: sdk.IP List.delete-ip-list()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/waf/{domain}/actions/reconfigure"]["post"]
+    update:
+      x-speakeasy-group: waf
+      x-speakeasy-name-override: reconfigure
+    x-speakeasy-metadata:
+      after: sdk.waf.reconfigure()
+      before: sdk.WAF.reconfigure-waf-module-using-preset()
+      created_at: 1760019241188
+      reviewed_at: 1760024602360
+      type: method-name
+  - target: $["paths"]["/v1/reports/{domain}/attacks"]["get"]
+    update:
+      x-speakeasy-group: reports
+      x-speakeasy-name-override: getAttacks
+    x-speakeasy-metadata:
+      after: sdk.reports.getAttacks()
+      before: sdk.Report.get-report-of-attacks()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/transport-layer-proxy/{domain}/{transport-layer-id}"]["delete"]
+    update:
+      x-speakeasy-group: transportLayerProxy
+      x-speakeasy-name-override: delete
+    x-speakeasy-metadata:
+      after: sdk.transportLayerProxy.delete()
+      before: sdk.Transport Layer Proxy.delete-transport-layer-proxy()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/api-keys/validate"]["post"]
+    update:
+      x-speakeasy-group: apiKeys
+      x-speakeasy-name-override: validate
+    x-speakeasy-metadata:
+      after: sdk.apiKeys.validate()
+      before: sdk.API Keys.validate-api-key()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/ssl/{domain}/certificates"]["post"]
+    update:
+      x-speakeasy-group: sslTls
+      x-speakeasy-name-override: uploadCertificate
+    x-speakeasy-metadata:
+      after: sdk.sslTls.uploadCertificate()
+      before: sdk.SSL/TLS.upload-certificate()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/transport-layer-proxy/{domain}/{transport-layer-id}"]["put"]
+    update:
+      x-speakeasy-group: transportLayerProxy
+      x-speakeasy-name-override: update
+    x-speakeasy-metadata:
+      after: sdk.transportLayerProxy.update()
+      before: sdk.Transport Layer Proxy.update-transport-layer-proxy()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/rate-limit/{domain}/settings"]["get"]
+    update:
+      x-speakeasy-group: rateLimit
+      x-speakeasy-name-override: getSettings
+    x-speakeasy-metadata:
+      after: sdk.rateLimit.getSettings()
+      before: sdk.Rate Limit.get-rate-limit-settings()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/custom-page/{domain}"]["post"]
+    update:
+      x-speakeasy-group: customPages
+      x-speakeasy-name-override: update
+    x-speakeasy-metadata:
+      after: sdk.customPages.update()
+      before: sdk.Custom Page.update-custom-page()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/waf/{domain}/packages/{id}"]["delete"]
+    update:
+      x-speakeasy-group: waf
+      x-speakeasy-name-override: deletePackage
+    x-speakeasy-metadata:
+      after: sdk.waf.deletePackage()
+      before: sdk.WAF.delete-waf-package()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/reports/{domain}/errors"]["get"]
+    update:
+      x-speakeasy-group: reports
+      x-speakeasy-name-override: getErrors
+    x-speakeasy-metadata:
+      after: sdk.reports.getErrors()
+      before: sdk.Report.get-list-of-errors()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/firewall/{domain}/rules"]["get"]
+    update:
+      x-speakeasy-name-override: list
+    x-speakeasy-metadata:
+      after: sdk.firewall.list()
+      before: sdk.Firewall.list-firewalls()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/domains/{domain}/ns-keys"]["delete"]
+    update:
+      x-speakeasy-group: domains
+      x-speakeasy-name-override: resetNsKeys
+    x-speakeasy-metadata:
+      after: sdk.domains.resetNsKeys()
+      before: sdk.Domain.reset-custom-nameserver-keys()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/health-checks/{domain}/{health_check_id}"]["get"]
+    update:
+      x-speakeasy-group: healthCheck
+      x-speakeasy-name-override: get
+    x-speakeasy-metadata:
+      after: sdk.healthCheck.get()
+      before: sdk.Health Check.get-single-health-check()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/actionlog"]["get"]
+    update:
+      x-speakeasy-group: actionLog
+      x-speakeasy-name-override: list
+    x-speakeasy-metadata:
+      after: sdk.actionLog.list()
+      before: sdk.Action Log.get-action-log-list()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/reports/{domain}/attacks/detail"]["get"]
+    update:
+      x-speakeasy-group: reports
+      x-speakeasy-name-override: getAttackDetails
+    x-speakeasy-metadata:
+      after: sdk.reports.getAttackDetails()
+      before: sdk.Report.get-detail-of-attacks()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/waf/{domain}/rules"]["post"]
+    update:
+      x-speakeasy-group: waf
+      x-speakeasy-name-override: createRule
+    x-speakeasy-metadata:
+      after: sdk.waf.createRule()
+      before: sdk.WAF.create-custom-waf-rule()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/domains/{domain}/cname-setup/check"]["get"]
+    update:
+      x-speakeasy-group: domains
+      x-speakeasy-name-override: checkCnameSetup
+    x-speakeasy-metadata:
+      after: sdk.domains.checkCnameSetup()
+      before: sdk.Domain.check-cname-setup-to-find-status()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/reports/{domain}/highest-request-ips"]["get"]
+    update:
+      x-speakeasy-name-override: getHighestRequestIps
+    x-speakeasy-metadata:
+      after: sdk.report.getHighestRequestIps()
+      before: sdk.Report.get-report-of-highest-requests-of-ips()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/load-balancers/{domain}"]["get"]
+    update:
+      x-speakeasy-group: loadBalancers
+      x-speakeasy-name-override: list
+    x-speakeasy-metadata:
+      after: sdk.loadBalancers.list()
+      before: sdk.Load Balancer.get-list-of-load-balancers()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/users/auth/mfa-enrollment-ticket/totp"]["post"]
+    update:
+      x-speakeasy-group: users
+      x-speakeasy-name-override: enableMfa
+    x-speakeasy-metadata:
+      after: sdk.users.enableMfa()
+      before: sdk.User.create-mfa-enrollment-ticket-and-enable-mfa()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/domains/{domain}/regenerate"]["get"]
+    update:
+      x-speakeasy-name-override: regenerateSettings
+    x-speakeasy-metadata:
+      after: sdk.domain.regenerateSettings()
+      before: sdk.Domain.regenerate-domain-settings-for-edge-servers()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/users/organizations"]["get"]
+    update:
+      x-speakeasy-group: users
+      x-speakeasy-name-override: getOrganizations
+    x-speakeasy-metadata:
+      after: sdk.users.getOrganizations()
+      before: sdk.User.get-list-of-organizations()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/caching/{domain}"]["get"]
+    update:
+      x-speakeasy-name-override: get
+    x-speakeasy-metadata:
+      after: sdk.caching.get()
+      before: sdk.Caching.get-cache-settings()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/payments/{domain}/subscribe"]["post"]
+    update:
+      x-speakeasy-name-override: subscribe
+    x-speakeasy-metadata:
+      after: sdk.payment.subscribe()
+      before: sdk.Payment.subscribe-to-a-plan()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/waf/{domain}/rules/{id}"]["delete"]
+    update:
+      x-speakeasy-group: waf
+      x-speakeasy-name-override: deleteCustomRule
+    x-speakeasy-metadata:
+      after: sdk.waf.deleteCustomRule()
+      before: sdk.WAF.delete-a-custom-rule()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/health-checks/{domain}/zones"]["get"]
+    update:
+      x-speakeasy-group: healthCheck
+      x-speakeasy-name-override: listZones
+    x-speakeasy-metadata:
+      after: sdk.healthCheck.listZones()
+      before: sdk.Health Check.list-of-health-check-zones()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/organizations/"]["patch"]
+    update:
+      x-speakeasy-group: organizations
+      x-speakeasy-name-override: update
+    x-speakeasy-metadata:
+      after: sdk.organizations.update()
+      before: sdk.Organization.update-organization()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/plans/update-features-of-all-domains"]["post"]
+    update:
+      x-speakeasy-name-override: updateAllDomainsFeatures
+    x-speakeasy-metadata:
+      after: sdk.plans.updateAllDomainsFeatures()
+      before: sdk.Plans.update-features-of-all-domains()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/load-balancers/{domain}/{load_balancer_id}/pools"]["get"]
+    update:
+      x-speakeasy-group: loadBalancers
+      x-speakeasy-name-override: getPools
+    x-speakeasy-metadata:
+      after: sdk.loadBalancers.getPools()
+      before: sdk.Load Balancer.get-list-of-pools-of-a-load-balancers()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/waf/{domain}/packages/{id}"]["patch"]
+    update:
+      x-speakeasy-group: waf
+      x-speakeasy-name-override: updatePackage
+    x-speakeasy-metadata:
+      after: sdk.waf.updatePackage()
+      before: sdk.WAF.update-waf-package()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/firewall/{domain}/rules"]["post"]
+    update:
+      x-speakeasy-name-override: createRule
+    x-speakeasy-metadata:
+      after: sdk.firewall.createRule()
+      before: sdk.Firewall.store-firewall()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/users/auth"]["get"]
+    update:
+      x-speakeasy-group: users
+      x-speakeasy-name-override: getAuth
+    x-speakeasy-metadata:
+      after: sdk.users.getAuth()
+      before: sdk.User.get-user-auth-setting()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/ddos/{domain}/rules/{ddos-rule-id}"]["get"]
+    update:
+      x-speakeasy-group: ddos
+      x-speakeasy-name-override: getRule
+    x-speakeasy-metadata:
+      after: sdk.ddos.getRule()
+      before: sdk.DDoS.get-ddos-protection-rule()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/api-keys/{id}"]["get"]
+    update:
+      x-speakeasy-group: apiKeys
+      x-speakeasy-name-override: getById
+    x-speakeasy-metadata:
+      after: sdk.apiKeys.getById()
+      before: sdk.API Keys.get-api-key-by-id()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/payments/portal-session"]["get"]
+    update:
+      x-speakeasy-group: payments
+      x-speakeasy-name-override: getPortalSession
+    x-speakeasy-metadata:
+      after: sdk.payments.getPortalSession()
+      before: sdk.Payment.get-customer-portal-session()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/waf/{domain}/actions/reprioritize-package"]["post"]
+    update:
+      x-speakeasy-group: waf
+      x-speakeasy-name-override: reprioritizePackages
+    x-speakeasy-metadata:
+      after: sdk.waf.reprioritizePackages()
+      before: sdk.WAF.change-priority-of-waf-packages()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/reports/{domain}/response-time"]["get"]
+    update:
+      x-speakeasy-group: reports
+      x-speakeasy-name-override: getResponseTime
+    x-speakeasy-metadata:
+      after: sdk.reports.getResponseTime()
+      before: sdk.Report.get-report-of-response-time()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/metric-exporters/{domain}/{exporter-id}"]["delete"]
+    update:
+      x-speakeasy-group: metricExporters
+      x-speakeasy-name-override: delete
+    x-speakeasy-metadata:
+      after: sdk.metricExporters.delete()
+      before: sdk.Metric Exporters.delete-metric-exporter()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/ddos/{domain}/settings"]["patch"]
+    update:
+      x-speakeasy-group: ddos
+      x-speakeasy-name-override: updateSettings
+    x-speakeasy-metadata:
+      after: sdk.ddos.updateSettings()
+      before: sdk.DDoS.update-ddos-protection-settings()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/domains/{domain}/ns-keys/check"]["get"]
+    update:
+      x-speakeasy-name-override: checkNsStatus
+    x-speakeasy-metadata:
+      after: sdk.domain.checkNsStatus()
+      before: sdk.Domain.check-ns-for-find-domain-status()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/ddos/{domain}/actions/reprioritize"]["post"]
+    update:
+      x-speakeasy-group: ddos
+      x-speakeasy-name-override: reprioritize
+    x-speakeasy-metadata:
+      after: sdk.ddos.reprioritize()
+      before: sdk.DDoS.change-priority-of-ddos-protection-rule()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/load-balancers/{domain}/settings"]["patch"]
+    update:
+      x-speakeasy-group: loadBalancer
+      x-speakeasy-name-override: updateSettings
+    x-speakeasy-metadata:
+      after: sdk.loadBalancer.updateSettings()
+      before: sdk.Load Balancer.update-global-load-balancer-settings-of-domain()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/metric-exporters/{domain}/{exporter-id}"]["get"]
+    update:
+      x-speakeasy-group: metricExporters
+      x-speakeasy-name-override: get
+    x-speakeasy-metadata:
+      after: sdk.metricExporters.get()
+      before: sdk.Metric Exporters.get-metric-exporter()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/ddos/{domain}/rules"]["post"]
+    update:
+      x-speakeasy-group: ddos
+      x-speakeasy-name-override: createRule
+    x-speakeasy-metadata:
+      after: sdk.ddos.createRule()
+      before: sdk.DDoS.create-ddos-protection-rules()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/reports/{domain}/status/summary"]["get"]
+    update:
+      x-speakeasy-group: reports
+      x-speakeasy-name-override: getStatusSummary
+    x-speakeasy-metadata:
+      after: sdk.reports.getStatusSummary()
+      before: sdk.Report.get-summary-of-status-codes-pie-chart()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/page-rules/{domain}/{id}/diff"]["patch"]
+    update:
+      x-speakeasy-group: pageRules
+      x-speakeasy-name-override: updateException
+    x-speakeasy-metadata:
+      after: sdk.pageRules.updateException()
+      before: sdk.Page Rule.update-page-rule-exception()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/reports/{domain}/errors/chart"]["get"]
+    update:
+      x-speakeasy-name-override: getErrorsAsChart
+    x-speakeasy-metadata:
+      after: sdk.report.getErrorsAsChart()
+      before: sdk.Report.get-list-of-errors-as-chart-view()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/page-rules/{domain}/{id}"]["get"]
+    update:
+      x-speakeasy-group: pageRules
+      x-speakeasy-name-override: get
+    x-speakeasy-metadata:
+      after: sdk.pageRules.get()
+      before: sdk.Page Rule.get-page-rule()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/load-balancers/{domain}/{load_balancer_id}/pools/{load_balancer_pool_id}"]["patch"]
+    update:
+      x-speakeasy-group: loadBalancers
+      x-speakeasy-name-override: updatePoolWithoutOrigins
+    x-speakeasy-metadata:
+      after: sdk.loadBalancers.updatePoolWithoutOrigins()
+      before: sdk.Load Balancer.update-existing-load-balancer-pool-without-origins()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/metric-exporters/{domain}"]["post"]
+    update:
+      x-speakeasy-group: metricExporters
+      x-speakeasy-name-override: create
+    x-speakeasy-metadata:
+      after: sdk.metricExporters.create()
+      before: sdk.Metric Exporters.create-metric-exporter()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/caching/{domain}/purge"]["post"]
+    update:
+      x-speakeasy-name-override: purge
+    x-speakeasy-metadata:
+      after: sdk.caching.purge()
+      before: sdk.Caching.purge-cache()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/dns/{domain}/records/{id}/cloud"]["put"]
+    update:
+      x-speakeasy-group: dns
+      x-speakeasy-name-override: updateCloudStatus
+    x-speakeasy-metadata:
+      after: sdk.dns.updateCloudStatus()
+      before: sdk.DNS.update-cloud-status()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/organizations/invitations"]["post"]
+    update:
+      x-speakeasy-name-override: createUserInvitation
+    x-speakeasy-metadata:
+      after: sdk.organization.createUserInvitation()
+      before: sdk.Organization.create-user-invitation()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/health-checks/{domain}/reports/details"]["get"]
+    update:
+      x-speakeasy-group: healthChecks
+      x-speakeasy-name-override: getReportDetails
+    x-speakeasy-metadata:
+      after: sdk.healthChecks.getReportDetails()
+      before: sdk.Health Check.get-details-of-reports()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/acceleration/{domain}"]["get"]
+    update:
+      x-speakeasy-name-override: get
+    x-speakeasy-metadata:
+      after: sdk.acceleration.get()
+      before: sdk.Acceleration.get-acceleration-setting()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/rate-limit/{domain}/rules"]["post"]
+    update:
+      x-speakeasy-group: rateLimit
+      x-speakeasy-name-override: addRule
+    x-speakeasy-metadata:
+      after: sdk.rateLimit.addRule()
+      before: sdk.Rate Limit.Add-rate-limit-rule()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/domains/{domain}/redirect"]["get"]
+    update:
+      x-speakeasy-name-override: getRedirectSettings
+    x-speakeasy-metadata:
+      after: sdk.domain.getRedirectSettings()
+      before: sdk.Domain.get-redirect-settings()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/waf/{domain}/rules"]["get"]
+    update:
+      x-speakeasy-group: waf
+      x-speakeasy-name-override: list
+    x-speakeasy-metadata:
+      after: sdk.waf.list()
+      before: sdk.WAF.get-all-waf-rules()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/domains/{domain}/cname-setup/custom"]["put"]
+    update:
+      x-speakeasy-group: domains
+      x-speakeasy-name-override: setCustomRecordForCnameSetup
+    x-speakeasy-metadata:
+      after: sdk.domains.setCustomRecordForCnameSetup()
+      before: sdk.Domain.set-custom-record-for-cname-setup()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/organizations/members/{user_id}"]["delete"]
+    update:
+      x-speakeasy-group: organizations
+      x-speakeasy-name-override: removeUser
+    x-speakeasy-metadata:
+      after: sdk.organizations.removeUser()
+      before: sdk.Organization.remove-user()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/domains/{domain}/ns-keys"]["put"]
+    update:
+      x-speakeasy-group: domains
+      x-speakeasy-name-override: setCustomNSRecords
+    x-speakeasy-metadata:
+      after: sdk.domains.setCustomNSRecords()
+      before: sdk.Domain.set-custom-ns-records()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/organizations/invitations"]["get"]
+    update:
+      x-speakeasy-group: organizations
+      x-speakeasy-name-override: getInvitations
+    x-speakeasy-metadata:
+      after: sdk.organizations.getInvitations()
+      before: sdk.Organization.get-organization-invitations()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/users/auth/mfa-enrollment-ticket"]["post"]
+    update:
+      x-speakeasy-group: users
+      x-speakeasy-name-override: createMfaEnrollmentTicket
+    x-speakeasy-metadata:
+      after: sdk.users.createMfaEnrollmentTicket()
+      before: sdk.User.create-mfa-enrollment-ticket()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/reports/{domain}/status"]["get"]
+    update:
+      x-speakeasy-group: reports
+      x-speakeasy-name-override: getStatusCodesChart
+    x-speakeasy-metadata:
+      after: sdk.reports.getStatusCodesChart()
+      before: sdk.Report.get-report-of-status-codes-chart()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/page-rules/{domain}/{id}/purge"]["delete"]
+    update:
+      x-speakeasy-group: pageRules
+      x-speakeasy-name-override: purgeCache
+    x-speakeasy-metadata:
+      after: sdk.pageRules.purgeCache()
+      before: sdk.Page Rule.purge-page-rule()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/users/refresh-tokens"]["delete"]
+    update:
+      x-speakeasy-group: users
+      x-speakeasy-name-override: deleteAllRefreshTokens
+    x-speakeasy-metadata:
+      after: sdk.users.deleteAllRefreshTokens()
+      before: sdk.User.delete-all-refresh-tokens()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/transport-layer-proxy/{domain}"]["post"]
+    update:
+      x-speakeasy-group: transportLayerProxy
+      x-speakeasy-name-override: create
+    x-speakeasy-metadata:
+      after: sdk.transportLayerProxy.create()
+      before: sdk.Transport Layer Proxy.create-transport-layer-proxy()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/organizations/convert-to-organization"]["post"]
+    update:
+      x-speakeasy-group: organizations
+      x-speakeasy-name-override: convert
+    x-speakeasy-metadata:
+      after: sdk.organizations.convert()
+      before: sdk.Organization.convert-to-organization()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/reports/{domain}/traffic/geo-map"]["get"]
+    update:
+      x-speakeasy-group: reports
+      x-speakeasy-name-override: getGeoMapTraffic
+    x-speakeasy-metadata:
+      after: sdk.reports.getGeoMapTraffic()
+      before: sdk.Report.get-report-of-geo-map-traffic()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/domains/{domain}/cname-setup/custom"]["delete"]
+    update:
+      x-speakeasy-group: domains
+      x-speakeasy-name-override: resetCnameCustomRecord
+    x-speakeasy-metadata:
+      after: sdk.domains.resetCnameCustomRecord()
+      before: sdk.Domain.reset-custom-record-for-cname()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/features/"]["get"]
+    update:
+      x-speakeasy-name-override: getAll
+    x-speakeasy-metadata:
+      after: sdk.features.getAll()
+      before: sdk.Features.get-features-list()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/rate-limit/{domain}/rules/{id}"]["get"]
+    update:
+      x-speakeasy-group: rateLimit
+      x-speakeasy-name-override: getRule
+    x-speakeasy-metadata:
+      after: sdk.rateLimit.getRule()
+      before: sdk.Rate Limit.get-single-rate-limit-rule()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/page-rules/{domain}"]["get"]
+    update:
+      x-speakeasy-group: pageRules
+      x-speakeasy-name-override: getList
+    x-speakeasy-metadata:
+      after: sdk.pageRules.getList()
+      before: sdk.Page Rule.get-list-page-rules()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/load-balancers/{domain}/{load_balancer_id}/pools"]["post"]
+    update:
+      x-speakeasy-group: loadBalancers
+      x-speakeasy-name-override: createPool
+    x-speakeasy-metadata:
+      after: sdk.loadBalancers.createPool()
+      before: sdk.Load Balancer.create-new-pool-for-load-balancer()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/domains/{domain}"]["get"]
+    update:
+      x-speakeasy-group: domains
+      x-speakeasy-name-override: get
+    x-speakeasy-metadata:
+      after: sdk.domains.get()
+      before: sdk.Domain.show-domain()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/dns/{domain}/records/sec"]["get"]
+    update:
+      x-speakeasy-group: dns
+      x-speakeasy-name-override: getSecStatus
+    x-speakeasy-metadata:
+      after: sdk.dns.getSecStatus()
+      before: sdk.DNS.get-dns-sec-status()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/payments/{domain}/update-addon"]["post"]
+    update:
+      x-speakeasy-name-override: updateAddon
+    x-speakeasy-metadata:
+      after: sdk.payment.updateAddon()
+      before: sdk.Payment.update-an-addon()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/dns/{domain}/records/{id}"]["delete"]
+    update:
+      x-speakeasy-group: dns
+      x-speakeasy-name-override: delete
+    x-speakeasy-metadata:
+      after: sdk.dns.delete()
+      before: sdk.DNS.delete-single-dns-record()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/health-checks/{domain}/{health_check_id}"]["delete"]
+    update:
+      x-speakeasy-group: healthChecks
+      x-speakeasy-name-override: delete
+    x-speakeasy-metadata:
+      after: sdk.healthChecks.delete()
+      before: sdk.Health Check.delete-health-check()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/load-balancers/{domain}/regions"]["get"]
+    update:
+      x-speakeasy-group: loadBalancers
+      x-speakeasy-name-override: listRegions
+    x-speakeasy-metadata:
+      after: sdk.loadBalancers.listRegions()
+      before: sdk.Load Balancer.get-list-of-regions-for-domain-load-balancer()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/log-forwarders/{domain}/{log_forwarder_id}"]["put"]
+    update:
+      x-speakeasy-group: logForwarders
+      x-speakeasy-name-override: update
+    x-speakeasy-metadata:
+      after: sdk.logForwarders.update()
+      before: sdk.Log Forwarder.update-log-forwarder()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/page-rules/{domain}/{id}"]["put"]
+    update:
+      x-speakeasy-group: pageRules
+      x-speakeasy-name-override: update
+    x-speakeasy-metadata:
+      after: sdk.pageRules.update()
+      before: sdk.Page Rule.update-page-rule()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/domains/{domain}/ns-keys/use-optional-keys"]["post"]
+    update:
+      x-speakeasy-name-override: useOptionalNsKeys
+    x-speakeasy-metadata:
+      after: sdk.domain.useOptionalNsKeys()
+      before: sdk.Domain.use-optional-ns-keys()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/waf/{domain}/settings"]["get"]
+    update:
+      x-speakeasy-group: waf
+      x-speakeasy-name-override: getSettings
+    x-speakeasy-metadata:
+      after: sdk.waf.getSettings()
+      before: sdk.WAF.get-waf-configuration()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/users/settings"]["post"]
+    update:
+      x-speakeasy-group: users
+      x-speakeasy-name-override: updateSettings
+    x-speakeasy-metadata:
+      after: sdk.users.updateSettings()
+      before: sdk.User.update-user-settings()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/acceleration/{domain}"]["patch"]
+    update:
+      x-speakeasy-name-override: update
+    x-speakeasy-metadata:
+      after: sdk.acceleration.update()
+      before: sdk.Acceleration.update-acceleration-setting()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/ssl/{domain}/certificates"]["get"]
+    update:
+      x-speakeasy-group: sslTls
+      x-speakeasy-name-override: getCertificates
+    x-speakeasy-metadata:
+      after: sdk.sslTls.getCertificates()
+      before: sdk.SSL/TLS.get-all-certificates()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/firewall/{domain}/settings"]["patch"]
+    update:
+      x-speakeasy-name-override: updateSettings
+    x-speakeasy-metadata:
+      after: sdk.firewall.updateSettings()
+      before: sdk.Firewall.update-firewall-configuration()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/health-checks/{domain}/reports/summary"]["get"]
+    update:
+      x-speakeasy-group: healthCheck
+      x-speakeasy-name-override: getReportSummary
+    x-speakeasy-metadata:
+      after: sdk.healthCheck.getReportSummary()
+      before: sdk.Health Check.get-summary-of-reports()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/ssl/{domain}/certificates/{certificate-id}"]["get"]
+    update:
+      x-speakeasy-group: sslTls
+      x-speakeasy-name-override: getCertificateDetails
+    x-speakeasy-metadata:
+      after: sdk.sslTls.getCertificateDetails()
+      before: sdk.SSL/TLS.get-details-of-an-issued-certificate()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/lists"]["post"]
+    update:
+      x-speakeasy-group: ipLists
+      x-speakeasy-name-override: create
+    x-speakeasy-metadata:
+      after: sdk.ipLists.create()
+      before: sdk.IP List.store-ip-list()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/domains/{domain}"]["delete"]
+    update:
+      x-speakeasy-name-override: delete
+    x-speakeasy-metadata:
+      after: sdk.domain.delete()
+      before: sdk.Domain.delete-domain()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/load-balancers/{domain}/{load_balancer_id}"]["patch"]
+    update:
+      x-speakeasy-group: loadBalancers
+      x-speakeasy-name-override: update
+    x-speakeasy-metadata:
+      after: sdk.loadBalancers.update()
+      before: sdk.Load Balancer.update-load-balancer()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/api-keys/organization"]["get"]
+    update:
+      x-speakeasy-group: apiKeys
+      x-speakeasy-name-override: getByOrganization
+    x-speakeasy-metadata:
+      after: sdk.apiKeys.getByOrganization()
+      before: sdk.API Keys.get-api-keys-by-organization()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/domains/{domain}/redirect"]["put"]
+    update:
+      x-speakeasy-group: domains
+      x-speakeasy-name-override: updateRedirectSettings
+    x-speakeasy-metadata:
+      after: sdk.domains.updateRedirectSettings()
+      before: sdk.Domain.update-redirect-settings()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/load-balancers/{domain}/settings"]["get"]
+    update:
+      x-speakeasy-group: loadBalancers
+      x-speakeasy-name-override: getSettings
+    x-speakeasy-metadata:
+      after: sdk.loadBalancers.getSettings()
+      before: sdk.Load Balancer.get-list-of-domain-load-balancer-global-settings()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/lists"]["get"]
+    update:
+      x-speakeasy-group: ipList
+      x-speakeasy-name-override: get
+    x-speakeasy-metadata:
+      after: sdk.ipList.get()
+      before: sdk.IP List.get-lists-of-ip-list()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/ddos/{domain}/rules/{ddos-rule-id}"]["delete"]
+    update:
+      x-speakeasy-group: ddos
+      x-speakeasy-name-override: deleteRule
+    x-speakeasy-metadata:
+      after: sdk.ddos.deleteRule()
+      before: sdk.DDoS.delete-ddos-protection-rule()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/payments/subscriptions"]["get"]
+    update:
+      x-speakeasy-group: payments
+      x-speakeasy-name-override: listSubscriptions
+    x-speakeasy-metadata:
+      after: sdk.payments.listSubscriptions()
+      before: sdk.Payment.list-subscriptions()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/dns/{domain}/records"]["get"]
+    update:
+      x-speakeasy-group: dns
+      x-speakeasy-name-override: getRecords
+    x-speakeasy-metadata:
+      after: sdk.dns.getRecords()
+      before: sdk.DNS.get-dns-records()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/dns/{domain}/records/sec"]["put"]
+    update:
+      x-speakeasy-group: dns
+      x-speakeasy-name-override: updateSecStatus
+    x-speakeasy-metadata:
+      after: sdk.dns.updateSecStatus()
+      before: sdk.DNS.update-dns-sec-status()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/users/auth/methods/totp/{authenticationMethodID}"]["delete"]
+    update:
+      x-speakeasy-group: users
+      x-speakeasy-name-override: deleteTotpMethod
+    x-speakeasy-metadata:
+      after: sdk.users.deleteTotpMethod()
+      before: sdk.User.delete-totp-method-and-disable-mfa()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/api-keys"]["post"]
+    update:
+      x-speakeasy-group: apiKeys
+      x-speakeasy-name-override: create
+    x-speakeasy-metadata:
+      after: sdk.apiKeys.create()
+      before: sdk.API Keys.create-api-key()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
+  - target: $["paths"]["/v1/load-balancers/{domain}/{load_balancer_id}"]["get"]
+    update:
+      x-speakeasy-group: loadBalancer
+      x-speakeasy-name-override: get
+    x-speakeasy-metadata:
+      after: sdk.loadBalancer.get()
+      before: sdk.Load Balancer.get-load-balancer-information()
+      created_at: 1760019241188
+      reviewed_at: 1760024602361
+      type: method-name
