@@ -15,7 +15,7 @@ import (
 
 // Run the docs generation tool, check its repository for more information on how it works and how docs
 // can be customized.
-//go:generate go run github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs generate --provider-name terraform-provider-terraform-provider-vergecloud --rendered-provider-name terraform-provider-terraform-provider-vergecloud
+//go:generate go run github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs generate --provider-name terraform-provider-vergecloud --rendered-provider-name terraform-provider-vergecloud
 
 var (
 	// these will be set by the goreleaser configuration
@@ -30,7 +30,7 @@ func main() {
 	flag.Parse()
 
 	opts := providerserver.ServeOpts{
-		Address: "registry.terraform.io/vergecloud/terraform-provider-vergecloud",
+		Address: "registry.terraform.io/vergecloud/vergecloud",
 		Debug:   debug,
 	}
 

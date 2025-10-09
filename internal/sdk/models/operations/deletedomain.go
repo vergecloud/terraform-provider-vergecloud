@@ -3,9 +3,8 @@
 package operations
 
 import (
-	"net/http"
-
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/models/shared"
+	"net/http"
 )
 
 type DeleteDomainRequest struct {

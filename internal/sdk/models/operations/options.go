@@ -4,10 +4,9 @@ package operations
 
 import (
 	"errors"
-	"time"
-
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/internal/utils"
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/retry"
+	"time"
 )
 
 var ErrUnsupportedOption = errors.New("unsupported option")

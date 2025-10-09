@@ -1,12 +1,12 @@
 terraform {
   required_providers {
-    terraform-provider-vergecloud = {
-      source  = "speakeasy/terraform-provider-vergecloud"
-      version = "0.3.4"
+    vergecloud = {
+      source  = "vergecloud/vergecloud"
+      version = "0.3.17"
     }
   }
 }
 
-provider "terraform-provider-vergecloud" {
+provider "vergecloud" {
   # Configuration options
 }

@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/retry"
 	"io"
 	"math"
 	"math/rand"
@@ -15,8 +16,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/retry"
 )
 
 // Deprecated: Use retry.BackoffStrategy instead.

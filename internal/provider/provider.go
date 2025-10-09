@@ -4,8 +4,6 @@ package provider
 
 import (
 	"context"
-	"net/http"
-
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/ephemeral"
 	"github.com/hashicorp/terraform-plugin-framework/provider"
@@ -14,30 +12,32 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk"
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/models/shared"
+	"net/http"
+	"os"
 )
 
-var _ provider.Provider = (*TerraformProviderVergecloudProvider)(nil)
-var _ provider.ProviderWithEphemeralResources = (*TerraformProviderVergecloudProvider)(nil)
+var _ provider.Provider = (*VergecloudProvider)(nil)
+var _ provider.ProviderWithEphemeralResources = (*VergecloudProvider)(nil)
 
-type TerraformProviderVergecloudProvider struct {
+type VergecloudProvider struct {
 	// version is set to the provider version on release, "dev" when the
 	// provider is built and ran locally, and "test" when running acceptance
 	// testing.
 	version string
 }
 
-// TerraformProviderVergecloudProviderModel describes the provider data model.
-type TerraformProviderVergecloudProviderModel struct {
+// VergecloudProviderModel describes the provider data model.
+type VergecloudProviderModel struct {
 	JwtAuth   types.String `tfsdk:"jwt_auth"`
 	ServerURL types.String `tfsdk:"server_url"`
 }
 
-func (p *TerraformProviderVergecloudProvider) Metadata(ctx context.Context, req provider.MetadataRequest, resp *provider.MetadataResponse) {
-	resp.TypeName = "terraform-provider-vergecloud"
+func (p *VergecloudProvider) Metadata(ctx context.Context, req provider.MetadataRequest, resp *provider.MetadataResponse) {
+	resp.TypeName = "vergecloud"
 	resp.Version = p.version
 }
 
-func (p *TerraformProviderVergecloudProvider) Schema(ctx context.Context, req provider.SchemaRequest, resp *provider.SchemaResponse) {
+func (p *VergecloudProvider) Schema(ctx context.Context, req provider.SchemaRequest, resp *provider.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		Attributes: map[string]schema.Attribute{
 			"jwt_auth": schema.StringAttribute{
@@ -53,8 +53,8 @@ func (p *TerraformProviderVergecloudProvider) Schema(ctx context.Context, req pr
 	}
 }
 
-func (p *TerraformProviderVergecloudProvider) Configure(ctx context.Context, req provider.ConfigureRequest, resp *provider.ConfigureResponse) {
-	var data TerraformProviderVergecloudProviderModel
+func (p *VergecloudProvider) Configure(ctx context.Context, req provider.ConfigureRequest, resp *provider.ConfigureResponse) {
+	var data VergecloudProviderModel
 
 	resp.Diagnostics.Append(req.Config.Get(ctx, &data)...)
 
@@ -63,6 +63,10 @@ func (p *TerraformProviderVergecloudProvider) Configure(ctx context.Context, req
 	}
 
 	serverUrl := data.ServerURL.ValueString()
+
+	if serverUrl == "" && os.Getenv("SERVER_URL") != "" {
+		serverUrl = os.Getenv("SERVER_URL")
+	}
 
 	if serverUrl == "" {
 		serverUrl = "https://api.vergecloud.com"
@@ -94,21 +98,21 @@ func (p *TerraformProviderVergecloudProvider) Configure(ctx context.Context, req
 	resp.ResourceData = client
 }
 
-func (p *TerraformProviderVergecloudProvider) Resources(ctx context.Context) []func() resource.Resource {
+func (p *VergecloudProvider) Resources(ctx context.Context) []func() resource.Resource {
 	return []func() resource.Resource{}
 }
 
-func (p *TerraformProviderVergecloudProvider) DataSources(ctx context.Context) []func() datasource.DataSource {
+func (p *VergecloudProvider) DataSources(ctx context.Context) []func() datasource.DataSource {
 	return []func() datasource.DataSource{}
 }
 
-func (p *TerraformProviderVergecloudProvider) EphemeralResources(ctx context.Context) []func() ephemeral.EphemeralResource {
+func (p *VergecloudProvider) EphemeralResources(ctx context.Context) []func() ephemeral.EphemeralResource {
 	return []func() ephemeral.EphemeralResource{}
 }
 
 func New(version string) func() provider.Provider {
 	return func() provider.Provider {
-		return &TerraformProviderVergecloudProvider{
+		return &VergecloudProvider{
 			version: version,
 		}
 	}

@@ -5,7 +5,6 @@ package shared
 import (
 	"encoding/json"
 	"fmt"
-
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/internal/utils"
 )
 

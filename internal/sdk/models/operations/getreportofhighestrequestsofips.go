@@ -5,11 +5,10 @@ package operations
 import (
 	"encoding/json"
 	"fmt"
-	"net/http"
-	"time"
-
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/internal/utils"
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/models/shared"
+	"net/http"
+	"time"
 )
 
 type GetReportOfHighestRequestsOfIpsSecurity struct {

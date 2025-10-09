@@ -5,10 +5,9 @@ package operations
 import (
 	"encoding/json"
 	"fmt"
-	"net/http"
-
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/internal/utils"
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/models/shared"
+	"net/http"
 )
 
 type GetActionLogListSecurity struct {

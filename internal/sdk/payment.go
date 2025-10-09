@@ -6,8 +6,6 @@ import (
 	"bytes"
 	"context"
 	"fmt"
-	"net/http"
-
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/internal/config"
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/internal/hooks"
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/internal/utils"
@@ -15,6 +13,7 @@ import (
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/models/operations"
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/models/shared"
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/retry"
+	"net/http"
 )
 
 // Payment and billing operations

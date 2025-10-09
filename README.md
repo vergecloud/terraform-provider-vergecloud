@@ -55,14 +55,14 @@ To install this provider, copy and paste this code into your Terraform configura
 ```hcl
 terraform {
   required_providers {
-    terraform-provider-vergecloud = {
-      source  = "speakeasy/terraform-provider-vergecloud"
-      version = "0.3.4"
+    vergecloud = {
+      source  = "vergecloud/vergecloud"
+      version = "0.3.17"
     }
   }
 }
 
-provider "terraform-provider-vergecloud" {
+provider "vergecloud" {
   # Configuration options
 }
 ```
@@ -110,7 +110,7 @@ TF_REATTACH_PROVIDERS=... terraform apply
 
 Terraform allows you to use local provider builds by setting a `dev_overrides` block in a configuration file called `.terraformrc`. This block overrides all other configured installation methods.
 
-1. Execute `go build` to construct a binary called `terraform-provider-terraform-provider-vergecloud`
+1. Execute `go build` to construct a binary called `terraform-provider-vergecloud`
 2. Ensure that the `.terraformrc` file is configured with a `dev_overrides` section such that your local copy of terraform can see the provider binary
 
 Terraform searches for the `.terraformrc` file in your home directory and applies any configuration settings you set.
@@ -119,7 +119,7 @@ Terraform searches for the `.terraformrc` file in your home directory and applie
 provider_installation {
 
   dev_overrides {
-      "registry.terraform.io/speakeasy/terraform-provider-vergecloud" = "<PATH>"
+      "registry.terraform.io/vergecloud/vergecloud" = "<PATH>"
   }
 
   # For all other providers, install them directly from their origin provider

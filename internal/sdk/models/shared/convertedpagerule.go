@@ -5,9 +5,8 @@ package shared
 import (
 	"encoding/json"
 	"fmt"
-	"time"
-
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/internal/utils"
+	"time"
 )
 
 // ConvertedPageRuleCacheAny - How long to cache any response (including error pages) in the CDN

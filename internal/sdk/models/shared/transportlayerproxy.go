@@ -3,9 +3,8 @@
 package shared
 
 import (
-	"time"
-
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/internal/utils"
+	"time"
 )
 
 type TransportLayerProxy struct {

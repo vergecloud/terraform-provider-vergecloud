@@ -7,14 +7,13 @@ package sdk
 import (
 	"context"
 	"fmt"
-	"net/http"
-	"time"
-
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/internal/config"
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/internal/hooks"
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/internal/utils"
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/models/shared"
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/retry"
+	"net/http"
+	"time"
 )
 
 // ServerList contains the list of servers available to the SDK
@@ -174,9 +173,9 @@ func WithTimeout(timeout time.Duration) SDKOption {
 // New creates a new instance of the SDK with the provided options
 func New(opts ...SDKOption) *VergeCloud {
 	sdk := &VergeCloud{
-		SDKVersion: "0.3.4",
+		SDKVersion: "0.3.17",
 		sdkConfiguration: config.SDKConfiguration{
-			UserAgent:  "speakeasy-sdk/terraform 0.3.4 2.723.8 1.0.0 github.com/vergecloud/terraform-provider-vergecloud/internal/sdk",
+			UserAgent:  "speakeasy-sdk/terraform 0.3.17 2.723.8 1.0.0 github.com/vergecloud/terraform-provider-vergecloud/internal/sdk",
 			ServerList: ServerList,
 		},
 		hooks: hooks.New(),

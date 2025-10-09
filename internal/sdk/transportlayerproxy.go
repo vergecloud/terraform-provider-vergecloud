@@ -6,8 +6,6 @@ import (
 	"bytes"
 	"context"
 	"fmt"
-	"net/http"
-
 	"github.com/spyzhov/ajson"
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/internal/config"
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/internal/hooks"
@@ -16,6 +14,7 @@ import (
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/models/operations"
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/models/shared"
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/retry"
+	"net/http"
 )
 
 type TransportLayerProxy struct {

@@ -5,9 +5,8 @@ package hooks
 import (
 	"context"
 	"errors"
-	"net/http"
-
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/internal/config"
+	"net/http"
 )
 
 type FailEarly struct {

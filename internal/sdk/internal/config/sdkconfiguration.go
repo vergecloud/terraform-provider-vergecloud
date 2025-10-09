@@ -4,10 +4,9 @@ package config
 
 import (
 	"context"
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/retry"
 	"net/http"
 	"time"
-
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/sdk/retry"
 )
 
 type HTTPClient interface {
