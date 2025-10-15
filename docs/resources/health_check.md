@@ -1,5 +1,5 @@
 ---
-page_title: "vergecloud_health_check Resource - terraform-provider-vergecloud"
+page_title: "vergecloud_health_check Resource - vergecloud"
 subcategory: ""
 description: |-
   Health check resource for VergeCloud CDN
@@ -19,7 +19,7 @@ Health check resource for VergeCloud CDN
 - `address` (String) Target address for health check
 - `domain_name` (String) Domain name
 - `name` (String) Health check name
-- `type` (String) Health check type (http, https, tcp, ping)
+- `type` (String) Health check type (http, https, tcp).
 
 ### Optional
 

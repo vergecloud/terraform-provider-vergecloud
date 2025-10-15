@@ -1,13 +1,13 @@
 ---
-page_title: "vergecloud_ddos_rule Resource - terraform-provider-vergecloud"
+page_title: "vergecloud_ddos_rule Resource - vergecloud"
 subcategory: ""
 description: |-
-  DDoS protection rule for a domain.
+  Manages a VergeCloud DDoS protection rule.
 ---
 
 # vergecloud_ddos_rule (Resource)
 
-DDoS protection rule for a domain.
+Manages a VergeCloud DDoS protection rule.
 
 ## Example Usage
 
@@ -62,19 +62,19 @@ resource "vergecloud_ddos_rule" "allow_trusted" {
 
 ### Required
 
-- `action` (String) Action to take when rule matches (allow, block, challenge)
-- `domain_name` (String) Domain name
-- `url_pattern` (String) URL pattern to match for this rule
+- `action` (String) Action applied when the rule matches (`protect` or `passthrough`).
+- `domain_name` (String) Domain name the rule belongs to.
+- `url_pattern` (String) Glob-style URL pattern matched by this rule.
 
 ### Optional
 
-- `description` (String) Description of the DDoS rule
-- `is_enabled` (Boolean) Enable this DDoS rule
-- `sources` (List of String) List of source IPs or CIDR blocks to apply this rule to
+- `description` (String) Optional description for the rule.
+- `is_enabled` (Boolean) Whether the rule is enabled.
+- `sources` (List of String) Optional list of source IPs or CIDR blocks targeted by the rule.
 
 ### Read-Only
 
-- `id` (String) DDoS rule identifier
+- `id` (String) DDoS rule identifier.
 
 ## Import
 

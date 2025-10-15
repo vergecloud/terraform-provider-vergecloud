@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 )
 
 // ErrorType represents different types of errors that can occur.
@@ -59,7 +61,7 @@ func NewProviderError(errorType ErrorType, message string, details string) *Prov
 func NewProviderErrorFromHTTP(statusCode int, body string) *ProviderError {
 	errorType := getErrorTypeFromStatusCode(statusCode)
 	message := getMessageFromStatusCode(statusCode)
-	
+
 	return &ProviderError{
 		Type:       errorType,
 		Message:    message,
@@ -86,7 +88,10 @@ func getErrorTypeFromStatusCode(statusCode int) ErrorType {
 		return ErrorTypeRateLimit
 	case http.StatusRequestTimeout:
 		return ErrorTypeTimeout
-	case http.StatusInternalServerError, http.StatusBadGateway, http.StatusServiceUnavailable, http.StatusGatewayTimeout:
+	case http.StatusInternalServerError,
+		http.StatusBadGateway,
+		http.StatusServiceUnavailable,
+		http.StatusGatewayTimeout:
 		return ErrorTypeServerError
 	default:
 		if statusCode >= 400 && statusCode < 500 {
@@ -134,7 +139,10 @@ func isRetryableStatusCode(statusCode int) bool {
 	switch statusCode {
 	case http.StatusTooManyRequests, http.StatusRequestTimeout:
 		return true
-	case http.StatusInternalServerError, http.StatusBadGateway, http.StatusServiceUnavailable, http.StatusGatewayTimeout:
+	case http.StatusInternalServerError,
+		http.StatusBadGateway,
+		http.StatusServiceUnavailable,
+		http.StatusGatewayTimeout:
 		return true
 	default:
 		return false
@@ -163,7 +171,12 @@ func FormatResourceError(resourceType string, operation string, err error) strin
 
 // FormatImportError formats import-specific errors.
 func FormatImportError(resourceType string, importID string, expectedFormat string) string {
-	return fmt.Sprintf("Invalid import ID for %s: '%s'. Expected format: %s", resourceType, importID, expectedFormat)
+	return fmt.Sprintf(
+		"Invalid import ID for %s: '%s'. Expected format: %s",
+		resourceType,
+		importID,
+		expectedFormat,
+	)
 }
 
 // IsNotFoundError checks if an error indicates a resource was not found.
@@ -171,12 +184,12 @@ func IsNotFoundError(err error) bool {
 	if providerErr, ok := err.(*ProviderError); ok {
 		return providerErr.Type == ErrorTypeNotFound
 	}
-	
+
 	// Fallback to string matching for non-ProviderError types
 	errStr := strings.ToLower(err.Error())
-	return strings.Contains(errStr, "not found") || 
-		   strings.Contains(errStr, "404") ||
-		   strings.Contains(errStr, "does not exist")
+	return strings.Contains(errStr, "not found") ||
+		strings.Contains(errStr, "404") ||
+		strings.Contains(errStr, "does not exist")
 }
 
 // IsRateLimitError checks if an error indicates rate limiting.
@@ -184,11 +197,11 @@ func IsRateLimitError(err error) bool {
 	if providerErr, ok := err.(*ProviderError); ok {
 		return providerErr.Type == ErrorTypeRateLimit
 	}
-	
+
 	errStr := strings.ToLower(err.Error())
-	return strings.Contains(errStr, "rate limit") || 
-		   strings.Contains(errStr, "too many requests") ||
-		   strings.Contains(errStr, "429")
+	return strings.Contains(errStr, "rate limit") ||
+		strings.Contains(errStr, "too many requests") ||
+		strings.Contains(errStr, "429")
 }
 
 // IsQuotaExceededError checks if an error indicates quota exceeded.
@@ -196,11 +209,11 @@ func IsQuotaExceededError(err error) bool {
 	if providerErr, ok := err.(*ProviderError); ok {
 		return providerErr.Type == ErrorTypeQuotaExceeded
 	}
-	
+
 	errStr := strings.ToLower(err.Error())
-	return strings.Contains(errStr, "quota") || 
-		   strings.Contains(errStr, "limit exceeded") ||
-		   strings.Contains(errStr, "usage limit")
+	return strings.Contains(errStr, "quota") ||
+		strings.Contains(errStr, "limit exceeded") ||
+		strings.Contains(errStr, "usage limit")
 }
 
 // IsRetryableError checks if an error is retryable.
@@ -208,37 +221,37 @@ func IsRetryableError(err error) bool {
 	if providerErr, ok := err.(*ProviderError); ok {
 		return providerErr.IsRetryable()
 	}
-	
+
 	// Fallback logic for non-ProviderError types
 	errStr := strings.ToLower(err.Error())
 	retryableKeywords := []string{
 		"timeout", "rate limit", "too many requests", "service unavailable",
 		"bad gateway", "gateway timeout", "internal server error", "connection",
 	}
-	
+
 	for _, keyword := range retryableKeywords {
 		if strings.Contains(errStr, keyword) {
 			return true
 		}
 	}
-	
+
 	return false
 }
 
 // GetRetryDelay returns the recommended retry delay for an error.
 func GetRetryDelay(err error, attempt int) int {
 	baseDelay := 1 // seconds
-	
+
 	if IsRateLimitError(err) {
 		// Exponential backoff for rate limits
 		return baseDelay * (1 << attempt) // 1, 2, 4, 8, 16 seconds
 	}
-	
+
 	if IsRetryableError(err) {
 		// Linear backoff for other retryable errors
 		return baseDelay * attempt // 1, 2, 3, 4, 5 seconds
 	}
-	
+
 	return 0 // Not retryable
 }
 
@@ -247,7 +260,7 @@ func WrapError(err error, context string) error {
 	if err == nil {
 		return nil
 	}
-	
+
 	if providerErr, ok := err.(*ProviderError); ok {
 		return &ProviderError{
 			Type:       providerErr.Type,
@@ -257,7 +270,7 @@ func WrapError(err error, context string) error {
 			Retryable:  providerErr.Retryable,
 		}
 	}
-	
+
 	return fmt.Errorf("%s: %w", context, err)
 }
 
@@ -295,4 +308,26 @@ func GetErrorSummaries() []ErrorSummary {
 			Solution: "Use the correct import format as specified in the documentation",
 		},
 	}
+}
+
+// AddPendingSDKMigration adds a standardized diagnostic for features pending SDK migration.
+// kind should be a lowercase string describing the entity type (e.g., "resource", "data source").
+// slug should reference the migration identifier (e.g., "user_resource").
+func AddPendingSDKMigration(diags *diag.Diagnostics, kind, slug string) {
+	title := fmt.Sprintf("%s Pending SDK Migration", capitalizeFirst(kind))
+	message := fmt.Sprintf(
+		"This %s is not yet migrated to the vergecloud-go SDK. Please use a provider version that supports %s with the SDK or continue using the legacy client. If you need this feature, open an issue and reference the '%s' migration.",
+		kind,
+		kind,
+		slug,
+	)
+	diags.AddError(title, message)
+}
+
+// capitalizeFirst returns the input string with the first rune uppercased.
+func capitalizeFirst(s string) string {
+	if s == "" {
+		return s
+	}
+	return strings.ToUpper(s[:1]) + s[1:]
 }

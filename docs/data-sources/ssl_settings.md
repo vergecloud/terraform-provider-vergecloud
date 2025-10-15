@@ -1,5 +1,5 @@
 ---
-page_title: "vergecloud_ssl_settings Data Source - terraform-provider-vergecloud"
+page_title: "vergecloud_ssl_settings Data Source - vergecloud"
 subcategory: ""
 description: |-
   Fetch SSL settings for a domain.

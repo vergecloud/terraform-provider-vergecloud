@@ -1,5 +1,5 @@
 ---
-page_title: "vergecloud_custom_pages Resource - terraform-provider-vergecloud"
+page_title: "vergecloud_custom_pages Resource - vergecloud"
 subcategory: ""
 description: |-
   Custom error pages configuration for a domain.

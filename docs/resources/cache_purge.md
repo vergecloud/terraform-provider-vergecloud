@@ -1,5 +1,5 @@
 ---
-page_title: "vergecloud_cache_purge Resource - terraform-provider-vergecloud"
+page_title: "vergecloud_cache_purge Resource - vergecloud"
 subcategory: ""
 description: |-
   Cache purge operation for a domain. This resource triggers cache purging and tracks the operation.

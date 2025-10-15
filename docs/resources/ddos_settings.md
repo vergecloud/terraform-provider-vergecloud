@@ -1,5 +1,5 @@
 ---
-page_title: "vergecloud_ddos_settings Resource - terraform-provider-vergecloud"
+page_title: "vergecloud_ddos_settings Resource - vergecloud"
 subcategory: ""
 description: |-
   DDoS protection settings for a domain.

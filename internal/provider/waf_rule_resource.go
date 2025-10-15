@@ -2,10 +2,10 @@ package provider
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -13,27 +13,24 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/client"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/models"
+	"github.com/vergecloud/vergecloud-go"
+	"github.com/vergecloud/vergecloud-go/models/apierrors"
+	"github.com/vergecloud/vergecloud-go/models/components"
 )
 
-// Ensure provider defined types fully satisfy framework interfaces.
 var (
 	_ resource.Resource                = &WAFRuleResource{}
 	_ resource.ResourceWithImportState = &WAFRuleResource{}
 )
 
-// NewWAFRuleResource creates a new WAF rule resource.
 func NewWAFRuleResource() resource.Resource {
 	return &WAFRuleResource{}
 }
 
-// WAFRuleResource defines the resource implementation.
 type WAFRuleResource struct {
-	client *client.Client
+	client *vergecloud.VergeCloud
 }
 
-// WAFRuleResourceModel describes the resource data model.
 type WAFRuleResourceModel struct {
 	ID         types.String `tfsdk:"id"`
 	DomainName types.String `tfsdk:"domain_name"`
@@ -42,75 +39,69 @@ type WAFRuleResourceModel struct {
 	IsEnabled  types.Bool   `tfsdk:"is_enabled"`
 }
 
-// Metadata returns the metadata for the WAF rule resource.
 func (r *WAFRuleResource) Metadata(_ context.Context, req resource.MetadataRequest,
 	resp *resource.MetadataResponse,
 ) {
 	resp.TypeName = req.ProviderTypeName + "_waf_rule"
 }
 
-// Schema returns the schema for the WAF rule resource.
 func (r *WAFRuleResource) Schema(
 	_ context.Context,
 	_ resource.SchemaRequest,
 	resp *resource.SchemaResponse,
 ) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "WAF rule resource for VergeCloud CDN",
+		MarkdownDescription: "Manages a VergeCloud WAF rule.",
 
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:            true,
-				MarkdownDescription: "WAF rule identifier",
+				MarkdownDescription: "Unique identifier of the WAF rule.",
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
 				},
 			},
 			"domain_name": schema.StringAttribute{
 				Required:            true,
-				MarkdownDescription: "Domain name",
+				MarkdownDescription: "Domain associated with the WAF rule.",
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.RequiresReplace(),
 				},
 			},
 			"rule_id": schema.StringAttribute{
 				Required:            true,
-				MarkdownDescription: "WAF rule ID to configure",
+				MarkdownDescription: "Identifier of the WAF rule to manage.",
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.RequiresReplace(),
 				},
+			},
+			"action": schema.StringAttribute{
+				Optional:            true,
+				MarkdownDescription: "Action taken when the rule matches (allow, block, challenge, js_challenge, managed_challenge, log).",
 			},
 			"is_enabled": schema.BoolAttribute{
 				Optional:            true,
 				Computed:            true,
 				Default:             booldefault.StaticBool(true),
-				MarkdownDescription: "Whether the WAF rule is enabled",
-			},
-			"action": schema.StringAttribute{
-				Optional: true,
-				MarkdownDescription: "Action to take when rule matches " +
-					"(allow, block, challenge, js_challenge, managed_challenge, log)",
+				MarkdownDescription: "Whether the rule is enabled.",
 			},
 		},
 	}
 }
 
-// Configure configures the WAF rule resource.
 func (r *WAFRuleResource) Configure(_ context.Context, req resource.ConfigureRequest,
 	resp *resource.ConfigureResponse,
 ) {
-	// Prevent panic if the provider has not been configured.
 	if req.ProviderData == nil {
 		return
 	}
 
-	client, ok := req.ProviderData.(*client.Client)
-
+	client, ok := req.ProviderData.(*vergecloud.VergeCloud)
 	if !ok {
 		resp.Diagnostics.AddError(
 			"Unexpected Resource Configure Type",
 			fmt.Sprintf(
-				"Expected *client.Client, got: %T. Please report this issue to the provider developers.",
+				"Expected *vergecloud.VergeCloud, got: %T. Please report this issue to the provider developers.",
 				req.ProviderData,
 			),
 		)
@@ -121,7 +112,6 @@ func (r *WAFRuleResource) Configure(_ context.Context, req resource.ConfigureReq
 	r.client = client
 }
 
-// Create creates a WAF rule in the API.
 func (r *WAFRuleResource) Create(
 	ctx context.Context,
 	req resource.CreateRequest,
@@ -129,99 +119,135 @@ func (r *WAFRuleResource) Create(
 ) {
 	var data WAFRuleResourceModel
 
-	// Read Terraform plan data into the model
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
 
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
-	// Create API request
-	createReq := models.CreateWAFRuleRequest{
-		RuleID:    data.RuleID.ValueString(),
-		IsEnabled: data.IsEnabled.ValueBool(),
-		Action:    data.Action.ValueString(),
+	if r.client == nil {
+		resp.Diagnostics.AddError(
+			"Client Not Configured",
+			"The VergeCloud client is not configured. Please configure the provider before applying.",
+		)
+		return
 	}
 
-	// Call API
-	var wafRule models.WAFRule
+	domain := data.DomainName.ValueString()
+	ruleID := data.RuleID.ValueString()
 
-	path := r.client.BuildPath(
-		"/v1/waf/{domain}/rules", map[string]string{
-			"domain": data.DomainName.ValueString(),
-		},
+	payload := components.WafRule{}
+	if ruleID != "" {
+		payload.ID = vergecloud.Pointer(ruleID)
+	}
+
+	if actionPtr := stringPointerFromValue(data.Action); actionPtr != nil {
+		payload.Action = actionPtr
+	}
+
+	if enabledPtr := boolPointerFromValue(data.IsEnabled); enabledPtr != nil {
+		payload.IsEnabled = enabledPtr
+	}
+
+	apiResp, err := r.client.Waf.CreateRule(
+		ctx,
+		domain,
+		payload,
 	)
-
-	err := r.client.Post(ctx, path, createReq, &wafRule)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Client Error",
-			fmt.Sprintf("Unable to create WAF rule, got error: %s", err),
+			fmt.Sprintf("Unable to create WAF rule: %v", err),
 		)
-
 		return
 	}
 
-	// Map response back to schema
-	r.mapWAFRuleToModel(ctx, &wafRule, &data, &resp.Diagnostics)
-
-	if resp.Diagnostics.HasError() {
+	if apiResp == nil || apiResp.HumaResponseWafRuleBody == nil {
+		resp.Diagnostics.AddError(
+			"Client Error",
+			"Unable to create WAF rule: empty response payload.",
+		)
 		return
 	}
 
-	// Save data into Terraform state
+	rule := apiResp.HumaResponseWafRuleBody.Data
+
+	r.applyAPIRule(&data, rule)
+	data.DomainName = types.StringValue(domain)
+	if data.RuleID.IsNull() || data.RuleID.ValueString() == "" {
+		data.RuleID = types.StringValue(ruleID)
+	}
+	if data.ID.IsNull() || data.ID.ValueString() == "" {
+		data.ID = types.StringValue(ruleID)
+	}
+
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
-// Read reads a WAF rule from the API.
 func (r *WAFRuleResource) Read(
 	ctx context.Context,
 	req resource.ReadRequest,
 	resp *resource.ReadResponse,
 ) {
-	var (
-		data    WAFRuleResourceModel
-		wafRule models.WAFRule
-	)
+	var data WAFRuleResourceModel
 
-	config := ResourceReadConfig{
-		APIPath: "/v1/waf/{domain}/rules/{id}",
-		PathParams: func(data any) map[string]string {
-			d, ok := data.(*WAFRuleResourceModel)
-			if !ok {
-				return map[string]string{}
-			}
-			return map[string]string{
-				"domain": d.DomainName.ValueString(),
-				"id":     d.ID.ValueString(),
-			}
-		},
-		ResourceName: "WAF rule",
-		MapToModel: func(ctx context.Context, apiResponse, data any, diags *diag.Diagnostics) {
-			wafRule, ok := apiResponse.(*models.WAFRule)
-			if !ok {
-				diags.AddError(
-					"Type Assertion Error",
-					"Failed to convert API response to WAFRule model",
-				)
-				return
-			}
-			model, ok := data.(*WAFRuleResourceModel)
-			if !ok {
-				diags.AddError(
-					"Type Assertion Error",
-					"Failed to convert data to WAFRuleResourceModel",
-				)
-				return
-			}
-			r.mapWAFRuleToModel(ctx, wafRule, model, diags)
-		},
+	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
+	if resp.Diagnostics.HasError() {
+		return
 	}
 
-	GenericResourceRead(ctx, req, resp, r.client, config, &data, &wafRule)
+	if r.client == nil {
+		resp.Diagnostics.AddError(
+			"Client Not Configured",
+			"The VergeCloud client is not configured. Please configure the provider before applying.",
+		)
+		return
+	}
+
+	domain := data.DomainName.ValueString()
+	identifier := data.ID.ValueString()
+	if identifier == "" {
+		identifier = data.RuleID.ValueString()
+	}
+
+	apiResp, err := r.client.Waf.GetRule(
+		ctx,
+		domain,
+		identifier,
+	)
+	if err != nil {
+		if isRuleNotFound(err) {
+			resp.State.RemoveResource(ctx)
+			return
+		}
+
+		resp.Diagnostics.AddError(
+			"Client Error",
+			fmt.Sprintf("Unable to read WAF rule: %v", err),
+		)
+		return
+	}
+
+	if apiResp == nil || apiResp.HumaResponseWafRuleBody == nil {
+		resp.Diagnostics.AddError(
+			"Client Error",
+			"Unable to read WAF rule: empty response payload.",
+		)
+		return
+	}
+
+	rule := apiResp.HumaResponseWafRuleBody.Data
+	r.applyAPIRule(&data, rule)
+
+	if data.RuleID.IsNull() || data.RuleID.ValueString() == "" {
+		if id := rule.GetID(); id != nil {
+			data.RuleID = types.StringValue(*id)
+		}
+	}
+
+	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
-// Update updates a WAF rule in the API.
 func (r *WAFRuleResource) Update(
 	ctx context.Context,
 	req resource.UpdateRequest,
@@ -229,52 +255,67 @@ func (r *WAFRuleResource) Update(
 ) {
 	var data WAFRuleResourceModel
 
-	// Read Terraform plan data into the model
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
-
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
-	// Create API request
-	isEnabled := data.IsEnabled.ValueBool()
-	updateReq := models.UpdateWAFRuleRequest{
-		IsEnabled: &isEnabled,
-		Action:    data.Action.ValueString(),
+	if r.client == nil {
+		resp.Diagnostics.AddError(
+			"Client Not Configured",
+			"The VergeCloud client is not configured. Please configure the provider before applying.",
+		)
+		return
 	}
 
-	// Call API
-	var wafRule models.WAFRule
+	domain := data.DomainName.ValueString()
+	identifier := data.ID.ValueString()
+	if identifier == "" {
+		identifier = data.RuleID.ValueString()
+	}
 
-	path := r.client.BuildPath(
-		"/v1/waf/{domain}/rules/{id}", map[string]string{
-			"domain": data.DomainName.ValueString(),
-			"id":     data.ID.ValueString(),
-		},
+	payload := components.WafRule{}
+	if actionPtr := stringPointerFromValue(data.Action); actionPtr != nil {
+		payload.Action = actionPtr
+	}
+	if enabledPtr := boolPointerFromValue(data.IsEnabled); enabledPtr != nil {
+		payload.IsEnabled = enabledPtr
+	}
+
+	apiResp, err := r.client.Waf.UpdateRule(
+		ctx,
+		domain,
+		identifier,
+		payload,
 	)
-
-	err := r.client.Put(ctx, path, updateReq, &wafRule)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Client Error",
-			fmt.Sprintf("Unable to update WAF rule, got error: %s", err),
+			fmt.Sprintf("Unable to update WAF rule: %v", err),
 		)
-
 		return
 	}
 
-	// Map response back to schema
-	r.mapWAFRuleToModel(ctx, &wafRule, &data, &resp.Diagnostics)
-
-	if resp.Diagnostics.HasError() {
+	if apiResp == nil || apiResp.HumaResponseWafRuleBody == nil {
+		resp.Diagnostics.AddError(
+			"Client Error",
+			"Unable to update WAF rule: empty response payload.",
+		)
 		return
 	}
 
-	// Save updated data into Terraform state
+	rule := apiResp.HumaResponseWafRuleBody.Data
+	r.applyAPIRule(&data, rule)
+	if data.ID.IsNull() || data.ID.ValueString() == "" {
+		data.ID = types.StringValue(identifier)
+	}
+	if data.RuleID.IsNull() || data.RuleID.ValueString() == "" {
+		data.RuleID = types.StringValue(identifier)
+	}
+
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
-// Delete deletes a WAF rule from the API.
 func (r *WAFRuleResource) Delete(
 	ctx context.Context,
 	req resource.DeleteRequest,
@@ -282,60 +323,113 @@ func (r *WAFRuleResource) Delete(
 ) {
 	var data WAFRuleResourceModel
 
-	// Read Terraform prior state data into the model
 	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
-
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
-	// Delete WAF rule via API
-	path := r.client.BuildPath(
-		"/v1/waf/{domain}/rules/{id}", map[string]string{
-			"domain": data.DomainName.ValueString(),
-			"id":     data.ID.ValueString(),
-		},
-	)
+	if r.client == nil {
+		resp.Diagnostics.AddError(
+			"Client Not Configured",
+			"The VergeCloud client is not configured. Please configure the provider before applying.",
+		)
+		return
+	}
 
-	err := r.client.Delete(ctx, path)
-	if err != nil {
+	domain := data.DomainName.ValueString()
+	identifier := data.ID.ValueString()
+	if identifier == "" {
+		identifier = data.RuleID.ValueString()
+	}
+
+	_, err := r.client.Waf.DeleteRule(
+		ctx,
+		domain,
+		identifier,
+	)
+	if err != nil && !isRuleNotFound(err) {
 		resp.Diagnostics.AddError(
 			"Client Error",
-			fmt.Sprintf("Unable to delete WAF rule, got error: %s", err),
+			fmt.Sprintf("Unable to delete WAF rule: %v", err),
 		)
-
-		return
 	}
 }
 
-// ImportState imports a WAF rule from the API.
 func (r *WAFRuleResource) ImportState(ctx context.Context, req resource.ImportStateRequest,
 	resp *resource.ImportStateResponse,
 ) {
-	// Import format: domain_name:waf_rule_id
 	parts := strings.Split(req.ID, ":")
 	if len(parts) != ImportIDPartsCount {
 		resp.Diagnostics.AddError(
 			"Invalid Import ID",
 			"Import ID must be in the format: domain_name:waf_rule_id",
 		)
-
 		return
 	}
 
-	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("domain_name"), parts[0])...)
-	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), parts[1])...)
+	domain := parts[0]
+	rule := parts[1]
+
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("domain_name"), domain)...)
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), rule)...)
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("rule_id"), rule)...)
 }
 
-// mapWAFRuleToModel maps a WAFRule API response to the Terraform model.
-func (r *WAFRuleResource) mapWAFRuleToModel(
-	_ context.Context,
-	wr *models.WAFRule,
-	data *WAFRuleResourceModel,
-	_ *diag.Diagnostics,
-) {
-	data.ID = types.StringValue(wr.ID)
-	data.RuleID = types.StringValue(wr.RuleID)
-	data.IsEnabled = types.BoolValue(wr.IsEnabled)
-	data.Action = types.StringValue(wr.Action)
+func (r *WAFRuleResource) applyAPIRule(model *WAFRuleResourceModel, apiRule components.WafRule) {
+	if id := apiRule.GetID(); id != nil {
+		model.ID = types.StringValue(*id)
+		model.RuleID = types.StringValue(*id)
+	}
+
+	model.Action = stringValueFromPointer(apiRule.GetAction())
+	model.IsEnabled = boolValueFromPointer(apiRule.GetIsEnabled())
+}
+
+func stringPointerFromValue(value types.String) *string {
+	if value.IsNull() || value.IsUnknown() {
+		return nil
+	}
+
+	str := value.ValueString()
+	if str == "" {
+		return nil
+	}
+
+	return vergecloud.Pointer(str)
+}
+
+func boolPointerFromValue(value types.Bool) *bool {
+	if value.IsNull() || value.IsUnknown() {
+		return nil
+	}
+
+	val := value.ValueBool()
+	return vergecloud.Pointer(val)
+}
+
+func stringValueFromPointer(value *string) types.String {
+	if value == nil {
+		return types.StringNull()
+	}
+
+	return types.StringValue(*value)
+}
+
+func boolValueFromPointer(value *bool) types.Bool {
+	if value == nil {
+		return types.BoolNull()
+	}
+
+	return types.BoolValue(*value)
+}
+
+func isRuleNotFound(err error) bool {
+	var apiErr *apierrors.ErrorModel
+	if errors.As(err, &apiErr) {
+		if apiErr.Status != nil && *apiErr.Status == 404 {
+			return true
+		}
+	}
+
+	return IsNotFoundError(err)
 }

@@ -8,13 +8,12 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/client"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/models"
+	vergecloud "github.com/vergecloud/vergecloud-go"
 )
 
 // WAFSettingsDataSource provides access to WAF settings for a domain.
 type WAFSettingsDataSource struct {
-	client *client.Client
+	client *vergecloud.VergeCloud
 }
 
 // WAFSettingsDataSourceModel describes the data source data model.
@@ -68,18 +67,15 @@ func (d *WAFSettingsDataSource) Configure(_ context.Context, req datasource.Conf
 	if req.ProviderData == nil {
 		return
 	}
-
-	client, ok := req.ProviderData.(*client.Client)
+	vc, ok := req.ProviderData.(*vergecloud.VergeCloud)
 	if !ok {
 		resp.Diagnostics.AddError(
 			"Unexpected Data Source Configure Type",
-			fmt.Sprintf("Expected *client.Client, got: %T", req.ProviderData),
+			fmt.Sprintf("Expected *vergecloud.VergeCloud, got: %T", req.ProviderData),
 		)
-
 		return
 	}
-
-	d.client = client
+	d.client = vc
 }
 
 // Read fetches WAF settings data.
@@ -97,32 +93,15 @@ func (d *WAFSettingsDataSource) Read(
 		return
 	}
 
-	// Build the API path with domain parameter
-	path := d.client.BuildPath(
-		"/v1/waf/{domain}/settings", map[string]string{
-			"domain": data.DomainName.ValueString(),
-		},
-	)
-
-	// Make API call to get WAF settings
-	var apiResponse struct {
-		Body models.WAFSettings `json:"body"`
-	}
-
-	err := d.client.Get(ctx, path, &apiResponse)
-	if err != nil {
+	if d.client == nil {
 		resp.Diagnostics.AddError(
-			"Client Error",
-			fmt.Sprintf("Unable to read WAF settings, got error: %s", err),
+			"Client Not Configured",
+			"The VergeCloud SDK client is not configured. Please configure the provider before applying.",
 		)
 		return
 	}
 
-	// Map API response to data source model
-	settings := apiResponse.Body
-	data.Mode = types.StringValue(settings.Mode)
-	data.IsEnabled = types.BoolValue(settings.IsEnabled)
-
-	// Save data into Terraform state
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	// Pending SDK migration placeholder until vergecloud-go exposes WAF settings endpoints
+	AddPendingSDKMigration(&resp.Diagnostics, "data source", "data_source_waf_settings")
+	return
 }

@@ -1,0 +1,11 @@
+###########################################
+# Minimal example inputs for VergeCloud
+# Copy to terraform.tfvars and adjust values
+###########################################
+
+# VergeCloud provider configuration
+vergecloud_api_token = "replace-with-your-token"
+vergecloud_endpoint  = "https://api.vergecloud.com"
+
+# Domain to manage in VergeCloud
+domain_name = "example.com"

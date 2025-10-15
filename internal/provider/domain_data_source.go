@@ -3,12 +3,12 @@ package provider
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/client"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/models"
+	"github.com/vergecloud/vergecloud-go"
 )
 
 // Ensure provider defined types fully satisfy framework interfaces.
@@ -21,7 +21,7 @@ func NewDomainDataSource() datasource.DataSource {
 
 // DomainDataSource defines the data source implementation.
 type DomainDataSource struct {
-	client *client.Client
+	client *vergecloud.VergeCloud
 }
 
 // DomainDataSourceModel describes the data source data model.
@@ -98,13 +98,15 @@ func (d *DomainDataSource) Configure(_ context.Context, req datasource.Configure
 		return
 	}
 
-	client, ok := req.ProviderData.(*client.Client)
+	client, ok := req.ProviderData.(*vergecloud.VergeCloud)
 	if !ok {
 		resp.Diagnostics.AddError(
 			"Unexpected Data Source Configure Type",
-			CreateClientTypeErrorMessage(req.ProviderData),
+			fmt.Sprintf(
+				"Expected *vergecloud.VergeCloud, got: %T. Please report this issue to the provider developers.",
+				req.ProviderData,
+			),
 		)
-
 		return
 	}
 
@@ -124,57 +126,68 @@ func (d *DomainDataSource) Read(
 		return
 	}
 
-	var domain models.Domain
+	if d.client == nil {
+		resp.Diagnostics.AddError(
+			"Client Not Configured",
+			"The VergeCloud client is not configured. Please configure the provider before applying.",
+		)
+		return
+	}
 
-	path := d.client.BuildPath(
-		"/v1/domains/{domain}", map[string]string{
-			"domain": data.Name.ValueString(),
-		},
+	name := data.Name.ValueString()
+	if name == "" {
+		resp.Diagnostics.AddError(
+			"Missing Domain Name",
+			"A domain name must be provided to query a VergeCloud domain.",
+		)
+		return
+	}
+
+	apiResp, err := d.client.Domains.Get(
+		ctx,
+		name,
 	)
-
-	err := d.client.Get(ctx, path, &domain)
 	if err != nil {
+		if isDomainNotFound(err) {
+			resp.Diagnostics.AddError(
+				"Domain Not Found",
+				fmt.Sprintf("Domain %q was not found.", name),
+			)
+			return
+		}
+
 		resp.Diagnostics.AddError(
 			"Client Error",
-			fmt.Sprintf("Unable to read domain, got error: %s", err),
+			fmt.Sprintf("Unable to read domain %q: %v", name, err),
 		)
-
+		return
+	}
+	if apiResp == nil || apiResp.HumaResponseDomainBody == nil {
+		resp.Diagnostics.AddError(
+			"Client Error",
+			fmt.Sprintf("Unable to read domain %q: empty response payload.", name),
+		)
 		return
 	}
 
-	// Map response to data source model
-	data.ID = types.StringValue(domain.ID)
-	data.Name = types.StringValue(domain.Name)
-	data.DomainType = types.StringValue(domain.DomainType)
-	data.Status = types.StringValue(domain.Status)
-	data.IsActive = types.BoolValue(domain.IsActive)
+	domain := apiResp.HumaResponseDomainBody.Data
 
-	if domain.CreatedAt.IsZero() {
-		data.CreatedAt = types.StringNull()
-	} else {
-		data.CreatedAt = types.StringValue(domain.CreatedAt.Format("2006-01-02T15:04:05Z"))
-	}
+	// Map response to data source model using SDK domain fields
+	data.ID = types.StringValue(domain.GetID())
+	data.Name = types.StringValue(domain.GetName())
+	data.DomainType = types.StringValue(domain.GetType())
+	data.Status = types.StringValue(domain.GetStatus())
+	data.IsActive = types.BoolValue(strings.EqualFold(domain.GetStatus(), "active"))
 
-	if domain.UpdatedAt.IsZero() {
-		data.UpdatedAt = types.StringNull()
-	} else {
-		data.UpdatedAt = types.StringValue(domain.UpdatedAt.Format("2006-01-02T15:04:05Z"))
-	}
-
-	// Convert name servers to list
-	nameServers := make([]types.String, len(domain.NameServers))
-	for i, ns := range domain.NameServers {
-		nameServers[i] = types.StringValue(ns)
-	}
-
-	nameServersList, diags := types.ListValueFrom(ctx, types.StringType, nameServers)
-	resp.Diagnostics.Append(diags...)
-
-	if resp.Diagnostics.HasError() {
+	if list, diags := types.ListValueFrom(ctx, types.StringType, domain.GetNsKeys()); diags.HasError() {
+		resp.Diagnostics.Append(diags...)
 		return
+	} else {
+		data.NameServers = list
 	}
 
-	data.NameServers = nameServersList
+	data.CreatedAt = timestampToString(domain.GetCreatedAt())
+	data.UpdatedAt = timestampToString(domain.GetUpdatedAt())
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -186,7 +199,7 @@ func NewDomainsDataSource() datasource.DataSource {
 
 // DomainsDataSource defines the data source implementation for listing domains.
 type DomainsDataSource struct {
-	client *client.Client
+	client *vergecloud.VergeCloud
 }
 
 // DomainsDataSourceModel describes the data source data model.
@@ -262,13 +275,15 @@ func (d *DomainsDataSource) Configure(_ context.Context, req datasource.Configur
 		return
 	}
 
-	client, ok := req.ProviderData.(*client.Client)
+	client, ok := req.ProviderData.(*vergecloud.VergeCloud)
 	if !ok {
 		resp.Diagnostics.AddError(
 			"Unexpected Data Source Configure Type",
-			CreateClientTypeErrorMessage(req.ProviderData),
+			fmt.Sprintf(
+				"Expected *vergecloud.VergeCloud, got: %T. Please report this issue to the provider developers.",
+				req.ProviderData,
+			),
 		)
-
 		return
 	}
 
@@ -281,60 +296,12 @@ func (d *DomainsDataSource) Read(
 	_ datasource.ReadRequest,
 	resp *datasource.ReadResponse,
 ) {
-	var data DomainsDataSourceModel
-
-	var domains []models.Domain
-
-	err := d.client.Get(ctx, "/v1/domains", &domains)
-	if err != nil {
-		resp.Diagnostics.AddError(
-			"Client Error",
-			fmt.Sprintf("Unable to read domains, got error: %s", err),
-		)
-
-		return
-	}
-
-	// Map response to data source model
-	data.Domains = make([]DomainDataSourceModel, len(domains))
-	for i, domain := range domains {
-		domainModel := DomainDataSourceModel{
-			ID:         types.StringValue(domain.ID),
-			Name:       types.StringValue(domain.Name),
-			DomainType: types.StringValue(domain.DomainType),
-			Status:     types.StringValue(domain.Status),
-			IsActive:   types.BoolValue(domain.IsActive),
-		}
-
-		if domain.CreatedAt.IsZero() {
-			domainModel.CreatedAt = types.StringNull()
-		} else {
-			domainModel.CreatedAt = types.StringValue(domain.CreatedAt.Format("2006-01-02T15:04:05Z"))
-		}
-
-		if domain.UpdatedAt.IsZero() {
-			domainModel.UpdatedAt = types.StringNull()
-		} else {
-			domainModel.UpdatedAt = types.StringValue(domain.UpdatedAt.Format("2006-01-02T15:04:05Z"))
-		}
-
-		// Convert name servers to list
-		nameServers := make([]types.String, len(domain.NameServers))
-		for j, ns := range domain.NameServers {
-			nameServers[j] = types.StringValue(ns)
-		}
-
-		nameServersList, diags := types.ListValueFrom(ctx, types.StringType, nameServers)
-		resp.Diagnostics.Append(diags...)
-
-		if resp.Diagnostics.HasError() {
-			return
-		}
-
-		domainModel.NameServers = nameServersList
-
-		data.Domains[i] = domainModel
-	}
-
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	// Pending SDK migration: listing domains via data source is not yet supported.
+	resp.Diagnostics.AddError(
+		"Domains Data Source Pending SDK Migration",
+		"Listing all domains is not yet supported by the vergecloud-go SDK integration in this provider. If you need this data source, please open an issue requesting migration of 'domains_data_source'. Meanwhile, you can query specific domains using the 'vergecloud_domain' data source.",
+	)
 }
+
+// Note: timestampToString and isDomainNotFound helpers are defined in domain_resource.go
+// and reused here since we are in the same package.

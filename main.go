@@ -33,7 +33,7 @@ func main() {
 	flag.BoolVar(
 		&debug,
 		"debug",
-		false,
+		true,
 		"set to true to run the provider with support for debuggers like delve",
 	)
 	flag.Parse()

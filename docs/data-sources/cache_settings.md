@@ -1,5 +1,5 @@
 ---
-page_title: "vergecloud_cache_settings Data Source - terraform-provider-vergecloud"
+page_title: "vergecloud_cache_settings Data Source - vergecloud"
 subcategory: ""
 description: |-
   Fetch cache settings for a domain.

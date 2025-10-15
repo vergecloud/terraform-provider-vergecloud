@@ -1,5 +1,5 @@
 ---
-page_title: "vergecloud_dns_records Data Source - terraform-provider-vergecloud"
+page_title: "vergecloud_dns_records Data Source - vergecloud"
 subcategory: ""
 description: |-
   Fetch DNS records for a domain.

@@ -3,17 +3,14 @@ package provider
 import (
 	"context"
 	"fmt"
-	"time"
 
-	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/client"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/models"
+	vergecloud "github.com/vergecloud/vergecloud-go"
 )
 
 // Ensure provider defined types fully satisfy framework interfaces.
@@ -29,7 +26,8 @@ func NewSSLCertificateResource() resource.Resource {
 
 // SSLCertificateResource defines the resource implementation.
 type SSLCertificateResource struct {
-	client *client.Client
+	// SDK client root; all operations will be migrated to use this client.
+	client *vergecloud.VergeCloud
 }
 
 // SSLCertificateResourceModel describes the resource data model.
@@ -131,13 +129,12 @@ func (r *SSLCertificateResource) Configure(_ context.Context, req resource.Confi
 		return
 	}
 
-	client, ok := req.ProviderData.(*client.Client)
-
+	sdk, ok := req.ProviderData.(*vergecloud.VergeCloud)
 	if !ok {
 		resp.Diagnostics.AddError(
 			"Unexpected Resource Configure Type",
 			fmt.Sprintf(
-				"Expected *client.Client, got: %T. Please report this issue to the provider developers.",
+				"Expected *vergecloud.VergeCloud SDK client, got: %T. Please report this issue to the provider developers.",
 				req.ProviderData,
 			),
 		)
@@ -145,64 +142,19 @@ func (r *SSLCertificateResource) Configure(_ context.Context, req resource.Confi
 		return
 	}
 
-	r.client = client
+	r.client = sdk
 }
 
 // Create creates a SSL certificate in the API.
 func (r *SSLCertificateResource) Create(ctx context.Context, req resource.CreateRequest,
 	resp *resource.CreateResponse,
 ) {
-	var data SSLCertificateResourceModel
-
-	// Read Terraform plan data into the model
-	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	// Convert domain names from list
-	var domainNames []string
-	resp.Diagnostics.Append(data.DomainNames.ElementsAs(ctx, &domainNames, false)...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	// Create API request
-	createReq := models.CreateSSLCertificateRequest{
-		DomainNames: domainNames,
-		KeyType:     data.KeyType.ValueString(),
-	}
-
-	// Call API
-	var certificate models.SSLCertificate
-
-	path := r.client.BuildPath(
-		"/v1/ssl/{domain}/certificates", map[string]string{
-			"domain": data.DomainName.ValueString(),
-		},
+	// Until the vergecloud-go SDK endpoints for SSL certificates are finalized, creation is not yet implemented.
+	resp.Diagnostics.AddError(
+		"SSL Certificate Create Pending SDK Migration",
+		"The Create operation for SSL certificates is temporarily disabled while migrating to the vergecloud-go SDK. "+
+			"Once the SDK endpoints are available, this resource will be updated to perform actual API calls via the SDK.",
 	)
-
-	err := r.client.Post(ctx, path, createReq, &certificate)
-	if err != nil {
-		resp.Diagnostics.AddError(
-			"Client Error",
-			fmt.Sprintf("Unable to create SSL certificate, got error: %s", err),
-		)
-
-		return
-	}
-
-	// Map response back to schema
-	r.mapSSLCertificateToModel(ctx, &certificate, &data, &resp.Diagnostics)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	// Save data into Terraform state
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
 // Read reads a SSL certificate from the API.
@@ -211,46 +163,12 @@ func (r *SSLCertificateResource) Read(
 	req resource.ReadRequest,
 	resp *resource.ReadResponse,
 ) {
-	var (
-		data        SSLCertificateResourceModel
-		certificate models.SSLCertificate
+	// Until the vergecloud-go SDK endpoints for SSL certificates are finalized, read is not yet implemented.
+	resp.Diagnostics.AddError(
+		"SSL Certificate Read Pending SDK Migration",
+		"The Read operation for SSL certificates is temporarily disabled while migrating to the vergecloud-go SDK. "+
+			"Once the SDK endpoints are available, this resource will be updated to perform actual API calls via the SDK.",
 	)
-
-	config := ResourceReadConfig{
-		APIPath: "/v1/ssl/{domain}/certificates/{id}",
-		PathParams: func(data any) map[string]string {
-			d, ok := data.(*SSLCertificateResourceModel)
-			if !ok {
-				return map[string]string{}
-			}
-			return map[string]string{
-				"domain": d.DomainName.ValueString(),
-				"id":     d.ID.ValueString(),
-			}
-		},
-		ResourceName: "SSL certificate",
-		MapToModel: func(ctx context.Context, apiResponse, data any, diags *diag.Diagnostics) {
-			certificate, ok := apiResponse.(*models.SSLCertificate)
-			if !ok {
-				diags.AddError(
-					"Type Assertion Error",
-					"Failed to convert API response to SSLCertificate model",
-				)
-				return
-			}
-			model, ok := data.(*SSLCertificateResourceModel)
-			if !ok {
-				diags.AddError(
-					"Type Assertion Error",
-					"Failed to convert data to SSLCertificateResourceModel",
-				)
-				return
-			}
-			r.mapSSLCertificateToModel(ctx, certificate, model, diags)
-		},
-	}
-
-	GenericResourceRead(ctx, req, resp, r.client, config, &data, &certificate)
 }
 
 // Update updates a SSL certificate in the API.
@@ -270,32 +188,12 @@ func (r *SSLCertificateResource) Update(
 func (r *SSLCertificateResource) Delete(ctx context.Context, req resource.DeleteRequest,
 	resp *resource.DeleteResponse,
 ) {
-	var data SSLCertificateResourceModel
-
-	// Read Terraform prior state data into the model
-	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	// Delete SSL certificate via API
-	path := r.client.BuildPath(
-		"/v1/ssl/{domain}/certificates/{id}", map[string]string{
-			"domain": data.DomainName.ValueString(),
-			"id":     data.ID.ValueString(),
-		},
+	// Until the vergecloud-go SDK endpoints for SSL certificates are finalized, delete is not yet implemented.
+	resp.Diagnostics.AddError(
+		"SSL Certificate Delete Pending SDK Migration",
+		"The Delete operation for SSL certificates is temporarily disabled while migrating to the vergecloud-go SDK. "+
+			"Once the SDK endpoints are available, this resource will be updated to perform actual API calls via the SDK.",
 	)
-
-	err := r.client.Delete(ctx, path)
-	if err != nil {
-		resp.Diagnostics.AddError(
-			"Client Error",
-			fmt.Sprintf("Unable to delete SSL certificate, got error: %s", err),
-		)
-
-		return
-	}
 }
 
 // ImportState imports a SSL certificate from the API.
@@ -305,53 +203,4 @@ func (r *SSLCertificateResource) ImportState(ctx context.Context, req resource.I
 	resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
 }
 
-// Helper function to map SSL certificate to model.
-func (r *SSLCertificateResource) mapSSLCertificateToModel(
-	ctx context.Context,
-	certificate *models.SSLCertificate,
-	data *SSLCertificateResourceModel,
-	diagnostics *diag.Diagnostics,
-) {
-	data.ID = types.StringValue(certificate.ID)
-	data.Type = types.StringValue(certificate.Type)
-	data.Issuer = types.StringValue(certificate.Issuer)
-	data.KeyType = types.StringValue(certificate.KeyType)
-	data.Active = types.BoolValue(certificate.Active)
-	data.IsRevoked = types.BoolValue(certificate.IsRevoked)
-
-	// Convert domain names to list
-	if certificate.DomainNames != nil {
-		domainNames := make([]types.String, len(certificate.DomainNames))
-		for i, domain := range certificate.DomainNames {
-			domainNames[i] = types.StringValue(domain)
-		}
-
-		domainNamesList, diags := types.ListValueFrom(ctx, types.StringType, domainNames)
-		diagnostics.Append(diags...)
-
-		if diagnostics.HasError() {
-			return
-		}
-
-		data.DomainNames = domainNamesList
-	}
-
-	// Format timestamps
-	if !certificate.CreatedAt.IsZero() {
-		data.CreatedAt = types.StringValue(certificate.CreatedAt.Format(time.RFC3339))
-	} else {
-		data.CreatedAt = types.StringNull()
-	}
-
-	if !certificate.UpdatedAt.IsZero() {
-		data.UpdatedAt = types.StringValue(certificate.UpdatedAt.Format(time.RFC3339))
-	} else {
-		data.UpdatedAt = types.StringNull()
-	}
-
-	if !certificate.ExpiryDate.IsZero() {
-		data.ExpiryDate = types.StringValue(certificate.ExpiryDate.Format(time.RFC3339))
-	} else {
-		data.ExpiryDate = types.StringNull()
-	}
-}
+// Mapping helpers removed: pending SDK migration, CRUD operations currently surface diagnostics.

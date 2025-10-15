@@ -1,5 +1,5 @@
 ---
-page_title: "vergecloud_ssl_certificates Data Source - terraform-provider-vergecloud"
+page_title: "vergecloud_ssl_certificates Data Source - vergecloud"
 subcategory: ""
 description: |-
   Fetch SSL certificates for a domain.

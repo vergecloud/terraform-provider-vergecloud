@@ -1,5 +1,5 @@
 ---
-page_title: "vergecloud_rate_limit_settings Data Source - terraform-provider-vergecloud"
+page_title: "vergecloud_rate_limit_settings Data Source - vergecloud"
 subcategory: ""
 description: |-
   Fetch rate limit settings for a domain.

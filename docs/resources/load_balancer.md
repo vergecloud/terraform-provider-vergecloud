@@ -1,5 +1,5 @@
 ---
-page_title: "vergecloud_load_balancer Resource - terraform-provider-vergecloud"
+page_title: "vergecloud_load_balancer Resource - vergecloud"
 subcategory: ""
 description: |-
   Load balancer resource for VergeCloud CDN
@@ -89,7 +89,7 @@ Optional:
 
 Required:
 
-- `address` (String) Origin server address
+- `address` (String) Origin server address. Supports host or host:port formats.
 - `name` (String) Origin name
 
 Optional:

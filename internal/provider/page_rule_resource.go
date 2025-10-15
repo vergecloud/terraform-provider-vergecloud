@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -13,8 +12,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/client"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/models"
+	vergecloud "github.com/vergecloud/vergecloud-go"
 )
 
 // Ensure provider defined types fully satisfy framework interfaces.
@@ -30,7 +28,8 @@ func NewPageRuleResource() resource.Resource {
 
 // PageRuleResource defines the resource implementation.
 type PageRuleResource struct {
-	client *client.Client
+	// SDK client root; all operations will be migrated to use this client.
+	client *vergecloud.VergeCloud
 }
 
 // PageRuleResourceModel describes the resource data model.
@@ -77,21 +76,19 @@ func (r *PageRuleResource) Configure(_ context.Context, req resource.ConfigureRe
 		return
 	}
 
-	client, ok := req.ProviderData.(*client.Client)
-
+	sdk, ok := req.ProviderData.(*vergecloud.VergeCloud)
 	if !ok {
 		resp.Diagnostics.AddError(
 			"Unexpected Resource Configure Type",
 			fmt.Sprintf(
-				"Expected *client.Client, got: %T. Please report this issue to the provider developers.",
+				"Expected *vergecloud.VergeCloud SDK client, got: %T. Please report this issue to the provider developers.",
 				req.ProviderData,
 			),
 		)
-
 		return
 	}
 
-	r.client = client
+	r.client = sdk
 }
 
 // Create creates a page rule in the API.
@@ -100,57 +97,12 @@ func (r *PageRuleResource) Create(
 	req resource.CreateRequest,
 	resp *resource.CreateResponse,
 ) {
-	var data PageRuleResourceModel
-
-	// Read Terraform plan data into the model
-	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	// Create API request
-	createReq := models.CreatePageRuleRequest{
-		URL:                data.URL.ValueString(),
-		Status:             data.Status.ValueBool(),
-		CacheLevel:         data.CacheLevel.ValueString(),
-		CacheMaxAge:        data.CacheMaxAge.ValueString(),
-		CacheBrowser:       data.CacheBrowser.ValueString(),
-		OriginCacheControl: data.OriginCacheControl.ValueBool(),
-		WAFStatus:          data.WAFStatus.ValueBool(),
-		CorsHeader:         data.CorsHeader.ValueString(),
-		RewriteURL:         data.RewriteURL.ValueString(),
-		LoadBalancer:       data.LoadBalancer.ValueString(),
-	}
-
-	// Call API
-	var pageRule models.PageRule
-
-	path := r.client.BuildPath(
-		"/v1/page-rules/{domain}", map[string]string{
-			"domain": data.DomainName.ValueString(),
-		},
+	// Until the vergecloud-go SDK endpoints for Page Rules are finalized, creation is not yet implemented.
+	resp.Diagnostics.AddError(
+		"Page Rule Create Pending SDK Migration",
+		"The Create operation for page rules is temporarily disabled while migrating to the vergecloud-go SDK. "+
+			"Once the SDK endpoints are available, this resource will be updated to perform actual API calls via the SDK.",
 	)
-
-	err := r.client.Post(ctx, path, createReq, &pageRule)
-	if err != nil {
-		resp.Diagnostics.AddError(
-			"Client Error",
-			fmt.Sprintf("Unable to create page rule, got error: %s", err),
-		)
-
-		return
-	}
-
-	// Map response back to schema
-	r.mapPageRuleToModel(ctx, &pageRule, &data, &resp.Diagnostics)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	// Save data into Terraform state
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
 // Read reads a page rule from the API.
@@ -159,46 +111,12 @@ func (r *PageRuleResource) Read(
 	req resource.ReadRequest,
 	resp *resource.ReadResponse,
 ) {
-	var (
-		data     PageRuleResourceModel
-		pageRule models.PageRule
+	// Until the vergecloud-go SDK endpoints for Page Rules are finalized, read is not yet implemented.
+	resp.Diagnostics.AddError(
+		"Page Rule Read Pending SDK Migration",
+		"The Read operation for page rules is temporarily disabled while migrating to the vergecloud-go SDK. "+
+			"Once the SDK endpoints are available, this resource will be updated to perform actual API calls via the SDK.",
 	)
-
-	config := ResourceReadConfig{
-		APIPath: "/v1/page-rules/{domain}/{id}",
-		PathParams: func(data any) map[string]string {
-			d, ok := data.(*PageRuleResourceModel)
-			if !ok {
-				return map[string]string{}
-			}
-			return map[string]string{
-				"domain": d.DomainName.ValueString(),
-				"id":     d.ID.ValueString(),
-			}
-		},
-		ResourceName: "page rule",
-		MapToModel: func(ctx context.Context, apiResponse, data any, diags *diag.Diagnostics) {
-			pageRule, ok := apiResponse.(*models.PageRule)
-			if !ok {
-				diags.AddError(
-					"Type Assertion Error",
-					"Failed to convert API response to PageRule model",
-				)
-				return
-			}
-			model, ok := data.(*PageRuleResourceModel)
-			if !ok {
-				diags.AddError(
-					"Type Assertion Error",
-					"Failed to convert data to PageRuleResourceModel",
-				)
-				return
-			}
-			r.mapPageRuleToModel(ctx, pageRule, model, diags)
-		},
-	}
-
-	GenericResourceRead(ctx, req, resp, r.client, config, &data, &pageRule)
 }
 
 // Update updates a page rule in the API.
@@ -207,62 +125,12 @@ func (r *PageRuleResource) Update(
 	req resource.UpdateRequest,
 	resp *resource.UpdateResponse,
 ) {
-	var data PageRuleResourceModel
-
-	// Read Terraform plan data into the model
-	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	// Create API request
-	status := data.Status.ValueBool()
-	originCacheControl := data.OriginCacheControl.ValueBool()
-	wafStatus := data.WAFStatus.ValueBool()
-
-	updateReq := models.UpdatePageRuleRequest{
-		URL:                data.URL.ValueString(),
-		Status:             &status,
-		CacheLevel:         data.CacheLevel.ValueString(),
-		CacheMaxAge:        data.CacheMaxAge.ValueString(),
-		CacheBrowser:       data.CacheBrowser.ValueString(),
-		OriginCacheControl: &originCacheControl,
-		WAFStatus:          &wafStatus,
-		CorsHeader:         data.CorsHeader.ValueString(),
-		RewriteURL:         data.RewriteURL.ValueString(),
-		LoadBalancer:       data.LoadBalancer.ValueString(),
-	}
-
-	// Call API
-	var pageRule models.PageRule
-
-	path := r.client.BuildPath(
-		"/v1/page-rules/{domain}/{id}", map[string]string{
-			"domain": data.DomainName.ValueString(),
-			"id":     data.ID.ValueString(),
-		},
+	// Until the vergecloud-go SDK endpoints for Page Rules are finalized, update is not yet implemented.
+	resp.Diagnostics.AddError(
+		"Page Rule Update Pending SDK Migration",
+		"The Update operation for page rules is temporarily disabled while migrating to the vergecloud-go SDK. "+
+			"Once the SDK endpoints are available, this resource will be updated to perform actual API calls via the SDK.",
 	)
-
-	err := r.client.Put(ctx, path, updateReq, &pageRule)
-	if err != nil {
-		resp.Diagnostics.AddError(
-			"Client Error",
-			fmt.Sprintf("Unable to update page rule, got error: %s", err),
-		)
-
-		return
-	}
-
-	// Map response back to schema
-	r.mapPageRuleToModel(ctx, &pageRule, &data, &resp.Diagnostics)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	// Save updated data into Terraform state
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
 // Delete deletes a page rule from the API.
@@ -271,32 +139,12 @@ func (r *PageRuleResource) Delete(
 	req resource.DeleteRequest,
 	resp *resource.DeleteResponse,
 ) {
-	var data PageRuleResourceModel
-
-	// Read Terraform prior state data into the model
-	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	// Delete page rule via API
-	path := r.client.BuildPath(
-		"/v1/page-rules/{domain}/{id}", map[string]string{
-			"domain": data.DomainName.ValueString(),
-			"id":     data.ID.ValueString(),
-		},
+	// Until the vergecloud-go SDK endpoints for Page Rules are finalized, delete is not yet implemented.
+	resp.Diagnostics.AddError(
+		"Page Rule Delete Pending SDK Migration",
+		"The Delete operation for page rules is temporarily disabled while migrating to the vergecloud-go SDK. "+
+			"Once the SDK endpoints are available, this resource will be updated to perform actual API calls via the SDK.",
 	)
-
-	err := r.client.Delete(ctx, path)
-	if err != nil {
-		resp.Diagnostics.AddError(
-			"Client Error",
-			fmt.Sprintf("Unable to delete page rule, got error: %s", err),
-		)
-
-		return
-	}
 }
 
 // ImportState imports a page rule from the API.
@@ -319,24 +167,7 @@ func (r *PageRuleResource) ImportState(ctx context.Context, req resource.ImportS
 }
 
 // mapPageRuleToModel maps a PageRule API response to the Terraform model.
-func (r *PageRuleResource) mapPageRuleToModel(
-	_ context.Context,
-	pr *models.PageRule,
-	data *PageRuleResourceModel,
-	_ *diag.Diagnostics,
-) {
-	data.ID = types.StringValue(pr.ID)
-	data.URL = types.StringValue(pr.URL)
-	data.Status = types.BoolValue(pr.Status)
-	data.CacheLevel = types.StringValue(pr.CacheLevel)
-	data.CacheMaxAge = types.StringValue(pr.CacheMaxAge)
-	data.CacheBrowser = types.StringValue(pr.CacheBrowser)
-	data.OriginCacheControl = types.BoolValue(pr.OriginCacheControl)
-	data.WAFStatus = types.BoolValue(pr.WAFStatus)
-	data.CorsHeader = types.StringValue(pr.CorsHeader)
-	data.RewriteURL = types.StringValue(pr.RewriteURL)
-	data.LoadBalancer = types.StringValue(pr.LoadBalancer)
-}
+// Mapping helpers removed: pending SDK migration, CRUD operations currently surface diagnostics.
 
 // buildPageRuleBasicAttributes creates the basic attributes for the page rule schema.
 func (r *PageRuleResource) buildPageRuleBasicAttributes() map[string]schema.Attribute {

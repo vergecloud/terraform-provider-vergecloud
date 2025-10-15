@@ -1,5 +1,5 @@
 ---
-page_title: "vergecloud_user_invitation Resource - terraform-provider-vergecloud"
+page_title: "vergecloud_user_invitation Resource - vergecloud"
 subcategory: ""
 description: |-
   User invitation resource for managing VergeCloud user invitations.

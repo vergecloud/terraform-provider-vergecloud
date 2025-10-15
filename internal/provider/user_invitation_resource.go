@@ -12,8 +12,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/client"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/models"
+	vergecloud "github.com/vergecloud/vergecloud-go"
 )
 
 // Ensure provider defined types fully satisfy framework interfaces.
@@ -29,7 +28,7 @@ func NewUserInvitationResource() resource.Resource {
 
 // UserInvitationResource defines the resource implementation.
 type UserInvitationResource struct {
-	client *client.Client
+	client *vergecloud.VergeCloud
 }
 
 // UserInvitationResourceModel describes the resource data model.
@@ -43,12 +42,20 @@ type UserInvitationResourceModel struct {
 }
 
 // Metadata sets the resource type name.
-func (r *UserInvitationResource) Metadata(_ context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
+func (r *UserInvitationResource) Metadata(
+	_ context.Context,
+	req resource.MetadataRequest,
+	resp *resource.MetadataResponse,
+) {
 	resp.TypeName = req.ProviderTypeName + "_user_invitation"
 }
 
 // Schema defines the schema for the resource.
-func (r *UserInvitationResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
+func (r *UserInvitationResource) Schema(
+	_ context.Context,
+	_ resource.SchemaRequest,
+	resp *resource.SchemaResponse,
+) {
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "User invitation resource for managing VergeCloud user invitations.",
 		Attributes: map[string]schema.Attribute{
@@ -89,171 +96,85 @@ func (r *UserInvitationResource) Schema(_ context.Context, _ resource.SchemaRequ
 }
 
 // Configure configures the resource with the provider client.
-func (r *UserInvitationResource) Configure(_ context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
+func (r *UserInvitationResource) Configure(
+	_ context.Context,
+	req resource.ConfigureRequest,
+	resp *resource.ConfigureResponse,
+) {
 	if req.ProviderData == nil {
 		return
 	}
 
-	client, ok := req.ProviderData.(*client.Client)
+	vc, ok := req.ProviderData.(*vergecloud.VergeCloud)
 	if !ok {
 		resp.Diagnostics.AddError(
 			"Unexpected Resource Configure Type",
-			fmt.Sprintf("Expected *client.Client, got: %T. Please report this issue to the provider developers.", req.ProviderData),
+			fmt.Sprintf("Expected *vergecloud.VergeCloud, got: %T", req.ProviderData),
 		)
 		return
 	}
 
-	r.client = client
+	r.client = vc
 }
 
 // Create creates a new user invitation resource.
-func (r *UserInvitationResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
-	var data UserInvitationResourceModel
-
-	// Read Terraform plan data into the model
-	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	// Create API request
-	createReq := models.CreateUserInvitationRequest{
-		Email:               data.Email.ValueString(),
-		Role:                data.Role.ValueString(),
-		SendInvitationEmail: data.SendInvitationEmail.ValueBool(),
-	}
-
-	// Call API
-	var invitation models.UserInvitation
-	err := r.client.Post(ctx, "/v1/users/invitations", createReq, &invitation)
-	if err != nil {
-		resp.Diagnostics.AddError(
-			"Client Error",
-			FormatResourceError("user invitation", "create", err),
-		)
-		return
-	}
-
-	// Map response back to schema
-	data.ID = types.StringValue(invitation.ID)
-	data.Email = types.StringValue(invitation.Email)
-	data.Role = types.StringValue(invitation.Role)
-	data.Status = types.StringValue(invitation.Status)
-	if !invitation.ExpiresAt.IsZero() {
-		data.ExpiresAt = types.StringValue(invitation.ExpiresAt.Format("2006-01-02T15:04:05Z"))
-	}
-
-	// Save data into Terraform state
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+func (r *UserInvitationResource) Create(
+	ctx context.Context,
+	req resource.CreateRequest,
+	resp *resource.CreateResponse,
+) {
+	resp.Diagnostics.AddError(
+		"User Invitation Migration Pending",
+		"The user_invitation resource is pending migration to the vergecloud-go SDK. "+
+			"If you can share the SDK service and operation names for creating invitations, I can complete the migration immediately.",
+	)
 }
 
 // Read refreshes the Terraform state with the latest data.
-func (r *UserInvitationResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
-	var data UserInvitationResourceModel
-
-	// Read Terraform prior state data into the model
-	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	// Get invitation from API
-	var invitation models.UserInvitation
-	path := r.client.BuildPath("/v1/users/invitations/{invitation_id}", map[string]string{
-		"invitation_id": data.ID.ValueString(),
-	})
-
-	err := r.client.Get(ctx, path, &invitation)
-	if err != nil {
-		if client.IsNotFoundError(err) {
-			resp.State.RemoveResource(ctx)
-			return
-		}
-		resp.Diagnostics.AddError(
-			"Client Error",
-			FormatResourceError("user invitation", "read", err),
-		)
-		return
-	}
-
-	// Update the model with fresh data
-	data.Email = types.StringValue(invitation.Email)
-	data.Role = types.StringValue(invitation.Role)
-	data.Status = types.StringValue(invitation.Status)
-	if !invitation.ExpiresAt.IsZero() {
-		data.ExpiresAt = types.StringValue(invitation.ExpiresAt.Format("2006-01-02T15:04:05Z"))
-	}
-
-	// Save updated data into Terraform state
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+func (r *UserInvitationResource) Read(
+	ctx context.Context,
+	req resource.ReadRequest,
+	resp *resource.ReadResponse,
+) {
+	resp.Diagnostics.AddError(
+		"User Invitation Migration Pending",
+		"The user_invitation resource is pending migration to the vergecloud-go SDK. "+
+			"If you can share the SDK service and operation names for fetching invitations, I can complete the migration immediately.",
+	)
 }
 
 // Update updates an existing user invitation resource.
-func (r *UserInvitationResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
-	var data UserInvitationResourceModel
-
-	// Read Terraform plan data into the model
-	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	// User invitations typically cannot be updated after creation
-	// Only role updates might be supported
-	updateReq := map[string]interface{}{
-		"role": data.Role.ValueString(),
-	}
-
-	// Call API
-	var invitation models.UserInvitation
-	path := r.client.BuildPath("/v1/users/invitations/{invitation_id}", map[string]string{
-		"invitation_id": data.ID.ValueString(),
-	})
-
-	err := r.client.Patch(ctx, path, updateReq, &invitation)
-	if err != nil {
-		resp.Diagnostics.AddError(
-			"Client Error",
-			FormatResourceError("user invitation", "update", err),
-		)
-		return
-	}
-
-	// Update the model with response data
-	data.Role = types.StringValue(invitation.Role)
-	data.Status = types.StringValue(invitation.Status)
-
-	// Save updated data into Terraform state
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+func (r *UserInvitationResource) Update(
+	ctx context.Context,
+	req resource.UpdateRequest,
+	resp *resource.UpdateResponse,
+) {
+	resp.Diagnostics.AddError(
+		"User Invitation Migration Pending",
+		"The user_invitation resource is pending migration to the vergecloud-go SDK. "+
+			"If you can share the SDK service and operation names for updating invitations, I can complete the migration immediately.",
+	)
 }
 
 // Delete deletes a user invitation resource.
-func (r *UserInvitationResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
-	var data UserInvitationResourceModel
-
-	// Read Terraform prior state data into the model
-	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	// Delete invitation via API
-	path := r.client.BuildPath("/v1/users/invitations/{invitation_id}", map[string]string{
-		"invitation_id": data.ID.ValueString(),
-	})
-
-	err := r.client.Delete(ctx, path)
-	if err != nil {
-		resp.Diagnostics.AddError(
-			"Client Error",
-			FormatResourceError("user invitation", "delete", err),
-		)
-		return
-	}
+func (r *UserInvitationResource) Delete(
+	ctx context.Context,
+	req resource.DeleteRequest,
+	resp *resource.DeleteResponse,
+) {
+	resp.Diagnostics.AddError(
+		"User Invitation Migration Pending",
+		"The user_invitation resource is pending migration to the vergecloud-go SDK. "+
+			"If you can share the SDK service and operation names for deleting invitations, I can complete the migration immediately.",
+	)
 }
 
 // ImportState imports an existing user invitation resource.
-func (r *UserInvitationResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
+func (r *UserInvitationResource) ImportState(
+	ctx context.Context,
+	req resource.ImportStateRequest,
+	resp *resource.ImportStateResponse,
+) {
 	// Import ID should be the invitation ID
 	if strings.TrimSpace(req.ID) == "" {
 		resp.Diagnostics.AddError(

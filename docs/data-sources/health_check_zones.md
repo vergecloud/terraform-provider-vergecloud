@@ -1,5 +1,5 @@
 ---
-page_title: "vergecloud_health_check_zones Data Source - terraform-provider-vergecloud"
+page_title: "vergecloud_health_check_zones Data Source - vergecloud"
 subcategory: ""
 description: |-
   Fetch available health check zones.

@@ -12,8 +12,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/client"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/models"
+	vergecloud "github.com/vergecloud/vergecloud-go"
 )
 
 // Ensure provider defined types fully satisfy framework interfaces.
@@ -29,7 +28,7 @@ func NewSubscriptionResource() resource.Resource {
 
 // SubscriptionResource defines the resource implementation.
 type SubscriptionResource struct {
-	client *client.Client
+	client *vergecloud.VergeCloud
 }
 
 // SubscriptionResourceModel describes the resource data model.
@@ -43,12 +42,20 @@ type SubscriptionResourceModel struct {
 }
 
 // Metadata sets the resource type name.
-func (r *SubscriptionResource) Metadata(_ context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
+func (r *SubscriptionResource) Metadata(
+	_ context.Context,
+	req resource.MetadataRequest,
+	resp *resource.MetadataResponse,
+) {
 	resp.TypeName = req.ProviderTypeName + "_subscription"
 }
 
 // Schema defines the schema for the resource.
-func (r *SubscriptionResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
+func (r *SubscriptionResource) Schema(
+	_ context.Context,
+	_ resource.SchemaRequest,
+	resp *resource.SchemaResponse,
+) {
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Subscription resource for managing VergeCloud billing subscriptions.",
 		Attributes: map[string]schema.Attribute{
@@ -86,25 +93,34 @@ func (r *SubscriptionResource) Schema(_ context.Context, _ resource.SchemaReques
 }
 
 // Configure configures the resource with the provider client.
-func (r *SubscriptionResource) Configure(_ context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
+func (r *SubscriptionResource) Configure(
+	_ context.Context,
+	req resource.ConfigureRequest,
+	resp *resource.ConfigureResponse,
+) {
 	if req.ProviderData == nil {
 		return
 	}
-
-	client, ok := req.ProviderData.(*client.Client)
+	vc, ok := req.ProviderData.(*vergecloud.VergeCloud)
 	if !ok {
 		resp.Diagnostics.AddError(
 			"Unexpected Resource Configure Type",
-			fmt.Sprintf("Expected *client.Client, got: %T. Please report this issue to the provider developers.", req.ProviderData),
+			fmt.Sprintf(
+				"Expected *vergecloud.VergeCloud, got: %T. Please report this issue to the provider developers.",
+				req.ProviderData,
+			),
 		)
 		return
 	}
-
-	r.client = client
+	r.client = vc
 }
 
 // Create creates a new subscription resource.
-func (r *SubscriptionResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+func (r *SubscriptionResource) Create(
+	ctx context.Context,
+	req resource.CreateRequest,
+	resp *resource.CreateResponse,
+) {
 	var data SubscriptionResourceModel
 
 	// Read Terraform plan data into the model
@@ -113,41 +129,24 @@ func (r *SubscriptionResource) Create(ctx context.Context, req resource.CreateRe
 		return
 	}
 
-	// Create API request
-	createReq := models.CreateSubscriptionRequest{
-		PlanID: data.PlanID.ValueString(),
-	}
-
-	// Call API
-	var subscription models.Subscription
-	err := r.client.Post(ctx, "/v1/billing/subscriptions", createReq, &subscription)
-	if err != nil {
+	if r.client == nil {
 		resp.Diagnostics.AddError(
-			"Client Error",
-			FormatResourceError("subscription", "create", err),
+			"Client Not Configured",
+			"The VergeCloud SDK client is not configured. Please configure the provider before applying.",
 		)
 		return
 	}
 
-	// Map response back to schema
-	data.ID = types.StringValue(subscription.ID)
-	data.PlanID = types.StringValue(subscription.PlanID)
-	data.Status = types.StringValue(subscription.Status)
-	data.CancelAtPeriodEnd = types.BoolValue(subscription.CancelAtPeriodEnd)
-
-	if !subscription.CurrentPeriodStart.IsZero() {
-		data.CurrentPeriodStart = types.StringValue(subscription.CurrentPeriodStart.Format("2006-01-02T15:04:05Z"))
-	}
-	if !subscription.CurrentPeriodEnd.IsZero() {
-		data.CurrentPeriodEnd = types.StringValue(subscription.CurrentPeriodEnd.Format("2006-01-02T15:04:05Z"))
-	}
-
-	// Save data into Terraform state
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	AddPendingSDKMigration(&resp.Diagnostics, "resource", "subscription_resource")
+	return
 }
 
 // Read refreshes the Terraform state with the latest data.
-func (r *SubscriptionResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
+func (r *SubscriptionResource) Read(
+	ctx context.Context,
+	req resource.ReadRequest,
+	resp *resource.ReadResponse,
+) {
 	var data SubscriptionResourceModel
 
 	// Read Terraform prior state data into the model
@@ -156,43 +155,24 @@ func (r *SubscriptionResource) Read(ctx context.Context, req resource.ReadReques
 		return
 	}
 
-	// Get subscription from API
-	var subscription models.Subscription
-	path := r.client.BuildPath("/v1/billing/subscriptions/{subscription_id}", map[string]string{
-		"subscription_id": data.ID.ValueString(),
-	})
-
-	err := r.client.Get(ctx, path, &subscription)
-	if err != nil {
-		if client.IsNotFoundError(err) {
-			resp.State.RemoveResource(ctx)
-			return
-		}
+	if r.client == nil {
 		resp.Diagnostics.AddError(
-			"Client Error",
-			FormatResourceError("subscription", "read", err),
+			"Client Not Configured",
+			"The VergeCloud SDK client is not configured. Please configure the provider before applying.",
 		)
 		return
 	}
 
-	// Update the model with fresh data
-	data.PlanID = types.StringValue(subscription.PlanID)
-	data.Status = types.StringValue(subscription.Status)
-	data.CancelAtPeriodEnd = types.BoolValue(subscription.CancelAtPeriodEnd)
-
-	if !subscription.CurrentPeriodStart.IsZero() {
-		data.CurrentPeriodStart = types.StringValue(subscription.CurrentPeriodStart.Format("2006-01-02T15:04:05Z"))
-	}
-	if !subscription.CurrentPeriodEnd.IsZero() {
-		data.CurrentPeriodEnd = types.StringValue(subscription.CurrentPeriodEnd.Format("2006-01-02T15:04:05Z"))
-	}
-
-	// Save updated data into Terraform state
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	AddPendingSDKMigration(&resp.Diagnostics, "resource", "subscription_resource")
+	return
 }
 
 // Update updates an existing subscription resource.
-func (r *SubscriptionResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+func (r *SubscriptionResource) Update(
+	ctx context.Context,
+	req resource.UpdateRequest,
+	resp *resource.UpdateResponse,
+) {
 	var data SubscriptionResourceModel
 
 	// Read Terraform plan data into the model
@@ -201,45 +181,24 @@ func (r *SubscriptionResource) Update(ctx context.Context, req resource.UpdateRe
 		return
 	}
 
-	// Create API request
-	updateReq := models.UpdateSubscriptionRequest{
-		PlanID:            data.PlanID.ValueString(),
-		CancelAtPeriodEnd: &[]bool{data.CancelAtPeriodEnd.ValueBool()}[0],
-	}
-
-	// Call API
-	var subscription models.Subscription
-	path := r.client.BuildPath("/v1/billing/subscriptions/{subscription_id}", map[string]string{
-		"subscription_id": data.ID.ValueString(),
-	})
-
-	err := r.client.Patch(ctx, path, updateReq, &subscription)
-	if err != nil {
+	if r.client == nil {
 		resp.Diagnostics.AddError(
-			"Client Error",
-			FormatResourceError("subscription", "update", err),
+			"Client Not Configured",
+			"The VergeCloud SDK client is not configured. Please configure the provider before applying.",
 		)
 		return
 	}
 
-	// Update the model with response data
-	data.PlanID = types.StringValue(subscription.PlanID)
-	data.Status = types.StringValue(subscription.Status)
-	data.CancelAtPeriodEnd = types.BoolValue(subscription.CancelAtPeriodEnd)
-
-	if !subscription.CurrentPeriodStart.IsZero() {
-		data.CurrentPeriodStart = types.StringValue(subscription.CurrentPeriodStart.Format("2006-01-02T15:04:05Z"))
-	}
-	if !subscription.CurrentPeriodEnd.IsZero() {
-		data.CurrentPeriodEnd = types.StringValue(subscription.CurrentPeriodEnd.Format("2006-01-02T15:04:05Z"))
-	}
-
-	// Save updated data into Terraform state
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	AddPendingSDKMigration(&resp.Diagnostics, "resource", "subscription_resource")
+	return
 }
 
 // Delete deletes a subscription resource.
-func (r *SubscriptionResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
+func (r *SubscriptionResource) Delete(
+	ctx context.Context,
+	req resource.DeleteRequest,
+	resp *resource.DeleteResponse,
+) {
 	var data SubscriptionResourceModel
 
 	// Read Terraform prior state data into the model
@@ -248,28 +207,25 @@ func (r *SubscriptionResource) Delete(ctx context.Context, req resource.DeleteRe
 		return
 	}
 
-	// Cancel subscription via API (typically subscriptions are cancelled, not deleted)
-	updateReq := models.UpdateSubscriptionRequest{
-		CancelAtPeriodEnd: &[]bool{true}[0],
-	}
-
-	path := r.client.BuildPath("/v1/billing/subscriptions/{subscription_id}", map[string]string{
-		"subscription_id": data.ID.ValueString(),
-	})
-
-	var subscription models.Subscription
-	err := r.client.Patch(ctx, path, updateReq, &subscription)
-	if err != nil {
+	if r.client == nil {
 		resp.Diagnostics.AddError(
-			"Client Error",
-			FormatResourceError("subscription", "cancel", err),
+			"Client Not Configured",
+			"The VergeCloud SDK client is not configured. Please configure the provider before applying.",
 		)
 		return
 	}
+
+	// Pending SDK migration placeholder until vergecloud-go exposes subscription endpoints
+	AddPendingSDKMigration(&resp.Diagnostics, "resource", "subscription_resource")
+	return
 }
 
 // ImportState imports an existing subscription resource.
-func (r *SubscriptionResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
+func (r *SubscriptionResource) ImportState(
+	ctx context.Context,
+	req resource.ImportStateRequest,
+	resp *resource.ImportStateResponse,
+) {
 	// Import ID should be the subscription ID
 	if strings.TrimSpace(req.ID) == "" {
 		resp.Diagnostics.AddError(

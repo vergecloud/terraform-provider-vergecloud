@@ -8,13 +8,12 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/client"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/models"
+	vergecloud "github.com/vergecloud/vergecloud-go"
 )
 
 // WAFPackagesDataSource provides access to WAF packages for a domain.
 type WAFPackagesDataSource struct {
-	client *client.Client
+	client *vergecloud.VergeCloud
 }
 
 // WAFPackagesDataSourceModel describes the data source data model.
@@ -115,18 +114,15 @@ func (d *WAFPackagesDataSource) Configure(_ context.Context, req datasource.Conf
 	if req.ProviderData == nil {
 		return
 	}
-
-	client, ok := req.ProviderData.(*client.Client)
+	vc, ok := req.ProviderData.(*vergecloud.VergeCloud)
 	if !ok {
 		resp.Diagnostics.AddError(
 			"Unexpected Data Source Configure Type",
-			fmt.Sprintf("Expected *client.Client, got: %T", req.ProviderData),
+			fmt.Sprintf("Expected *vergecloud.VergeCloud, got: %T", req.ProviderData),
 		)
-
 		return
 	}
-
-	d.client = client
+	d.client = vc
 }
 
 // Read fetches WAF packages data.
@@ -144,104 +140,14 @@ func (d *WAFPackagesDataSource) Read(
 		return
 	}
 
-	// Build the API path with domain parameter
-	path := d.client.BuildPath(
-		"/v1/waf/{domain}/packages", map[string]string{
-			"domain": data.DomainName.ValueString(),
-		},
-	)
-
-	// Make API call to get WAF packages
-	var apiResponse struct {
-		Body []models.WAFPackage `json:"body"`
-	}
-
-	err := d.client.Get(ctx, path, &apiResponse)
-	if err != nil {
+	if d.client == nil {
 		resp.Diagnostics.AddError(
-			"Client Error",
-			fmt.Sprintf("Unable to read WAF packages, got error: %s", err),
+			"Client Not Configured",
+			"The VergeCloud SDK client is not configured. Please configure the provider before applying.",
 		)
 		return
 	}
 
-	// Map API response to data source model
-	packages := make([]WAFPackageModel, len(apiResponse.Body))
-	for i, pkg := range apiResponse.Body {
-		// Convert disabled rules to list
-		var disabledRulesList types.List
-		if pkg.DisabledRules != nil {
-			disabledRules := make([]types.String, len(pkg.DisabledRules))
-			for j, rule := range pkg.DisabledRules {
-				disabledRules[j] = types.StringValue(rule)
-			}
-			disabledRulesListValue, diags := types.ListValueFrom(ctx, types.StringType, disabledRules)
-			resp.Diagnostics.Append(diags...)
-			if resp.Diagnostics.HasError() {
-				return
-			}
-			disabledRulesList = disabledRulesListValue
-		} else {
-			disabledRulesList = types.ListNull(types.StringType)
-		}
-
-		// Convert disabled rulesets to list
-		var disabledRulesetsList types.List
-		if pkg.DisabledRulesets != nil {
-			disabledRulesets := make([]types.String, len(pkg.DisabledRulesets))
-			for j, ruleset := range pkg.DisabledRulesets {
-				disabledRulesets[j] = types.StringValue(ruleset)
-			}
-			disabledRulesetsListValue, diags := types.ListValueFrom(ctx, types.StringType, disabledRulesets)
-			resp.Diagnostics.Append(diags...)
-			if resp.Diagnostics.HasError() {
-				return
-			}
-			disabledRulesetsList = disabledRulesetsListValue
-		} else {
-			disabledRulesetsList = types.ListNull(types.StringType)
-		}
-
-		// Convert params to map
-		var paramsMap types.Map
-		if pkg.Params != nil {
-			paramsMapValue, diags := types.MapValueFrom(ctx, types.StringType, pkg.Params)
-			resp.Diagnostics.Append(diags...)
-			if resp.Diagnostics.HasError() {
-				return
-			}
-			paramsMap = paramsMapValue
-		} else {
-			paramsMap = types.MapNull(types.StringType)
-		}
-
-		// Convert params schema to map
-		var paramsSchemaMap types.Map
-		if pkg.ParamsSchema != nil {
-			paramsSchemaMapValue, diags := types.MapValueFrom(ctx, types.StringType, pkg.ParamsSchema)
-			resp.Diagnostics.Append(diags...)
-			if resp.Diagnostics.HasError() {
-				return
-			}
-			paramsSchemaMap = paramsSchemaMapValue
-		} else {
-			paramsSchemaMap = types.MapNull(types.StringType)
-		}
-
-		packages[i] = WAFPackageModel{
-			ID:               types.StringValue(pkg.ID),
-			Name:             types.StringValue(pkg.Name),
-			PackageVendor:    types.StringValue(pkg.PackageVendor),
-			IsEnabled:        types.BoolValue(pkg.IsEnabled),
-			DisabledRules:    disabledRulesList,
-			DisabledRulesets: disabledRulesetsList,
-			Params:           paramsMap,
-			ParamsSchema:     paramsSchemaMap,
-		}
-	}
-
-	data.Packages = packages
-
-	// Save data into Terraform state
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	AddPendingSDKMigration(&resp.Diagnostics, "data source", "data_source_waf_packages")
+	return
 }

@@ -2,7 +2,9 @@ package provider
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/diag"
@@ -14,8 +16,10 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/client"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/models"
+	"github.com/vergecloud/vergecloud-go"
+	"github.com/vergecloud/vergecloud-go/models/apierrors"
+	"github.com/vergecloud/vergecloud-go/models/components"
+	"github.com/vergecloud/vergecloud-go/models/operations"
 )
 
 // Health check configuration constants.
@@ -45,7 +49,7 @@ func NewHealthCheckResource() resource.Resource {
 
 // HealthCheckResource defines the resource implementation.
 type HealthCheckResource struct {
-	client *client.Client
+	client *vergecloud.VergeCloud
 }
 
 // HealthCheckResourceModel describes the resource data model.
@@ -93,13 +97,13 @@ func (r *HealthCheckResource) Configure(_ context.Context, req resource.Configur
 		return
 	}
 
-	client, ok := req.ProviderData.(*client.Client)
+	client, ok := req.ProviderData.(*vergecloud.VergeCloud)
 
 	if !ok {
 		resp.Diagnostics.AddError(
 			"Unexpected Resource Configure Type",
 			fmt.Sprintf(
-				"Expected *client.Client, got: %T. Please report this issue to the provider developers.",
+				"Expected *vergecloud.VergeCloud, got: %T. Please report this issue to the provider developers.",
 				req.ProviderData,
 			),
 		)
@@ -125,43 +129,45 @@ func (r *HealthCheckResource) Create(
 		return
 	}
 
-	// Create API request
-	createReq := models.CreateHealthCheckRequest{
-		Name:        data.Name.ValueString(),
-		Type:        data.Type.ValueString(),
-		Address:     data.Address.ValueString(),
-		Port:        int(data.Port.ValueInt64()),
-		Path:        data.Path.ValueString(),
-		Interval:    int(data.Interval.ValueInt64()),
-		Timeout:     int(data.Timeout.ValueInt64()),
-		Retries:     int(data.Retries.ValueInt64()),
-		Enabled:     data.Enabled.ValueBool(),
-		Description: data.Description.ValueString(),
-		Zone:        data.Zone.ValueString(),
+	if r.client == nil {
+		resp.Diagnostics.AddError(
+			"Client Not Configured",
+			"The VergeCloud client is not configured. Please configure the provider before applying.",
+		)
+		return
+	}
+
+	// Build SDK request
+	createReq, diags := r.buildCreateHealthCheckRequest(ctx, &data)
+	resp.Diagnostics.Append(diags...)
+	if resp.Diagnostics.HasError() {
+		return
 	}
 
 	// Call API
-	var healthCheck models.HealthCheck
-
-	path := r.client.BuildPath(
-		"/v1/health-checks/{domain}", map[string]string{
-			"domain": data.DomainName.ValueString(),
-		},
+	apiResp, err := r.client.HealthChecks.Create(
+		ctx,
+		data.DomainName.ValueString(),
+		*createReq,
 	)
-
-	err := r.client.Post(ctx, path, createReq, &healthCheck)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Client Error",
-			fmt.Sprintf("Unable to create health check, got error: %s", err),
+			fmt.Sprintf("Unable to create health check: %v", err),
 		)
+		return
+	}
 
+	if apiResp == nil || apiResp.HumaResponseHealthCheckResponseBody == nil {
+		resp.Diagnostics.AddError(
+			"Client Error",
+			"Unable to create health check: empty response payload.",
+		)
 		return
 	}
 
 	// Map response back to schema
-	r.mapHealthCheckToModel(ctx, &healthCheck, &data, &resp.Diagnostics)
-
+	r.mapSDKHealthCheckToModel(ctx, &apiResp.HumaResponseHealthCheckResponseBody.Data, &data, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -176,48 +182,61 @@ func (r *HealthCheckResource) Read(
 	req resource.ReadRequest,
 	resp *resource.ReadResponse,
 ) {
-	var (
-		data        HealthCheckResourceModel
-		healthCheck models.HealthCheck
-	)
+	var data HealthCheckResourceModel
 
-	config := ResourceReadConfig{
-		APIPath: "/v1/health-checks/{domain}/{id}",
-		PathParams: func(data any) map[string]string {
-			d, ok := data.(*HealthCheckResourceModel)
-			if !ok {
-				return map[string]string{}
-			}
-			return map[string]string{
-				"domain": d.DomainName.ValueString(),
-				"id":     d.ID.ValueString(),
-			}
-		},
-		ResourceName: "health check",
-		MapToModel: func(ctx context.Context, apiResponse, data any, diags *diag.Diagnostics) {
-			healthCheck, ok := apiResponse.(*models.HealthCheck)
-			if !ok {
-				diags.AddError(
-					"Type Assertion Error",
-					"Failed to convert API response to HealthCheck model",
-				)
+	// Read Terraform state data into the model
+	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
 
-				return
-			}
-			model, ok := data.(*HealthCheckResourceModel)
-			if !ok {
-				diags.AddError(
-					"Type Assertion Error",
-					"Failed to convert data to HealthCheckResourceModel",
-				)
-
-				return
-			}
-			r.mapHealthCheckToModel(ctx, healthCheck, model, diags)
-		},
+	if resp.Diagnostics.HasError() {
+		return
 	}
 
-	GenericResourceRead(ctx, req, resp, r.client, config, &data, &healthCheck)
+	if r.client == nil {
+		resp.Diagnostics.AddError(
+			"Client Not Configured",
+			"The VergeCloud client is not configured. Please configure the provider before applying.",
+		)
+		return
+	}
+
+	domain := data.DomainName.ValueString()
+	id := data.ID.ValueString()
+
+	// Call API
+	apiResp, err := r.client.HealthChecks.Get(
+		ctx,
+		domain,
+		id,
+	)
+	if err != nil {
+		if isHealthCheckNotFound(err) {
+			resp.State.RemoveResource(ctx)
+			return
+		}
+
+		resp.Diagnostics.AddError(
+			"Client Error",
+			fmt.Sprintf("Unable to read health check: %v", err),
+		)
+		return
+	}
+
+	if apiResp == nil || apiResp.HumaResponseHealthCheckResponseBody == nil {
+		resp.Diagnostics.AddError(
+			"Client Error",
+			"Unable to read health check: empty response payload.",
+		)
+		return
+	}
+
+	// Map response back to schema
+	r.mapSDKHealthCheckToModel(ctx, &apiResp.HumaResponseHealthCheckResponseBody.Data, &data, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	// Save data into Terraform state
+	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
 // Update updates a health check in the API.
@@ -235,45 +254,49 @@ func (r *HealthCheckResource) Update(
 		return
 	}
 
-	// Create API request
-	enabled := data.Enabled.ValueBool()
-	updateReq := models.UpdateHealthCheckRequest{
-		Name:        data.Name.ValueString(),
-		Type:        data.Type.ValueString(),
-		Address:     data.Address.ValueString(),
-		Port:        int(data.Port.ValueInt64()),
-		Path:        data.Path.ValueString(),
-		Interval:    int(data.Interval.ValueInt64()),
-		Timeout:     int(data.Timeout.ValueInt64()),
-		Retries:     int(data.Retries.ValueInt64()),
-		Enabled:     &enabled,
-		Description: data.Description.ValueString(),
-		Zone:        data.Zone.ValueString(),
+	if r.client == nil {
+		resp.Diagnostics.AddError(
+			"Client Not Configured",
+			"The VergeCloud client is not configured. Please configure the provider before applying.",
+		)
+		return
 	}
 
+	// Build SDK request
+	updateReq, diags := r.buildUpdateHealthCheckRequest(ctx, &data)
+	resp.Diagnostics.Append(diags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	domain := data.DomainName.ValueString()
+	id := data.ID.ValueString()
+
 	// Call API
-	var healthCheck models.HealthCheck
-
-	path := r.client.BuildPath(
-		"/v1/health-checks/{domain}/{id}", map[string]string{
-			"domain": data.DomainName.ValueString(),
-			"id":     data.ID.ValueString(),
-		},
+	apiResp, err := r.client.HealthChecks.Update(
+		ctx,
+		domain,
+		id,
+		*updateReq,
 	)
-
-	err := r.client.Put(ctx, path, updateReq, &healthCheck)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Client Error",
-			fmt.Sprintf("Unable to update health check, got error: %s", err),
+			fmt.Sprintf("Unable to update health check: %v", err),
 		)
+		return
+	}
 
+	if apiResp == nil || apiResp.HumaResponseHealthCheckResponseBody == nil {
+		resp.Diagnostics.AddError(
+			"Client Error",
+			"Unable to update health check: empty response payload.",
+		)
 		return
 	}
 
 	// Map response back to schema
-	r.mapHealthCheckToModel(ctx, &healthCheck, &data, &resp.Diagnostics)
-
+	r.mapSDKHealthCheckToModel(ctx, &apiResp.HumaResponseHealthCheckResponseBody.Data, &data, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -297,22 +320,25 @@ func (r *HealthCheckResource) Delete(
 		return
 	}
 
-	// Delete health check via API
-	path := r.client.BuildPath(
-		"/v1/health-checks/{domain}/{id}", map[string]string{
-			"domain": data.DomainName.ValueString(),
-			"id":     data.ID.ValueString(),
-		},
-	)
+	if r.client == nil {
+		resp.Diagnostics.AddError(
+			"Client Not Configured",
+			"The VergeCloud client is not configured. Please configure the provider before applying.",
+		)
+		return
+	}
 
-	err := r.client.Delete(ctx, path)
-	if err != nil {
+	// Delete health check via API
+	_, err := r.client.HealthChecks.Delete(
+		ctx,
+		data.DomainName.ValueString(),
+		data.ID.ValueString(),
+	)
+	if err != nil && !isHealthCheckNotFound(err) {
 		resp.Diagnostics.AddError(
 			"Client Error",
-			fmt.Sprintf("Unable to delete health check, got error: %s", err),
+			fmt.Sprintf("Unable to delete health check: %v", err),
 		)
-
-		return
 	}
 }
 
@@ -333,24 +359,6 @@ func (r *HealthCheckResource) ImportState(ctx context.Context, req resource.Impo
 
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("domain_name"), parts[0])...)
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), parts[1])...)
-}
-
-// mapHealthCheckToModel maps a HealthCheck API response to the Terraform model.
-func (r *HealthCheckResource) mapHealthCheckToModel(_ context.Context, hc *models.HealthCheck,
-	data *HealthCheckResourceModel, _ *diag.Diagnostics,
-) {
-	data.ID = types.StringValue(hc.ID)
-	data.Name = types.StringValue(hc.Name)
-	data.Type = types.StringValue(hc.Type)
-	data.Address = types.StringValue(hc.Address)
-	data.Port = types.Int64Value(int64(hc.Port))
-	data.Path = types.StringValue(hc.Path)
-	data.Interval = types.Int64Value(int64(hc.Interval))
-	data.Timeout = types.Int64Value(int64(hc.Timeout))
-	data.Retries = types.Int64Value(int64(hc.Retries))
-	data.Enabled = types.BoolValue(hc.Enabled)
-	data.Description = types.StringValue(hc.Description)
-	data.Zone = types.StringValue(hc.Zone)
 }
 
 // getHealthCheckAttributes returns the attribute definitions for the health check resource.
@@ -406,7 +414,7 @@ func (r *HealthCheckResource) getNameAttribute() schema.StringAttribute {
 func (r *HealthCheckResource) getTypeAttribute() schema.StringAttribute {
 	return schema.StringAttribute{
 		Required:            true,
-		MarkdownDescription: "Health check type (http, https, tcp, ping)",
+		MarkdownDescription: "Health check type (http, https, tcp).",
 	}
 }
 
@@ -490,4 +498,464 @@ func (r *HealthCheckResource) getZoneAttribute() schema.StringAttribute {
 		Optional:            true,
 		MarkdownDescription: "Health check zone",
 	}
+}
+
+// Helper functions for SDK mapping
+
+func (r *HealthCheckResource) buildUpdateHealthCheckRequest(ctx context.Context, data *HealthCheckResourceModel) (*operations.UpdateHealthCheckBaseHealthCheck, diag.Diagnostics) {
+	var diags diag.Diagnostics
+
+	checkType := strings.ToUpper(data.Type.ValueString())
+
+	var healthCheckType *operations.UpdateHealthCheckType
+	switch checkType {
+	case "HTTP":
+		healthCheckType = vergecloud.Pointer(operations.UpdateHealthCheckTypeHTTP)
+	case "HTTPS":
+		healthCheckType = vergecloud.Pointer(operations.UpdateHealthCheckTypeHTTPS)
+	case "TCP":
+		healthCheckType = vergecloud.Pointer(operations.UpdateHealthCheckTypeTCP)
+	default:
+		diags.AddError(
+			"Invalid Health Check Type",
+			fmt.Sprintf(
+				"Unsupported health check type: %s. Supported types: HTTP, HTTPS, TCP.", data.Type.ValueString(),
+			),
+		)
+		return nil, diags
+	}
+
+	requestConfig, configDiags := r.buildUpdateRequestConfig(checkType, data)
+	diags.Append(configDiags...)
+	if diags.HasError() {
+		return nil, diags
+	}
+
+	request := &operations.UpdateHealthCheckBaseHealthCheck{
+		Name:          vergecloud.Pointer(data.Name.ValueString()),
+		Type:          healthCheckType,
+		Status:        vergecloud.Pointer(resolveBoolAttr(data.Enabled, true)),
+		Description:   getStringPointer(strings.TrimSpace(data.Description.ValueString())),
+		RequestConfig: requestConfig,
+	}
+
+	if origin := strings.TrimSpace(data.Address.ValueString()); origin != "" {
+		request.Origin = vergecloud.Pointer(origin)
+	}
+
+	intervalMs := int64FromAttr(data.Interval, DefaultHealthCheckInterval) * 1000
+	request.Interval = vergecloud.Pointer(intervalMs)
+
+	retries := int64FromAttr(data.Retries, DefaultHealthCheckRetries)
+	request.Retries = vergecloud.Pointer(retries)
+
+	if zoneName, ok := normalizeZoneValue(data.Zone); ok {
+		request.ZoneCritical = []operations.UpdateHealthCheckZoneCritical{
+			{Name: vergecloud.Pointer(zoneName)},
+		}
+	}
+
+	return request, diags
+}
+
+func (r *HealthCheckResource) buildUpdateRequestConfig(checkType string, data *HealthCheckResourceModel) (*operations.UpdateHealthCheckRequestConfig, diag.Diagnostics) {
+	var diags diag.Diagnostics
+
+	switch checkType {
+	case "HTTP", "HTTPS":
+		httpConfig, httpDiags := r.buildUpdateHTTPConfig(checkType, data)
+		diags.Append(httpDiags...)
+		if diags.HasError() {
+			return nil, diags
+		}
+
+		config := operations.CreateUpdateHealthCheckRequestConfigUpdateHealthCheckHTTPConfig(*httpConfig)
+		return &config, diags
+
+	case "TCP":
+		tcpConfig, tcpDiags := r.buildUpdateTCPConfig(data)
+		diags.Append(tcpDiags...)
+		if diags.HasError() {
+			return nil, diags
+		}
+
+		config := operations.CreateUpdateHealthCheckRequestConfigUpdateHealthCheckTCPConfig(*tcpConfig)
+		return &config, diags
+
+	default:
+		diags.AddError(
+			"Invalid Health Check Type",
+			fmt.Sprintf("Unsupported health check type for request config: %s", checkType),
+		)
+		return nil, diags
+	}
+}
+
+func (r *HealthCheckResource) buildUpdateHTTPConfig(_ string, data *HealthCheckResourceModel) (*operations.UpdateHealthCheckHTTPConfig, diag.Diagnostics) {
+	var diags diag.Diagnostics
+
+	port := int64FromAttr(data.Port, DefaultHealthCheckPort)
+	timeoutMs := int64FromAttr(data.Timeout, DefaultHealthCheckTimeout) * 1000
+	path := normalizeHTTPPath(data.Path)
+
+	config := &operations.UpdateHealthCheckHTTPConfig{
+		Port:          port,
+		Path:          path,
+		Method:        operations.UpdateHealthCheckMethodGet,
+		AllowInsecure: false,
+		Headers:       map[string]string{},
+		SentHeaders:   []operations.UpdateHealthCheckSentHeader{},
+		ExpectedResponse: operations.UpdateHealthCheckExpectedResponse{
+			Codes: []int64{200},
+		},
+		Timeout: timeoutMs,
+	}
+
+	return config, diags
+}
+
+func (r *HealthCheckResource) buildUpdateTCPConfig(data *HealthCheckResourceModel) (*operations.UpdateHealthCheckTCPConfig, diag.Diagnostics) {
+	var diags diag.Diagnostics
+
+	port := int64FromAttr(data.Port, DefaultHealthCheckPort)
+	timeoutMs := int64FromAttr(data.Timeout, DefaultHealthCheckTimeout) * 1000
+
+	config := &operations.UpdateHealthCheckTCPConfig{
+		Port:    port,
+		Timeout: timeoutMs,
+	}
+
+	return config, diags
+}
+
+func (r *HealthCheckResource) buildCreateHealthCheckRequest(ctx context.Context, data *HealthCheckResourceModel) (*operations.CreateNewHealthCheckBaseHealthCheck, diag.Diagnostics) {
+	var diags diag.Diagnostics
+
+	checkType := strings.ToUpper(data.Type.ValueString())
+
+	var healthCheckType *operations.CreateNewHealthCheckType
+	switch checkType {
+	case "HTTP":
+		healthCheckType = vergecloud.Pointer(operations.CreateNewHealthCheckTypeHTTP)
+	case "HTTPS":
+		healthCheckType = vergecloud.Pointer(operations.CreateNewHealthCheckTypeHTTPS)
+	case "TCP":
+		healthCheckType = vergecloud.Pointer(operations.CreateNewHealthCheckTypeTCP)
+	default:
+		diags.AddError(
+			"Invalid Health Check Type",
+			fmt.Sprintf(
+				"Unsupported health check type: %s. Supported types: HTTP, HTTPS, TCP.", data.Type.ValueString(),
+			),
+		)
+		return nil, diags
+	}
+
+	requestConfig, configDiags := r.buildRequestConfig(checkType, data)
+	diags.Append(configDiags...)
+	if diags.HasError() {
+		return nil, diags
+	}
+
+	request := &operations.CreateNewHealthCheckBaseHealthCheck{
+		Name:          vergecloud.Pointer(data.Name.ValueString()),
+		Type:          healthCheckType,
+		Status:        vergecloud.Pointer(resolveBoolAttr(data.Enabled, true)),
+		Description:   getStringPointer(strings.TrimSpace(data.Description.ValueString())),
+		RequestConfig: requestConfig,
+	}
+
+	if origin := strings.TrimSpace(data.Address.ValueString()); origin != "" {
+		request.Origin = vergecloud.Pointer(origin)
+	}
+
+	intervalMs := int64FromAttr(data.Interval, DefaultHealthCheckInterval) * 1000
+	request.Interval = vergecloud.Pointer(intervalMs)
+
+	retries := int64FromAttr(data.Retries, DefaultHealthCheckRetries)
+	request.Retries = vergecloud.Pointer(retries)
+
+	if zoneName, ok := normalizeZoneValue(data.Zone); ok {
+		request.ZoneCritical = []operations.CreateNewHealthCheckZoneCritical{
+			{Name: vergecloud.Pointer(zoneName)},
+		}
+	}
+
+	return request, diags
+}
+
+func (r *HealthCheckResource) buildRequestConfig(checkType string, data *HealthCheckResourceModel) (*operations.CreateNewHealthCheckRequestConfig, diag.Diagnostics) {
+	var diags diag.Diagnostics
+
+	switch checkType {
+	case "HTTP", "HTTPS":
+		httpConfig, httpDiags := r.buildHTTPConfig(checkType, data)
+		diags.Append(httpDiags...)
+		if diags.HasError() {
+			return nil, diags
+		}
+
+		config := operations.CreateCreateNewHealthCheckRequestConfigCreateNewHealthCheckHTTPConfig(*httpConfig)
+		return &config, diags
+
+	case "TCP":
+		tcpConfig, tcpDiags := r.buildTCPConfig(data)
+		diags.Append(tcpDiags...)
+		if diags.HasError() {
+			return nil, diags
+		}
+
+		config := operations.CreateCreateNewHealthCheckRequestConfigCreateNewHealthCheckTCPConfig(*tcpConfig)
+		return &config, diags
+
+	default:
+		diags.AddError(
+			"Invalid Health Check Type",
+			fmt.Sprintf("Unsupported health check type for request config: %s", checkType),
+		)
+		return nil, diags
+	}
+}
+
+func (r *HealthCheckResource) buildHTTPConfig(_ string, data *HealthCheckResourceModel) (*operations.CreateNewHealthCheckHTTPConfig, diag.Diagnostics) {
+	var diags diag.Diagnostics
+
+	port := int64FromAttr(data.Port, DefaultHealthCheckPort)
+	timeoutMs := int64FromAttr(data.Timeout, DefaultHealthCheckTimeout) * 1000
+	path := normalizeHTTPPath(data.Path)
+
+	config := &operations.CreateNewHealthCheckHTTPConfig{
+		Port:          port,
+		Path:          path,
+		Method:        operations.CreateNewHealthCheckMethodGet,
+		AllowInsecure: false,
+		Headers:       map[string]string{},
+		SentHeaders:   []operations.CreateNewHealthCheckSentHeader{},
+		ExpectedResponse: operations.CreateNewHealthCheckExpectedResponse{
+			Codes: []int64{200},
+		},
+		Timeout: timeoutMs,
+	}
+
+	return config, diags
+}
+
+func (r *HealthCheckResource) buildTCPConfig(data *HealthCheckResourceModel) (*operations.CreateNewHealthCheckTCPConfig, diag.Diagnostics) {
+	var diags diag.Diagnostics
+
+	port := int64FromAttr(data.Port, DefaultHealthCheckPort)
+	timeoutMs := int64FromAttr(data.Timeout, DefaultHealthCheckTimeout) * 1000
+
+	config := &operations.CreateNewHealthCheckTCPConfig{
+		Port:    port,
+		Timeout: timeoutMs,
+	}
+
+	return config, diags
+}
+
+func (r *HealthCheckResource) mapSDKHealthCheckToModel(ctx context.Context, sdkHealthCheck *components.HealthCheckResponse, data *HealthCheckResourceModel, diags *diag.Diagnostics) {
+	if sdkHealthCheck == nil {
+		return
+	}
+
+	if id := sdkHealthCheck.GetID(); id != nil && *id != "" {
+		data.ID = types.StringValue(*id)
+	}
+
+	if name := sdkHealthCheck.GetName(); name != nil && *name != "" {
+		data.Name = types.StringValue(*name)
+	}
+
+	if origin := sdkHealthCheck.GetOrigin(); origin != nil && *origin != "" {
+		data.Address = types.StringValue(*origin)
+	}
+
+	if checkType := sdkHealthCheck.GetType(); checkType != nil && *checkType != "" {
+		data.Type = types.StringValue(strings.ToLower(*checkType))
+	}
+
+	if status := sdkHealthCheck.GetStatus(); status != nil {
+		data.Enabled = types.BoolPointerValue(status)
+	}
+
+	if description := sdkHealthCheck.GetDescription(); description != nil {
+		data.Description = types.StringPointerValue(description)
+	}
+
+	if interval := sdkHealthCheck.GetInterval(); interval != nil && *interval > 0 {
+		data.Interval = types.Int64Value(int64(*interval) / 1000)
+	}
+
+	if retries := sdkHealthCheck.GetRetries(); retries != nil {
+		data.Retries = types.Int64Value(int64(*retries))
+	}
+
+	if config := sdkHealthCheck.GetRequestConfig(); len(config) > 0 {
+		if port, ok := int64FromInterface(config["port"]); ok && port > 0 {
+			data.Port = types.Int64Value(port)
+		}
+
+		if timeoutMs, ok := int64FromInterface(config["timeout"]); ok && timeoutMs > 0 {
+			data.Timeout = types.Int64Value(timeoutMs / 1000)
+		}
+
+		if pathRaw, ok := config["path"]; ok {
+			if path, ok := pathRaw.(string); ok && strings.TrimSpace(path) != "" {
+				data.Path = types.StringValue(path)
+			} else {
+				data.Path = types.StringNull()
+			}
+		}
+	}
+
+	if zoneName := firstZoneName(
+		sdkHealthCheck.GetZoneCritical(),
+		sdkHealthCheck.GetZoneNonCritical(),
+		sdkHealthCheck.GetZoneOff(),
+		sdkHealthCheck.GetZoneQuietCritical(),
+	); zoneName != "" {
+		data.Zone = types.StringValue(zoneName)
+	} else if data.Zone.IsNull() || data.Zone.IsUnknown() {
+		data.Zone = types.StringNull()
+	}
+
+	ensureInt64Attribute(&data.Port, DefaultHealthCheckPort)
+	ensureInt64Attribute(&data.Interval, DefaultHealthCheckInterval)
+	ensureInt64Attribute(&data.Timeout, DefaultHealthCheckTimeout)
+	ensureInt64Attribute(&data.Retries, DefaultHealthCheckRetries)
+}
+
+func resolveBoolAttr(value types.Bool, fallback bool) bool {
+	if value.IsNull() || value.IsUnknown() {
+		return fallback
+	}
+
+	return value.ValueBool()
+}
+
+func int64FromAttr(value types.Int64, fallback int64) int64 {
+	if value.IsNull() || value.IsUnknown() {
+		return fallback
+	}
+
+	return value.ValueInt64()
+}
+
+func normalizeHTTPPath(value types.String) string {
+	if value.IsNull() || value.IsUnknown() {
+		return "/"
+	}
+
+	path := strings.TrimSpace(value.ValueString())
+	if path == "" {
+		return "/"
+	}
+
+	if !strings.HasPrefix(path, "/") {
+		return "/" + path
+	}
+
+	return path
+}
+
+func normalizeZoneValue(value types.String) (string, bool) {
+	if value.IsNull() || value.IsUnknown() {
+		return "", false
+	}
+
+	zone := strings.TrimSpace(value.ValueString())
+	if zone == "" {
+		return "", false
+	}
+
+	return zone, true
+}
+
+func int64FromInterface(value any) (int64, bool) {
+	switch v := value.(type) {
+	case int:
+		return int64(v), true
+	case int8:
+		return int64(v), true
+	case int16:
+		return int64(v), true
+	case int32:
+		return int64(v), true
+	case int64:
+		return v, true
+	case uint:
+		return int64(v), true
+	case uint16:
+		return int64(v), true
+	case uint32:
+		return int64(v), true
+	case uint64:
+		return int64(v), true
+	case float32:
+		return int64(v), true
+	case float64:
+		return int64(v), true
+	case string:
+		if v == "" {
+			return 0, false
+		}
+		parsed, err := strconv.ParseInt(v, 10, 64)
+		if err != nil {
+			return 0, false
+		}
+		return parsed, true
+	default:
+		return 0, false
+	}
+}
+
+func firstZoneName(groups ...[]components.HealthZone) string {
+	for _, group := range groups {
+		for _, zone := range group {
+			if name := zone.GetName(); name != nil && *name != "" {
+				return *name
+			}
+			if id := zone.GetID(); id != nil && *id != "" {
+				return *id
+			}
+		}
+	}
+
+	return ""
+}
+
+func ensureInt64Attribute(value *types.Int64, fallback int64) {
+	if value == nil {
+		return
+	}
+
+	if value.IsNull() || value.IsUnknown() {
+		*value = types.Int64Value(fallback)
+		return
+	}
+
+	if current := value.ValueInt64(); current == 0 {
+		*value = types.Int64Value(fallback)
+	}
+}
+
+// Helper function to get string pointer
+func getStringPointer(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
+}
+
+// isHealthCheckNotFound checks if the error indicates a not found condition
+func isHealthCheckNotFound(err error) bool {
+	var apiErr *apierrors.ErrorModel
+	if errors.As(err, &apiErr) {
+		if apiErr.Status != nil && *apiErr.Status == 404 {
+			return true
+		}
+	}
+
+	return IsNotFoundError(err)
 }

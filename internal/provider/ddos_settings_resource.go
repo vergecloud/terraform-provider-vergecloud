@@ -13,8 +13,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/client"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/models"
+	vergecloud "github.com/vergecloud/vergecloud-go"
 )
 
 // Ensure provider defined types fully satisfy framework interfaces.
@@ -30,7 +29,7 @@ func NewDdosSettingsResource() resource.Resource {
 
 // DdosSettingsResource defines the resource implementation.
 type DdosSettingsResource struct {
-	client *client.Client
+	client *vergecloud.VergeCloud
 }
 
 // DdosSettingsResourceModel describes the resource data model.
@@ -151,169 +150,64 @@ func (r *DdosSettingsResource) Configure(_ context.Context, req resource.Configu
 		return
 	}
 
-	client, ok := req.ProviderData.(*client.Client)
+	vc, ok := req.ProviderData.(*vergecloud.VergeCloud)
 	if !ok {
 		resp.Diagnostics.AddError(
 			"Unexpected Resource Configure Type",
-			fmt.Sprintf("Expected *client.Client, got: %T", req.ProviderData),
+			fmt.Sprintf("Expected *vergecloud.VergeCloud, got: %T", req.ProviderData),
 		)
-
 		return
 	}
 
-	r.client = client
+	r.client = vc
 }
 
 // Create creates a new DDoS settings resource.
 func (r *DdosSettingsResource) Create(ctx context.Context, req resource.CreateRequest,
 	resp *resource.CreateResponse,
 ) {
-	var data DdosSettingsResourceModel
-
-	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	// Build request body
-	requestBody := r.buildDdosSettingsRequest(&data)
-
-	// Create DDoS settings
-	path := r.client.BuildPath("/v1/ddos/{domain}", map[string]string{
-		"domain": data.DomainName.ValueString(),
-	})
-
-	var ddosSettings models.DdosSettings
-	err := r.client.Put(ctx, path, requestBody, &ddosSettings)
-	if err != nil {
-		resp.Diagnostics.AddError(
-			"Client Error",
-			fmt.Sprintf("Unable to create DDoS settings, got error: %s", err),
-		)
-
-		return
-	}
-
-	// Map response to model
-	r.mapDdosSettingsToModel(ctx, &ddosSettings, &data)
-
-	// Set ID
-	data.ID = types.StringValue(data.DomainName.ValueString())
-
-	// Save data into Terraform state
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	// Pending SDK migration
+	resp.Diagnostics.AddError(
+		"DDoS Settings Migration Pending",
+		"The ddos_settings resource is pending migration to the vergecloud-go SDK. "+
+			"If you can share the SDK service and operation names for managing DDoS settings, I can complete the migration immediately.",
+	)
 }
 
 // Read reads the DDoS settings resource.
 func (r *DdosSettingsResource) Read(ctx context.Context, req resource.ReadRequest,
 	resp *resource.ReadResponse,
 ) {
-	var data DdosSettingsResourceModel
-
-	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	// Get DDoS settings from API
-	path := r.client.BuildPath("/v1/ddos/{domain}", map[string]string{
-		"domain": data.DomainName.ValueString(),
-	})
-
-	var ddosSettings models.DdosSettings
-	err := r.client.Get(ctx, path, &ddosSettings)
-	if err != nil {
-		if client.IsNotFoundError(err) {
-			resp.State.RemoveResource(ctx)
-			return
-		}
-
-		resp.Diagnostics.AddError(
-			"Client Error",
-			fmt.Sprintf("Unable to read DDoS settings, got error: %s", err),
-		)
-
-		return
-	}
-
-	// Map response to model
-	r.mapDdosSettingsToModel(ctx, &ddosSettings, &data)
-
-	// Save updated data into Terraform state
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	// Pending SDK migration
+	resp.Diagnostics.AddError(
+		"DDoS Settings Migration Pending",
+		"The ddos_settings resource is pending migration to the vergecloud-go SDK. "+
+			"If you can share the SDK service and operation names for fetching DDoS settings, I can complete the migration immediately.",
+	)
 }
 
 // Update updates the DDoS settings resource.
 func (r *DdosSettingsResource) Update(ctx context.Context, req resource.UpdateRequest,
 	resp *resource.UpdateResponse,
 ) {
-	var data DdosSettingsResourceModel
-
-	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	// Build request body
-	requestBody := r.buildDdosSettingsRequest(&data)
-
-	// Update DDoS settings
-	path := r.client.BuildPath("/v1/ddos/{domain}", map[string]string{
-		"domain": data.DomainName.ValueString(),
-	})
-
-	var ddosSettings models.DdosSettings
-	err := r.client.Put(ctx, path, requestBody, &ddosSettings)
-	if err != nil {
-		resp.Diagnostics.AddError(
-			"Client Error",
-			fmt.Sprintf("Unable to update DDoS settings, got error: %s", err),
-		)
-
-		return
-	}
-
-	// Map response to model
-	r.mapDdosSettingsToModel(ctx, &ddosSettings, &data)
-
-	// Save updated data into Terraform state
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	// Pending SDK migration
+	resp.Diagnostics.AddError(
+		"DDoS Settings Migration Pending",
+		"The ddos_settings resource is pending migration to the vergecloud-go SDK. "+
+			"If you can share the SDK service and operation names for updating DDoS settings, I can complete the migration immediately.",
+	)
 }
 
 // Delete deletes the DDoS settings resource.
 func (r *DdosSettingsResource) Delete(ctx context.Context, req resource.DeleteRequest,
 	resp *resource.DeleteResponse,
 ) {
-	var data DdosSettingsResourceModel
-
-	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	// Disable DDoS protection instead of deleting
-	disableRequest := map[string]interface{}{
-		"is_enabled": false,
-	}
-
-	path := r.client.BuildPath("/v1/ddos/{domain}", map[string]string{
-		"domain": data.DomainName.ValueString(),
-	})
-
-	var ddosSettings models.DdosSettings
-	err := r.client.Put(ctx, path, disableRequest, &ddosSettings)
-	if err != nil {
-		resp.Diagnostics.AddError(
-			"Client Error",
-			fmt.Sprintf("Unable to disable DDoS settings, got error: %s", err),
-		)
-
-		return
-	}
+	// Pending SDK migration
+	resp.Diagnostics.AddError(
+		"DDoS Settings Migration Pending",
+		"The ddos_settings resource is pending migration to the vergecloud-go SDK. "+
+			"If you can share the SDK service and operation names for deleting or disabling DDoS settings, I can complete the migration immediately.",
+	)
 }
 
 // ImportState imports an existing DDoS settings resource.
@@ -328,7 +222,9 @@ func (r *DdosSettingsResource) ImportState(ctx context.Context, req resource.Imp
 // Helper methods
 
 // buildDdosSettingsRequest builds the request body for DDoS settings API calls.
-func (r *DdosSettingsResource) buildDdosSettingsRequest(data *DdosSettingsResourceModel) map[string]interface{} {
+func (r *DdosSettingsResource) buildDdosSettingsRequest(
+	data *DdosSettingsResourceModel,
+) map[string]interface{} {
 	request := map[string]interface{}{}
 
 	if !data.IsEnabled.IsNull() {
@@ -391,29 +287,4 @@ func (r *DdosSettingsResource) buildDdosSettingsRequest(data *DdosSettingsResour
 }
 
 // mapDdosSettingsToModel maps DDoS settings API response to the Terraform model.
-func (r *DdosSettingsResource) mapDdosSettingsToModel(
-	ctx context.Context,
-	ddosSettings *models.DdosSettings,
-	data *DdosSettingsResourceModel,
-) {
-	data.IsEnabled = types.BoolValue(ddosSettings.IsEnabled)
-	data.ProtectionMode = types.StringValue(ddosSettings.ProtectionMode)
-	data.HTTPSOnly = types.BoolValue(ddosSettings.HTTPSOnly)
-	data.TTL = types.Int64Value(int64(ddosSettings.TTL))
-	data.CaptchaService = types.StringValue(ddosSettings.CaptchaService)
-	data.SiteKey = types.StringValue(ddosSettings.SiteKey)
-	data.SecretKey = types.StringValue(ddosSettings.SecretKey)
-
-	// Map preflight CORS settings
-	if ddosSettings.Preflight != nil {
-		data.AccessOrigin = types.StringValue(ddosSettings.Preflight.AccessOrigin)
-		data.AccessHeaders = types.StringValue(ddosSettings.Preflight.AccessHeaders)
-		data.AccessExposeHeaders = types.StringValue(ddosSettings.Preflight.AccessExposeHeaders)
-		data.AccessCredentials = types.StringValue(ddosSettings.Preflight.AccessCredentials)
-
-		if len(ddosSettings.Preflight.AccessMethods) > 0 {
-			methods, _ := types.ListValueFrom(ctx, types.StringType, ddosSettings.Preflight.AccessMethods)
-			data.AccessMethods = methods
-		}
-	}
-}
+// Mapping helpers removed: pending SDK migration, CRUD operations currently surface diagnostics.

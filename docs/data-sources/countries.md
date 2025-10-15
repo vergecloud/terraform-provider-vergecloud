@@ -1,5 +1,5 @@
 ---
-page_title: "vergecloud_countries Data Source - terraform-provider-vergecloud"
+page_title: "vergecloud_countries Data Source - vergecloud"
 subcategory: ""
 description: |-
   Fetch list of countries for geo-filtering.

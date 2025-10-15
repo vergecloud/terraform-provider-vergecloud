@@ -1,13 +1,13 @@
 ---
-page_title: "vergecloud_waf_rule Resource - terraform-provider-vergecloud"
+page_title: "vergecloud_waf_rule Resource - vergecloud"
 subcategory: ""
 description: |-
-  WAF rule resource for VergeCloud CDN
+  Manages a VergeCloud WAF rule.
 ---
 
 # vergecloud_waf_rule (Resource)
 
-WAF rule resource for VergeCloud CDN
+Manages a VergeCloud WAF rule.
 
 ## Example Usage
 
@@ -41,17 +41,17 @@ resource "vergecloud_waf_rule" "example_waf_rule" {
 
 ### Required
 
-- `domain_name` (String) Domain name
-- `rule_id` (String) WAF rule ID to configure
+- `domain_name` (String) Domain associated with the WAF rule.
+- `rule_id` (String) Identifier of the WAF rule to manage.
 
 ### Optional
 
-- `action` (String) Action to take when rule matches (allow, block, challenge, js_challenge, managed_challenge, log)
-- `is_enabled` (Boolean) Whether the WAF rule is enabled
+- `action` (String) Action taken when the rule matches (allow, block, challenge, js_challenge, managed_challenge, log).
+- `is_enabled` (Boolean) Whether the rule is enabled.
 
 ### Read-Only
 
-- `id` (String) WAF rule identifier
+- `id` (String) Unique identifier of the WAF rule.
 
 ## Import
 

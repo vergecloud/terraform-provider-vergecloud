@@ -57,8 +57,8 @@ jobs:
       
       - name: Generate documentation
         run: |
-          # Generate provider documentation
-          tfplugindocs generate
+          # Generate provider documentation with explicit provider name to avoid repo-derived mismatches
+          tfplugindocs generate --provider-name vergecloud
           
           # Ensure docs directory exists
           mkdir -p docs

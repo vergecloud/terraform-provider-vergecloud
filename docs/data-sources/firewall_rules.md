@@ -1,5 +1,5 @@
 ---
-page_title: "vergecloud_firewall_rules Data Source - terraform-provider-vergecloud"
+page_title: "vergecloud_firewall_rules Data Source - vergecloud"
 subcategory: ""
 description: |-
   Fetch firewall rules for a domain.

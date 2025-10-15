@@ -1,5 +1,5 @@
 ---
-page_title: "vergecloud_organization Resource - terraform-provider-vergecloud"
+page_title: "vergecloud_organization Resource - vergecloud"
 subcategory: ""
 description: |-
   Organization resource for managing VergeCloud organizations.

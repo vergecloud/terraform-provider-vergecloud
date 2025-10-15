@@ -1,5 +1,5 @@
 ---
-page_title: "vergecloud_subscription Resource - terraform-provider-vergecloud"
+page_title: "vergecloud_subscription Resource - vergecloud"
 subcategory: ""
 description: |-
   Subscription resource for managing VergeCloud billing subscriptions.

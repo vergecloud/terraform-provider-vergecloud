@@ -8,13 +8,13 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/client"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/models"
+	vergecloud "github.com/vergecloud/vergecloud-go"
 )
 
 // HealthCheckZonesDataSource provides access to available health check zones.
 type HealthCheckZonesDataSource struct {
-	client *client.Client
+	// vergecloud-go SDK client; operations will be migrated to use SDK services.
+	client *vergecloud.VergeCloud
 }
 
 // HealthCheckZonesDataSourceModel describes the data source data model.
@@ -77,17 +77,17 @@ func (d *HealthCheckZonesDataSource) Configure(_ context.Context, req datasource
 		return
 	}
 
-	client, ok := req.ProviderData.(*client.Client)
+	sdk, ok := req.ProviderData.(*vergecloud.VergeCloud)
 	if !ok {
 		resp.Diagnostics.AddError(
 			"Unexpected Data Source Configure Type",
-			fmt.Sprintf("Expected *client.Client, got: %T", req.ProviderData),
+			fmt.Sprintf("Expected *vergecloud.VergeCloud SDK client, got: %T", req.ProviderData),
 		)
 
 		return
 	}
 
-	d.client = client
+	d.client = sdk
 }
 
 // Read fetches health check zones data.
@@ -96,33 +96,10 @@ func (d *HealthCheckZonesDataSource) Read(
 	_ datasource.ReadRequest,
 	resp *datasource.ReadResponse,
 ) {
-	var data HealthCheckZonesDataSourceModel
-
-	// Make API call to get health check zones
-	var apiResponse struct {
-		Body []models.HealthCheckZone `json:"body"`
-	}
-
-	err := d.client.Get(ctx, "/v1/health-checks/zones", &apiResponse)
-	if err != nil {
-		resp.Diagnostics.AddError(
-			"Client Error",
-			fmt.Sprintf("Unable to read health check zones, got error: %s", err),
-		)
-		return
-	}
-
-	// Map API response to data source model
-	zones := make([]HealthCheckZoneModel, len(apiResponse.Body))
-	for i, zone := range apiResponse.Body {
-		zones[i] = HealthCheckZoneModel{
-			ID:   types.StringValue(zone.ID),
-			Name: types.StringValue(zone.Name),
-		}
-	}
-
-	data.Zones = zones
-
-	// Save data into Terraform state
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	// Until the vergecloud-go SDK endpoint for Health Check Zones is finalized, read is not yet implemented.
+	resp.Diagnostics.AddError(
+		"Health Check Zones Read Pending SDK Migration",
+		"This data source is temporarily disabled while migrating to the vergecloud-go SDK. "+
+			"Once the SDK endpoints are available, it will be updated to perform actual API calls via the SDK.",
+	)
 }

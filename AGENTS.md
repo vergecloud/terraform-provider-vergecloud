@@ -1,30 +1,34 @@
-# Interacting with the `terraform-provider-vergecloud` Repository
+# Repository Guidelines
 
-This document provides guidance for an AI agent on how to interact with this codebase.
+## Project Structure & Module Organization
+- Core provider logic lives under `internal/provider`, grouped by resource or data source file (e.g., `resource_project.go`, `data_source_region.go`).
+- API integrations live in `internal/client` with shared models in `internal/models`; `main.go` wires the provider.
+- Docs reside in `docs/`, examples in `examples/`, and automation helpers in `scripts/` and `templates/`.
 
-## 1. Modifying Code
+## Build, Test, and Development Commands
+- `make fmt` runs `gofmt` and module tidying across tracked Go sources.
+- `make lint` executes the lint suite (golangci-lint) with repo-standard settings.
+- `make test` triggers the Go unit test suite; use for quick validation before opening a PR.
+- `make testacc` runs acceptance tests; set `VERGECLOUD_TOKEN` and `VERGECLOUD_ENDPOINT` beforehand and expect live API calls.
+- `make docs` regenerates resource and data source docs; run whenever schemas change.
+- `make check` bundles formatting, linting, and tests for a pre-commit gate.
 
--   **Primary Language:** Go.
--   **Code Formatting:** Use `make fmt` to format your changes before submitting.
--   **Linting:** Use `make lint` to check for any style issues.
--   **Regenerating Docs:** If you modify any of the resource or data source schemas, you must run `make docs` to regenerate the documentation.
+## Coding Style & Naming Conventions
+- Follow idiomatic Go: gofmt-formatted code, tabs for indentation, and exported identifiers documented with full sentences.
+- Name resource files `resource_<name>.go` and data sources `data_source_<name>.go` to keep `provider.go` wiring obvious.
+- Keep Terraform schema attribute names snake_case and align struct tags with API fields; add plan modifiers only when behavior differs from defaults.
 
-## 2. Running Tests
+## Testing Guidelines
+- Unit tests use Go’s standard `testing` package; place them alongside source files with `_test.go` suffix and descriptive `TestResourceName` functions.
+- Mock external calls with fakes or fixtures in `internal/client`; reserve real API calls for acceptance tests.
+- Acceptance tests need valid VergeCloud credentials and can incur costs—skip suites only when blocked by external issues and document the reason.
 
--   **Unit Tests:** Run `make test` to execute the unit tests.
--   **Acceptance Tests:** Run `make testacc` to execute the acceptance tests. These tests require valid VergeCloud API credentials to be configured as environment variables (`VERGECLOUD_TOKEN` and `VERGECLOUD_ENDPOINT`).
+## Commit & Pull Request Guidelines
+- Write conventional commits (`feat:`, `fix:`, `chore:`); scope in lowercase and keep summary under 72 characters.
+- Open PRs with a problem statement, high-level solution, test evidence (`make check` output), and any schema-impacting notes.
+- Reference related issues or tickets in the PR body and highlight doc or example updates.
+- Request review once CI passes and keep follow-up commits focused; squash cleanly before merging if the project prefers linear history.
 
-## 3. Creating Commits
-
--   Follow conventional commit standards (e.g., `feat: add new resource`, `fix: correct bug in domain resource`).
--   Ensure all checks pass (`make check`) before committing.
-
-## 4. Creating New Resources or Data Sources
-
-1.  Create a new file in `internal/provider/` for the resource or data source (e.g., `new_resource.go`).
-2.  Implement the resource or data source using the `terraform-plugin-framework`.
-3.  Add the new resource or data source to the `provider.go` file.
-4.  Add documentation for the new resource or data source in the `docs/` directory.
-5.  Add example usage in the `examples/` directory.
-6.  Add unit and acceptance tests.
-7.  Run `make docs` to generate the documentation.
+## Security & Configuration Tips
+- Never commit VergeCloud credentials; export them in your shell and remind reviewers in PR notes when acceptance tests were run.
+- Review generated docs and templates for accidental secrets or tenant identifiers before pushing.

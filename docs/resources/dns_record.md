@@ -1,13 +1,13 @@
 ---
-page_title: "vergecloud_dns_record Resource - terraform-provider-vergecloud"
+page_title: "vergecloud_dns_record Resource - vergecloud"
 subcategory: ""
 description: |-
-  DNS record resource for VergeCloud CDN
+  Manages VergeCloud DNS records.
 ---
 
 # vergecloud_dns_record (Resource)
 
-DNS record resource for VergeCloud CDN
+Manages VergeCloud DNS records.
 
 ## Example Usage
 
@@ -27,20 +27,20 @@ resource "vergecloud_dns_record" "example_dns_record" {
 
 ### Required
 
-- `content` (String) DNS record content/value
-- `domain_name` (String) Domain name for the DNS record
-- `name` (String) DNS record name
-- `type` (String) DNS record type (A, AAAA, CNAME, MX, TXT, etc.)
+- `content` (String) DNS record content/value.
+- `domain_name` (String) Domain name the record belongs to.
+- `name` (String) DNS record name.
+- `type` (String) DNS record type (A, AAAA, CNAME, MX, TXT).
 
 ### Optional
 
-- `priority` (Number) Priority for MX records
-- `proxied` (Boolean) Whether the record is proxied through VergeCloud
-- `ttl` (Number) Time to live for the DNS record
+- `priority` (Number) Priority for MX records.
+- `proxied` (Boolean) Whether the record is proxied through VergeCloud.
+- `ttl` (Number) TTL for the DNS record.
 
 ### Read-Only
 
-- `id` (String) DNS record identifier
+- `id` (String) DNS record identifier.
 
 ## Import
 

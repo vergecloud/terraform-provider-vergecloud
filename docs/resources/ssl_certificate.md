@@ -1,5 +1,5 @@
 ---
-page_title: "vergecloud_ssl_certificate Resource - terraform-provider-vergecloud"
+page_title: "vergecloud_ssl_certificate Resource - vergecloud"
 subcategory: ""
 description: |-
   SSL certificate resource for VergeCloud CDN

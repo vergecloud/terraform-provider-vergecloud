@@ -1,5 +1,5 @@
 ---
-page_title: "vergecloud_load_balancer_regions Data Source - terraform-provider-vergecloud"
+page_title: "vergecloud_load_balancer_regions Data Source - vergecloud"
 subcategory: ""
 description: |-
   Fetch available load balancer regions.

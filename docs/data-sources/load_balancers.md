@@ -1,5 +1,5 @@
 ---
-page_title: "vergecloud_load_balancers Data Source - terraform-provider-vergecloud"
+page_title: "vergecloud_load_balancers Data Source - vergecloud"
 subcategory: ""
 description: |-
   Fetch load balancers for a domain.

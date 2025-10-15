@@ -1,5 +1,5 @@
 ---
-page_title: "vergecloud_domain Data Source - terraform-provider-vergecloud"
+page_title: "vergecloud_domain Data Source - vergecloud"
 subcategory: ""
 description: |-
   Domain data source for VergeCloud CDN

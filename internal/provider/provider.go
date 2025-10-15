@@ -10,7 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/provider/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/client"
+	"github.com/vergecloud/vergecloud-go"
 )
 
 // Ensure VergeCloudProvider satisfies various provider interfaces.
@@ -115,7 +115,6 @@ func (p *VergeCloudProvider) Resources(_ context.Context) []func() resource.Reso
 		// New user management resources
 		NewUserResource,
 		NewUserInvitationResource,
-		NewMFAEnrollmentResource,
 		// New billing resources
 		NewSubscriptionResource,
 	}
@@ -142,12 +141,6 @@ func (p *VergeCloudProvider) DataSources(_ context.Context) []func() datasource.
 		NewHealthCheckZonesDataSource,
 		NewLoadBalancerRegionsDataSource,
 		NewWAFPackageDetailsDataSource,
-		NewAnalyticsTrafficDataSource,
-		NewAnalyticsAttacksDataSource,
-		// New analytics data sources
-		NewAnalyticsErrorsDataSource,
-		NewAnalyticsResponseTimeDataSource,
-		NewAnalyticsVisitorsDataSource,
 		// New billing data sources
 		NewUsageTrackingDataSource,
 	}
@@ -245,13 +238,14 @@ func (p *VergeCloudProvider) createAndConfigureClient(
 	resp *provider.ConfigureResponse,
 ) {
 	// Create a new VergeCloud client using the configuration values
-	client, err := client.NewClient(endpoint, token)
-	if err != nil {
+
+	client := vergecloud.New(vergecloud.WithSecurity(token))
+	if client == nil {
 		resp.Diagnostics.AddError(
 			"Unable to Create VergeCloud API Client",
 			"An unexpected error occurred when creating the VergeCloud API client. "+
 				"If the error is not clear, please contact the provider developers.\n\n"+
-				"VergeCloud Client Error: "+err.Error(),
+				"VergeCloud Client Error: ",
 		)
 
 		return

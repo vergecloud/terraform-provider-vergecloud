@@ -1,5 +1,5 @@
 ---
-page_title: "vergecloud_waf_package Resource - terraform-provider-vergecloud"
+page_title: "vergecloud_waf_package Resource - vergecloud"
 subcategory: ""
 description: |-
   WAF package resource for VergeCloud CDN

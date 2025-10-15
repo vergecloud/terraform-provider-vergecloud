@@ -8,13 +8,13 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/client"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/models"
+	vergecloud "github.com/vergecloud/vergecloud-go"
 )
 
 // CountriesDataSource provides access to countries list.
 type CountriesDataSource struct {
-	client *client.Client
+	// SDK client root; all operations will be migrated to use this client.
+	client *vergecloud.VergeCloud
 }
 
 // CountriesDataSourceModel describes the data source data model.
@@ -88,17 +88,17 @@ func (d *CountriesDataSource) Configure(_ context.Context, req datasource.Config
 		return
 	}
 
-	client, ok := req.ProviderData.(*client.Client)
+	sdk, ok := req.ProviderData.(*vergecloud.VergeCloud)
 	if !ok {
 		resp.Diagnostics.AddError(
 			"Unexpected Data Source Configure Type",
-			fmt.Sprintf("Expected *client.Client, got: %T", req.ProviderData),
+			fmt.Sprintf("Expected *vergecloud.VergeCloud SDK client, got: %T", req.ProviderData),
 		)
 
 		return
 	}
 
-	d.client = client
+	d.client = sdk
 }
 
 // Read fetches countries data.
@@ -107,47 +107,10 @@ func (d *CountriesDataSource) Read(
 	_ datasource.ReadRequest,
 	resp *datasource.ReadResponse,
 ) {
-	var data CountriesDataSourceModel
-
-	// Make API call to get countries
-	var apiResponse struct {
-		Data []models.Country `json:"data"`
-	}
-
-	err := d.client.Get(ctx, "/countries", &apiResponse)
-	if err != nil {
-		resp.Diagnostics.AddError(
-			"Client Error",
-			fmt.Sprintf("Unable to read countries, got error: %s", err),
-		)
-		return
-	}
-
-	// Map API response to data source model
-	countries := make([]CountryModel, len(apiResponse.Data))
-	for i, country := range apiResponse.Data {
-		// Convert calling codes to list
-		callingCodes := make([]types.String, len(country.CallingCodes))
-		for j, code := range country.CallingCodes {
-			callingCodes[j] = types.StringValue(code)
-		}
-
-		callingCodesList, diags := types.ListValueFrom(ctx, types.StringType, callingCodes)
-		resp.Diagnostics.Append(diags...)
-		if resp.Diagnostics.HasError() {
-			return
-		}
-
-		countries[i] = CountryModel{
-			Name:         types.StringValue(country.Name),
-			Alpha2Code:   types.StringValue(country.Alpha2Code),
-			Flag:         types.StringValue(country.Flag),
-			CallingCodes: callingCodesList,
-		}
-	}
-
-	data.Countries = countries
-
-	// Save data into Terraform state
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	// Until the vergecloud-go SDK endpoints for Countries are finalized, read is not yet implemented.
+	resp.Diagnostics.AddError(
+		"Countries Read Pending SDK Migration",
+		"This data source is temporarily disabled while migrating to the vergecloud-go SDK. "+
+			"Once the SDK endpoints are available, it will be updated to perform actual API calls via the SDK.",
+	)
 }

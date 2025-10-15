@@ -2,7 +2,10 @@ package provider
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"strconv"
+	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -11,27 +14,25 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/client"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/models"
+	"github.com/vergecloud/vergecloud-go"
+	"github.com/vergecloud/vergecloud-go/models/apierrors"
+	"github.com/vergecloud/vergecloud-go/models/components"
+	"github.com/vergecloud/vergecloud-go/models/operations"
 )
 
-// Ensure provider defined types fully satisfy framework interfaces.
 var (
 	_ resource.Resource                = &FirewallRuleResource{}
 	_ resource.ResourceWithImportState = &FirewallRuleResource{}
 )
 
-// NewFirewallRuleResource creates a new firewall rule resource.
 func NewFirewallRuleResource() resource.Resource {
 	return &FirewallRuleResource{}
 }
 
-// FirewallRuleResource defines the resource implementation.
 type FirewallRuleResource struct {
-	client *client.Client
+	client *vergecloud.VergeCloud
 }
 
-// FirewallRuleResourceModel describes the resource data model.
 type FirewallRuleResourceModel struct {
 	ActionDetails types.Map    `tfsdk:"action_details"`
 	ID            types.String `tfsdk:"id"`
@@ -44,84 +45,85 @@ type FirewallRuleResourceModel struct {
 	IsEnabled     types.Bool   `tfsdk:"is_enabled"`
 }
 
-// Metadata sets the resource type name.
 func (r *FirewallRuleResource) Metadata(
-	_ context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse,
+	_ context.Context,
+	req resource.MetadataRequest,
+	resp *resource.MetadataResponse,
 ) {
 	resp.TypeName = req.ProviderTypeName + "_firewall_rule"
 }
 
-// Schema defines the schema for the firewall rule resource.
 func (r *FirewallRuleResource) Schema(
-	_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse,
+	_ context.Context,
+	_ resource.SchemaRequest,
+	resp *resource.SchemaResponse,
 ) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "Firewall rule resource for VergeCloud CDN",
+		MarkdownDescription: "Manages a VergeCloud firewall rule.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:            true,
-				MarkdownDescription: "Firewall rule identifier",
+				MarkdownDescription: "Firewall rule identifier.",
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
 				},
 			},
 			"domain_name": schema.StringAttribute{
 				Required:            true,
-				MarkdownDescription: "Domain name for the firewall rule",
+				MarkdownDescription: "Domain name the rule belongs to.",
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.RequiresReplace(),
 				},
 			},
 			"name": schema.StringAttribute{
 				Required:            true,
-				MarkdownDescription: "Name of the firewall rule",
+				MarkdownDescription: "Human-readable name for the rule.",
 			},
 			"filter_expr": schema.StringAttribute{
 				Required:            true,
-				MarkdownDescription: "Filter expression for the firewall rule",
+				MarkdownDescription: "Firewall filter expression.",
 			},
 			"action": schema.StringAttribute{
 				Required:            true,
-				MarkdownDescription: "Action to take when rule matches (allow, block, challenge, js_challenge, managed_challenge)",
+				MarkdownDescription: "Action to take when the rule matches. Supported values: `allow`, `deny`, `bypass`, `challenge`, plus legacy aliases `block`, `js_challenge`, `managed_challenge` (mapped to the underlying challenge modes).",
 			},
 			"action_details": schema.MapAttribute{
 				Optional:            true,
-				MarkdownDescription: "Additional details for the action",
 				ElementType:         types.StringType,
+				MarkdownDescription: "Additional settings for `bypass` or `challenge` actions. Accepted keys: `challenge`, `rlimit`, `waf` (for bypass); `mode`, `ttl`, `https_only` (for challenge). Values are interpreted as booleans or integers as appropriate.",
 			},
 			"is_enabled": schema.BoolAttribute{
 				Required:            true,
-				MarkdownDescription: "Whether the firewall rule is enabled",
+				MarkdownDescription: "Whether the rule is active.",
 			},
 			"priority": schema.Int64Attribute{
 				Optional:            true,
 				Computed:            true,
-				MarkdownDescription: "Priority of the firewall rule (lower numbers have higher priority)",
+				MarkdownDescription: "Read-only priority assigned by VergeCloud (lower numbers execute earlier).",
 			},
 			"note": schema.StringAttribute{
 				Optional:            true,
-				MarkdownDescription: "Note or description for the firewall rule",
+				MarkdownDescription: "Optional note describing the rule.",
 			},
 		},
 	}
 }
 
-// Configure sets up the firewall rule resource with the provider client.
 func (r *FirewallRuleResource) Configure(
-	_ context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse,
+	_ context.Context,
+	req resource.ConfigureRequest,
+	resp *resource.ConfigureResponse,
 ) {
-	// Prevent panic if the provider has not been configured.
 	if req.ProviderData == nil {
 		return
 	}
 
-	client, ok := req.ProviderData.(*client.Client)
-
+	client, ok := req.ProviderData.(*vergecloud.VergeCloud)
 	if !ok {
 		resp.Diagnostics.AddError(
 			"Unexpected Resource Configure Type",
 			fmt.Sprintf(
-				"Expected *client.Client, got: %T. Please report this issue to the provider developers.",
+				"Expected *vergecloud.VergeCloud, got: %T. Please report this issue to the provider developers.",
 				req.ProviderData,
 			),
 		)
@@ -132,7 +134,6 @@ func (r *FirewallRuleResource) Configure(
 	r.client = client
 }
 
-// Create creates a new firewall rule resource.
 func (r *FirewallRuleResource) Create(
 	ctx context.Context,
 	req resource.CreateRequest,
@@ -140,59 +141,64 @@ func (r *FirewallRuleResource) Create(
 ) {
 	var data FirewallRuleResourceModel
 
-	// Read Terraform plan data into the model
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
-
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
-	// Convert action_details map to map[string]any
-	actionDetails, ok := r.convertActionDetails(ctx, &data, &resp.Diagnostics)
-	if !ok {
+	if r.client == nil {
+		resp.Diagnostics.AddError(
+			"Client Not Configured",
+			"The VergeCloud client is not configured. Please configure the provider before applying.",
+		)
 		return
 	}
 
-	// Create API request
-	createReq := models.CreateFirewallRuleRequest{
-		Name:          data.Name.ValueString(),
-		FilterExpr:    data.FilterExpr.ValueString(),
-		Action:        data.Action.ValueString(),
-		ActionDetails: actionDetails,
-		IsEnabled:     data.IsEnabled.ValueBool(),
-		Priority:      int(data.Priority.ValueInt64()),
-		Note:          data.Note.ValueString(),
+	actionCtx, actionDiags := resolveFirewallAction(data.Action)
+	resp.Diagnostics.Append(actionDiags...)
+	if resp.Diagnostics.HasError() {
+		return
 	}
 
-	// Call API
-	var rule models.FirewallRule
+	payload, payloadDiags := buildCreateFirewallRulePayload(ctx, &data, actionCtx)
+	resp.Diagnostics.Append(payloadDiags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 
-	path := r.client.BuildPath(
-		"/v1/firewall/{domain}/rules", map[string]string{
-			"domain": data.DomainName.ValueString(),
-		},
+	domain := data.DomainName.ValueString()
+
+	apiResp, err := r.client.Firewall.CreateRule(
+		ctx,
+		domain,
+		*payload,
 	)
-
-	err := r.client.Post(ctx, path, createReq, &rule)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Client Error",
-			fmt.Sprintf("Unable to create firewall rule, got error: %s", err),
+			fmt.Sprintf("Unable to create firewall rule: %v", err),
 		)
-
 		return
 	}
 
-	// Map response back to schema
-	if !r.mapFirewallRuleToModel(ctx, &rule, &data, &resp.Diagnostics) {
+	if apiResp == nil || apiResp.HumaResponseConvertedFirewallBody == nil {
+		resp.Diagnostics.AddError(
+			"Client Error",
+			"Unable to create firewall rule: empty response payload.",
+		)
 		return
 	}
 
-	// Save data into Terraform state
+	rule := apiResp.HumaResponseConvertedFirewallBody.Data
+	r.applyAPIFirewallRule(ctx, &rule, &data, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	data.DomainName = types.StringValue(domain)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
-// Read reads a firewall rule from the API.
 func (r *FirewallRuleResource) Read(
 	ctx context.Context,
 	req resource.ReadRequest,
@@ -200,48 +206,57 @@ func (r *FirewallRuleResource) Read(
 ) {
 	var data FirewallRuleResourceModel
 
-	// Read Terraform prior state data into the model
 	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
-
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
-	// Get firewall rule from API
-	var rule models.FirewallRule
+	if r.client == nil {
+		resp.Diagnostics.AddError(
+			"Client Not Configured",
+			"The VergeCloud client is not configured. Please configure the provider before applying.",
+		)
+		return
+	}
 
-	path := r.client.BuildPath(
-		"/v1/firewall/{domain}/rules/{id}", map[string]string{
-			"domain": data.DomainName.ValueString(),
-			"id":     data.ID.ValueString(),
-		},
+	domain := data.DomainName.ValueString()
+	id := data.ID.ValueString()
+
+	apiResp, err := r.client.Firewalls.Get(
+		ctx,
+		domain,
+		id,
 	)
-
-	err := r.client.Get(ctx, path, &rule)
 	if err != nil {
-		if client.IsNotFoundError(err) {
+		if isFirewallRuleNotFound(err) {
 			resp.State.RemoveResource(ctx)
 			return
 		}
 
 		resp.Diagnostics.AddError(
 			"Client Error",
-			fmt.Sprintf("Unable to read firewall rule, got error: %s", err),
+			fmt.Sprintf("Unable to read firewall rule: %v", err),
 		)
-
 		return
 	}
 
-	// Map response back to schema
-	if !r.mapFirewallRuleToModel(ctx, &rule, &data, &resp.Diagnostics) {
+	if apiResp == nil || apiResp.HumaResponseConvertedFirewallBody == nil {
+		resp.Diagnostics.AddError(
+			"Client Error",
+			"Unable to read firewall rule: empty response payload.",
+		)
 		return
 	}
 
-	// Save updated data into Terraform state
+	rule := apiResp.HumaResponseConvertedFirewallBody.Data
+	r.applyAPIFirewallRule(ctx, &rule, &data, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
-// Update updates a firewall rule in the API.
 func (r *FirewallRuleResource) Update(
 	ctx context.Context,
 	req resource.UpdateRequest,
@@ -249,60 +264,65 @@ func (r *FirewallRuleResource) Update(
 ) {
 	var data FirewallRuleResourceModel
 
-	// Read Terraform plan data into the model
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
-
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
-	// Convert action_details map to map[string]any
-	actionDetails, ok := r.convertActionDetails(ctx, &data, &resp.Diagnostics)
-	if !ok {
+	if r.client == nil {
+		resp.Diagnostics.AddError(
+			"Client Not Configured",
+			"The VergeCloud client is not configured. Please configure the provider before applying.",
+		)
 		return
 	}
 
-	// Create API request
-	updateReq := models.UpdateFirewallRuleRequest{
-		Name:          data.Name.ValueString(),
-		FilterExpr:    data.FilterExpr.ValueString(),
-		Action:        data.Action.ValueString(),
-		ActionDetails: actionDetails,
-		IsEnabled:     &[]bool{data.IsEnabled.ValueBool()}[0],
-		Priority:      int(data.Priority.ValueInt64()),
-		Note:          data.Note.ValueString(),
+	actionCtx, actionDiags := resolveFirewallAction(data.Action)
+	resp.Diagnostics.Append(actionDiags...)
+	if resp.Diagnostics.HasError() {
+		return
 	}
 
-	// Call API
-	var rule models.FirewallRule
+	payload, payloadDiags := buildUpdateFirewallRulePayload(ctx, &data, actionCtx)
+	resp.Diagnostics.Append(payloadDiags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 
-	path := r.client.BuildPath(
-		"/v1/firewall/{domain}/rules/{id}", map[string]string{
-			"domain": data.DomainName.ValueString(),
-			"id":     data.ID.ValueString(),
-		},
+	domain := data.DomainName.ValueString()
+	id := data.ID.ValueString()
+
+	apiResp, err := r.client.Firewall.Update(
+		ctx,
+		domain,
+		id,
+		*payload,
 	)
-
-	err := r.client.Put(ctx, path, updateReq, &rule)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Client Error",
-			fmt.Sprintf("Unable to update firewall rule, got error: %s", err),
+			fmt.Sprintf("Unable to update firewall rule: %v", err),
 		)
-
 		return
 	}
 
-	// Map response back to schema
-	if !r.mapFirewallRuleToModel(ctx, &rule, &data, &resp.Diagnostics) {
+	if apiResp == nil || apiResp.HumaResponseConvertedFirewallBody == nil {
+		resp.Diagnostics.AddError(
+			"Client Error",
+			"Unable to update firewall rule: empty response payload.",
+		)
 		return
 	}
 
-	// Save updated data into Terraform state
+	rule := apiResp.HumaResponseConvertedFirewallBody.Data
+	r.applyAPIFirewallRule(ctx, &rule, &data, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
-// Delete deletes a firewall rule from the API.
 func (r *FirewallRuleResource) Delete(
 	ctx context.Context,
 	req resource.DeleteRequest,
@@ -310,98 +330,565 @@ func (r *FirewallRuleResource) Delete(
 ) {
 	var data FirewallRuleResourceModel
 
-	// Read Terraform prior state data into the model
 	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
-
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
-	// Delete firewall rule via API
-	path := r.client.BuildPath(
-		"/v1/firewall/{domain}/rules/{id}", map[string]string{
-			"domain": data.DomainName.ValueString(),
-			"id":     data.ID.ValueString(),
-		},
-	)
-
-	err := r.client.Delete(ctx, path)
-	if err != nil {
+	if r.client == nil {
 		resp.Diagnostics.AddError(
-			"Client Error",
-			fmt.Sprintf("Unable to delete firewall rule, got error: %s", err),
+			"Client Not Configured",
+			"The VergeCloud client is not configured. Please configure the provider before applying.",
 		)
-
 		return
 	}
+
+	_, err := r.client.Firewall.DeleteRule(
+		ctx,
+		data.DomainName.ValueString(),
+		data.ID.ValueString(),
+	)
+	if err != nil && !isFirewallRuleNotFound(err) {
+		resp.Diagnostics.AddError(
+			"Client Error",
+			fmt.Sprintf("Unable to delete firewall rule: %v", err),
+		)
+	}
 }
 
-// ImportState imports a firewall rule from the API.
 func (r *FirewallRuleResource) ImportState(
-	ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse,
+	ctx context.Context,
+	req resource.ImportStateRequest,
+	resp *resource.ImportStateResponse,
 ) {
-	resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
-}
-
-// convertActionDetails converts action_details map from Terraform to API format.
-func (r *FirewallRuleResource) convertActionDetails(
-	ctx context.Context, data *FirewallRuleResourceModel, diags *diag.Diagnostics,
-) (map[string]any, bool) {
-	var actionDetails map[string]any
-	if !data.ActionDetails.IsNull() && !data.ActionDetails.IsUnknown() {
-		actionDetailsMap := make(map[string]string)
-		diags.Append(data.ActionDetails.ElementsAs(ctx, &actionDetailsMap, false)...)
-
-		if diags.HasError() {
-			return nil, false
-		}
-
-		actionDetails = make(map[string]any)
-		for k, v := range actionDetailsMap {
-			actionDetails[k] = v
-		}
+	parts := strings.Split(req.ID, ":")
+	if len(parts) != ImportIDPartsCount {
+		resp.Diagnostics.AddError(
+			"Invalid Import ID",
+			"Import ID must be in the format: domain_name:firewall_rule_id",
+		)
+		return
 	}
 
-	return actionDetails, true
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("domain_name"), parts[0])...)
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), parts[1])...)
 }
 
-// mapFirewallRuleToModel maps API response to Terraform model.
-func (r *FirewallRuleResource) mapFirewallRuleToModel(
-	ctx context.Context,
-	rule *models.FirewallRule,
-	data *FirewallRuleResourceModel,
-	diags *diag.Diagnostics,
-) bool {
-	data.ID = types.StringValue(rule.ID)
-	data.Name = types.StringValue(rule.Name)
-	data.FilterExpr = types.StringValue(rule.FilterExpr)
-	data.Action = types.StringValue(rule.Action)
-	data.IsEnabled = types.BoolValue(rule.IsEnabled)
-	data.Priority = types.Int64Value(int64(rule.Priority))
-	data.Note = types.StringValue(rule.Note)
+// Helpers --------------------------------------------------------------------
 
-	// Convert action details back to map
-	if rule.ActionDetails != nil {
-		actionDetailsMap := make(map[string]string)
-		for k, v := range rule.ActionDetails {
-			if str, ok := v.(string); ok {
-				actionDetailsMap[k] = str
+type firewallActionContext struct {
+	canonical            string
+	createAction         operations.StoreFirewallAction
+	updateAction         operations.UpdateFirewallAction
+	defaultChallengeMode *int64
+}
+
+func resolveFirewallAction(value types.String) (firewallActionContext, diag.Diagnostics) {
+	var diags diag.Diagnostics
+
+	if value.IsNull() || value.IsUnknown() {
+		diags.AddError("Missing Action", "Firewall rule action must be provided.")
+		return firewallActionContext{}, diags
+	}
+
+	lower := strings.ToLower(value.ValueString())
+
+	switch lower {
+	case "allow":
+		return firewallActionContext{
+			canonical:    "allow",
+			createAction: operations.StoreFirewallActionAllow,
+			updateAction: operations.UpdateFirewallActionAllow,
+		}, diags
+	case "deny", "block":
+		return firewallActionContext{
+			canonical:    "deny",
+			createAction: operations.StoreFirewallActionDeny,
+			updateAction: operations.UpdateFirewallActionDeny,
+		}, diags
+	case "bypass":
+		return firewallActionContext{
+			canonical:    "bypass",
+			createAction: operations.StoreFirewallActionBypass,
+			updateAction: operations.UpdateFirewallActionBypass,
+		}, diags
+	case "challenge":
+		return firewallActionContext{
+			canonical:    "challenge",
+			createAction: operations.StoreFirewallActionChallenge,
+			updateAction: operations.UpdateFirewallActionChallenge,
+		}, diags
+	case "js_challenge":
+		mode := int64(2)
+		return firewallActionContext{
+			canonical:            "challenge",
+			createAction:         operations.StoreFirewallActionChallenge,
+			updateAction:         operations.UpdateFirewallActionChallenge,
+			defaultChallengeMode: &mode,
+		}, diags
+	case "managed_challenge":
+		mode := int64(3)
+		return firewallActionContext{
+			canonical:            "challenge",
+			createAction:         operations.StoreFirewallActionChallenge,
+			updateAction:         operations.UpdateFirewallActionChallenge,
+			defaultChallengeMode: &mode,
+		}, diags
+	default:
+		diags.AddError(
+			"Unsupported Action",
+			fmt.Sprintf(
+				"Firewall rule action %q is not supported. Valid values: allow, deny, bypass, challenge, block, js_challenge, managed_challenge.",
+				value.ValueString(),
+			),
+		)
+		return firewallActionContext{}, diags
+	}
+}
+
+func buildCreateFirewallRulePayload(
+	ctx context.Context,
+	data *FirewallRuleResourceModel,
+	actionCtx firewallActionContext,
+) (*operations.StoreFirewallBaseFirewallRule, diag.Diagnostics) {
+	var diags diag.Diagnostics
+
+	payload := operations.StoreFirewallBaseFirewallRule{
+		Name:       data.Name.ValueString(),
+		FilterExpr: data.FilterExpr.ValueString(),
+		Action:     actionCtx.createAction,
+		IsEnabled:  vergecloud.Pointer(data.IsEnabled.ValueBool()),
+	}
+
+	if !data.Note.IsNull() && !data.Note.IsUnknown() {
+		note := data.Note.ValueString()
+		payload.Note = &note
+	}
+
+	details, detailsDiags := buildCreateActionDetails(ctx, data.ActionDetails, actionCtx)
+	diags.Append(detailsDiags...)
+	if diags.HasError() {
+		return nil, diags
+	}
+
+	if details != nil {
+		payload.ActionDetails = details
+	}
+
+	// Ensure canonical action is stored back in the model for consistency.
+	data.Action = types.StringValue(actionCtx.canonical)
+
+	return &payload, diags
+}
+
+func buildUpdateFirewallRulePayload(
+	ctx context.Context,
+	data *FirewallRuleResourceModel,
+	actionCtx firewallActionContext,
+) (*operations.UpdateFirewallBaseFirewallRule, diag.Diagnostics) {
+	var diags diag.Diagnostics
+
+	payload := operations.UpdateFirewallBaseFirewallRule{
+		Name:       data.Name.ValueString(),
+		FilterExpr: data.FilterExpr.ValueString(),
+		Action:     actionCtx.updateAction,
+		IsEnabled:  vergecloud.Pointer(data.IsEnabled.ValueBool()),
+	}
+
+	if !data.Note.IsNull() && !data.Note.IsUnknown() {
+		note := data.Note.ValueString()
+		payload.Note = &note
+	}
+
+	details, detailsDiags := buildUpdateActionDetails(ctx, data.ActionDetails, actionCtx)
+	diags.Append(detailsDiags...)
+	if diags.HasError() {
+		return nil, diags
+	}
+
+	if details != nil {
+		payload.ActionDetails = details
+	}
+
+	data.Action = types.StringValue(actionCtx.canonical)
+
+	return &payload, diags
+}
+
+func buildCreateActionDetails(
+	ctx context.Context,
+	value types.Map,
+	actionCtx firewallActionContext,
+) (*operations.StoreFirewallFirewallActionDetails, diag.Diagnostics) {
+	params, diags := lfExtractStringMap(ctx, value)
+	if diags.HasError() {
+		return nil, diags
+	}
+
+	switch actionCtx.canonical {
+	case "bypass":
+		if len(params) == 0 {
+			return nil, diags
+		}
+		bypass, bypassDiags := parseBypassActionDetails(params)
+		diags.Append(bypassDiags...)
+		if diags.HasError() {
+			return nil, diags
+		}
+		details := operations.CreateStoreFirewallFirewallActionDetailsStoreFirewallBypassAction(*bypass)
+		return &details, diags
+
+	case "challenge":
+		// Apply default mode for legacy js/managed challenge if user did not supply one.
+		if _, ok := params["mode"]; !ok && actionCtx.defaultChallengeMode != nil {
+			params["mode"] = strconv.FormatInt(*actionCtx.defaultChallengeMode, 10)
+		}
+
+		if len(params) == 0 {
+			if actionCtx.defaultChallengeMode == nil {
+				return nil, diags
 			}
 		}
 
-		actionDetailsValue, diagsLocal := types.MapValueFrom(
-			ctx,
-			types.StringType,
-			actionDetailsMap,
-		)
-		diags.Append(diagsLocal...)
-
+		challenge, challengeDiags := parseChallengeActionDetails(params)
+		diags.Append(challengeDiags...)
 		if diags.HasError() {
-			return false
+			return nil, diags
 		}
 
-		data.ActionDetails = actionDetailsValue
+		if challenge == nil {
+			return nil, diags
+		}
+
+		details := operations.CreateStoreFirewallFirewallActionDetailsStoreFirewallChallengeAction(*challenge)
+		return &details, diags
+
+	default:
+		if len(params) > 0 {
+			diags.AddError(
+				"Unexpected action_details",
+				fmt.Sprintf(
+					"Action details are only supported for bypass or challenge actions. Received values for action %q.",
+					actionCtx.canonical,
+				),
+			)
+		}
+		return nil, diags
+	}
+}
+
+func buildUpdateActionDetails(
+	ctx context.Context,
+	value types.Map,
+	actionCtx firewallActionContext,
+) (*operations.UpdateFirewallFirewallActionDetails, diag.Diagnostics) {
+	params, diags := lfExtractStringMap(ctx, value)
+	if diags.HasError() {
+		return nil, diags
 	}
 
-	return true
+	switch actionCtx.canonical {
+	case "bypass":
+		if len(params) == 0 {
+			return nil, diags
+		}
+		bypass, bypassDiags := parseUpdateBypassActionDetails(params)
+		diags.Append(bypassDiags...)
+		if diags.HasError() {
+			return nil, diags
+		}
+		details := operations.CreateUpdateFirewallFirewallActionDetailsUpdateFirewallBypassAction(*bypass)
+		return &details, diags
+
+	case "challenge":
+		if _, ok := params["mode"]; !ok && actionCtx.defaultChallengeMode != nil {
+			params["mode"] = strconv.FormatInt(*actionCtx.defaultChallengeMode, 10)
+		}
+
+		if len(params) == 0 {
+			if actionCtx.defaultChallengeMode == nil {
+				return nil, diags
+			}
+		}
+
+		challenge, challengeDiags := parseUpdateChallengeActionDetails(params)
+		diags.Append(challengeDiags...)
+		if diags.HasError() {
+			return nil, diags
+		}
+
+		if challenge == nil {
+			return nil, diags
+		}
+
+		details := operations.CreateUpdateFirewallFirewallActionDetailsUpdateFirewallChallengeAction(*challenge)
+		return &details, diags
+
+	default:
+		if len(params) > 0 {
+			diags.AddError(
+				"Unexpected action_details",
+				fmt.Sprintf(
+					"Action details are only supported for bypass or challenge actions. Received values for action %q.",
+					actionCtx.canonical,
+				),
+			)
+		}
+		return nil, diags
+	}
+}
+
+func (r *FirewallRuleResource) applyAPIFirewallRule(
+	ctx context.Context,
+	apiRule *components.ConvertedFirewall,
+	data *FirewallRuleResourceModel,
+	diags *diag.Diagnostics,
+) {
+	if apiRule == nil {
+		return
+	}
+
+	if id := apiRule.GetID(); id != nil {
+		data.ID = types.StringValue(*id)
+	} else {
+		data.ID = types.StringNull()
+	}
+
+	if name := apiRule.GetName(); name != nil {
+		data.Name = types.StringValue(*name)
+	} else {
+		data.Name = types.StringNull()
+	}
+
+	if expr := apiRule.GetFilterExpr(); expr != nil {
+		data.FilterExpr = types.StringValue(*expr)
+	} else {
+		data.FilterExpr = types.StringNull()
+	}
+
+	if action := apiRule.GetAction(); action != nil {
+		data.Action = types.StringValue(strings.ToLower(*action))
+	} else {
+		data.Action = types.StringNull()
+	}
+
+	if enabled := apiRule.GetIsEnabled(); enabled != nil {
+		data.IsEnabled = types.BoolValue(*enabled)
+	} else {
+		data.IsEnabled = types.BoolNull()
+	}
+
+	if priority := apiRule.GetPriority(); priority != nil {
+		data.Priority = types.Int64Value(int64(*priority))
+	} else {
+		data.Priority = types.Int64Null()
+	}
+
+	if note := apiRule.GetNote(); note != nil {
+		data.Note = types.StringValue(*note)
+	} else {
+		data.Note = types.StringNull()
+	}
+
+	actionDetails := apiRule.GetActionDetails()
+	if len(actionDetails) == 0 {
+		data.ActionDetails = types.MapNull(types.StringType)
+	} else {
+		stringMap := make(map[string]string, len(actionDetails))
+		for k, v := range actionDetails {
+			stringMap[k] = fmt.Sprint(v)
+		}
+
+		value, mapDiags := types.MapValueFrom(ctx, types.StringType, stringMap)
+		diags.Append(mapDiags...)
+		if !mapDiags.HasError() {
+			data.ActionDetails = value
+		}
+	}
+}
+
+func parseBypassActionDetails(params map[string]string) (*operations.StoreFirewallBypassAction, diag.Diagnostics) {
+	var diags diag.Diagnostics
+	if len(params) == 0 {
+		return nil, diags
+	}
+
+	action := operations.StoreFirewallBypassAction{}
+	if challenge, ok := params["challenge"]; ok {
+		value, err := parseBool(challenge)
+		if err != nil {
+			diags.AddError("Invalid action_details.challenge", err.Error())
+			return nil, diags
+		}
+		action.Challenge = vergecloud.Pointer(value)
+	}
+
+	if rlimit, ok := params["rlimit"]; ok {
+		value, err := parseBool(rlimit)
+		if err != nil {
+			diags.AddError("Invalid action_details.rlimit", err.Error())
+			return nil, diags
+		}
+		action.Rlimit = vergecloud.Pointer(value)
+	}
+
+	if waf, ok := params["waf"]; ok {
+		value, err := parseBool(waf)
+		if err != nil {
+			diags.AddError("Invalid action_details.waf", err.Error())
+			return nil, diags
+		}
+		action.Waf = vergecloud.Pointer(value)
+	}
+
+	return &action, diags
+}
+
+func parseUpdateBypassActionDetails(params map[string]string) (*operations.UpdateFirewallBypassAction, diag.Diagnostics) {
+	var diags diag.Diagnostics
+	if len(params) == 0 {
+		return nil, diags
+	}
+
+	action := operations.UpdateFirewallBypassAction{}
+	if challenge, ok := params["challenge"]; ok {
+		value, err := parseBool(challenge)
+		if err != nil {
+			diags.AddError("Invalid action_details.challenge", err.Error())
+			return nil, diags
+		}
+		action.Challenge = vergecloud.Pointer(value)
+	}
+
+	if rlimit, ok := params["rlimit"]; ok {
+		value, err := parseBool(rlimit)
+		if err != nil {
+			diags.AddError("Invalid action_details.rlimit", err.Error())
+			return nil, diags
+		}
+		action.Rlimit = vergecloud.Pointer(value)
+	}
+
+	if waf, ok := params["waf"]; ok {
+		value, err := parseBool(waf)
+		if err != nil {
+			diags.AddError("Invalid action_details.waf", err.Error())
+			return nil, diags
+		}
+		action.Waf = vergecloud.Pointer(value)
+	}
+
+	return &action, diags
+}
+
+func parseChallengeActionDetails(params map[string]string) (*operations.StoreFirewallChallengeAction, diag.Diagnostics) {
+	var diags diag.Diagnostics
+	if len(params) == 0 {
+		return nil, diags
+	}
+
+	action := operations.StoreFirewallChallengeAction{}
+
+	if httpsOnly, ok := params["https_only"]; ok {
+		value, err := parseBool(httpsOnly)
+		if err != nil {
+			diags.AddError("Invalid action_details.https_only", err.Error())
+			return nil, diags
+		}
+		action.HTTPSOnly = vergecloud.Pointer(value)
+	}
+
+	if ttl, ok := params["ttl"]; ok {
+		value, err := parseInt64(ttl)
+		if err != nil {
+			diags.AddError("Invalid action_details.ttl", err.Error())
+			return nil, diags
+		}
+		action.TTL = vergecloud.Pointer(value)
+	}
+
+	if mode, ok := params["mode"]; ok {
+		value, err := parseInt64(mode)
+		if err != nil {
+			diags.AddError("Invalid action_details.mode", err.Error())
+			return nil, diags
+		}
+		storeMode := operations.StoreFirewallMode(value)
+		action.Mode = &storeMode
+	}
+
+	return &action, diags
+}
+
+func parseUpdateChallengeActionDetails(params map[string]string) (*operations.UpdateFirewallChallengeAction, diag.Diagnostics) {
+	var diags diag.Diagnostics
+	if len(params) == 0 {
+		return nil, diags
+	}
+
+	action := operations.UpdateFirewallChallengeAction{}
+
+	if httpsOnly, ok := params["https_only"]; ok {
+		value, err := parseBool(httpsOnly)
+		if err != nil {
+			diags.AddError("Invalid action_details.https_only", err.Error())
+			return nil, diags
+		}
+		action.HTTPSOnly = vergecloud.Pointer(value)
+	}
+
+	if ttl, ok := params["ttl"]; ok {
+		value, err := parseInt64(ttl)
+		if err != nil {
+			diags.AddError("Invalid action_details.ttl", err.Error())
+			return nil, diags
+		}
+		action.TTL = vergecloud.Pointer(value)
+	}
+
+	if mode, ok := params["mode"]; ok {
+		value, err := parseInt64(mode)
+		if err != nil {
+			diags.AddError("Invalid action_details.mode", err.Error())
+			return nil, diags
+		}
+		updateMode := operations.UpdateFirewallMode(value)
+		action.Mode = &updateMode
+	}
+
+	return &action, diags
+}
+
+func parseBool(value string) (bool, error) {
+	switch strings.ToLower(strings.TrimSpace(value)) {
+	case "true", "1", "yes", "on":
+		return true, nil
+	case "false", "0", "no", "off":
+		return false, nil
+	default:
+		return false, fmt.Errorf("value %q cannot be parsed as a boolean", value)
+	}
+}
+
+func parseInt64(value string) (int64, error) {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return 0, fmt.Errorf("expected integer value but received empty string")
+	}
+	parsed, err := strconv.ParseInt(value, 10, 64)
+	if err != nil {
+		return 0, fmt.Errorf("value %q cannot be parsed as an integer: %w", value, err)
+	}
+	return parsed, nil
+}
+
+func isFirewallRuleNotFound(err error) bool {
+	var apiErr *apierrors.ErrorModel
+	if errors.As(err, &apiErr) {
+		if apiErr.Status != nil && *apiErr.Status == 404 {
+			return true
+		}
+	}
+
+	return IsNotFoundError(err)
 }

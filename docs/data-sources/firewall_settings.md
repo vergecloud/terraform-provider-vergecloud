@@ -1,5 +1,5 @@
 ---
-page_title: "vergecloud_firewall_settings Data Source - terraform-provider-vergecloud"
+page_title: "vergecloud_firewall_settings Data Source - vergecloud"
 subcategory: ""
 description: |-
   Fetch firewall settings for a domain.

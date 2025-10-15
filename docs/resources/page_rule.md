@@ -1,5 +1,5 @@
 ---
-page_title: "vergecloud_page_rule Resource - terraform-provider-vergecloud"
+page_title: "vergecloud_page_rule Resource - vergecloud"
 subcategory: ""
 description: |-
   Page rule resource for VergeCloud CDN

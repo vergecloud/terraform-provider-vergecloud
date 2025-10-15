@@ -1,5 +1,5 @@
 ---
-page_title: "vergecloud_user Resource - terraform-provider-vergecloud"
+page_title: "vergecloud_user Resource - vergecloud"
 subcategory: ""
 description: |-
   User resource for managing VergeCloud users.

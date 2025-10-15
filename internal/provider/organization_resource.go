@@ -10,8 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/client"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/models"
+	vergecloud "github.com/vergecloud/vergecloud-go"
 )
 
 // Ensure provider defined types fully satisfy framework interfaces.
@@ -27,7 +26,7 @@ func NewOrganizationResource() resource.Resource {
 
 // OrganizationResource defines the resource implementation.
 type OrganizationResource struct {
-	client *client.Client
+	client *vergecloud.VergeCloud
 }
 
 // OrganizationResourceModel describes the resource data model.
@@ -107,18 +106,15 @@ func (r *OrganizationResource) Configure(_ context.Context, req resource.Configu
 	if req.ProviderData == nil {
 		return
 	}
-
-	client, ok := req.ProviderData.(*client.Client)
+	vc, ok := req.ProviderData.(*vergecloud.VergeCloud)
 	if !ok {
 		resp.Diagnostics.AddError(
 			"Unexpected Resource Configure Type",
-			fmt.Sprintf("Expected *client.Client, got: %T", req.ProviderData),
+			fmt.Sprintf("Expected *vergecloud.VergeCloud, got: %T", req.ProviderData),
 		)
-
 		return
 	}
-
-	r.client = client
+	r.client = vc
 }
 
 // Create creates a new organization resource.
@@ -133,26 +129,16 @@ func (r *OrganizationResource) Create(ctx context.Context, req resource.CreateRe
 		return
 	}
 
-	// Build request body
-	requestBody := r.buildOrganizationRequest(&data)
-
-	// Create organization
-	var organization models.Organization
-	err := r.client.Post(ctx, "/v1/organizations", requestBody, &organization)
-	if err != nil {
+	if r.client == nil {
 		resp.Diagnostics.AddError(
-			"Client Error",
-			fmt.Sprintf("Unable to create organization, got error: %s", err),
+			"Client Not Configured",
+			"The VergeCloud SDK client is not configured. Please configure the provider before applying.",
 		)
-
 		return
 	}
 
-	// Map response to model
-	r.mapOrganizationToModel(&organization, &data)
-
-	// Save data into Terraform state
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	AddPendingSDKMigration(&resp.Diagnostics, "resource", "organization_resource")
+	return
 }
 
 // Read reads the organization resource.
@@ -167,32 +153,17 @@ func (r *OrganizationResource) Read(ctx context.Context, req resource.ReadReques
 		return
 	}
 
-	// Get organization from API
-	path := r.client.BuildPath("/v1/organizations/{id}", map[string]string{
-		"id": data.ID.ValueString(),
-	})
-
-	var organization models.Organization
-	err := r.client.Get(ctx, path, &organization)
-	if err != nil {
-		if client.IsNotFoundError(err) {
-			resp.State.RemoveResource(ctx)
-			return
-		}
-
+	if r.client == nil {
 		resp.Diagnostics.AddError(
-			"Client Error",
-			fmt.Sprintf("Unable to read organization, got error: %s", err),
+			"Client Not Configured",
+			"The VergeCloud SDK client is not configured. Please configure the provider before applying.",
 		)
-
 		return
 	}
 
-	// Map response to model
-	r.mapOrganizationToModel(&organization, &data)
-
-	// Save updated data into Terraform state
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	// Pending SDK migration placeholder until vergecloud-go exposes organization endpoints
+	AddPendingSDKMigration(&resp.Diagnostics, "resource", "organization_resource")
+	return
 }
 
 // Update updates the organization resource.
@@ -207,30 +178,17 @@ func (r *OrganizationResource) Update(ctx context.Context, req resource.UpdateRe
 		return
 	}
 
-	// Build request body
-	requestBody := r.buildOrganizationRequest(&data)
-
-	// Update organization
-	path := r.client.BuildPath("/v1/organizations/{id}", map[string]string{
-		"id": data.ID.ValueString(),
-	})
-
-	var organization models.Organization
-	err := r.client.Put(ctx, path, requestBody, &organization)
-	if err != nil {
+	if r.client == nil {
 		resp.Diagnostics.AddError(
-			"Client Error",
-			fmt.Sprintf("Unable to update organization, got error: %s", err),
+			"Client Not Configured",
+			"The VergeCloud SDK client is not configured. Please configure the provider before applying.",
 		)
-
 		return
 	}
 
-	// Map response to model
-	r.mapOrganizationToModel(&organization, &data)
-
-	// Save updated data into Terraform state
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	// Pending SDK migration placeholder until vergecloud-go exposes organization endpoints
+	AddPendingSDKMigration(&resp.Diagnostics, "resource", "organization_resource")
+	return
 }
 
 // Delete deletes the organization resource.
@@ -245,19 +203,17 @@ func (r *OrganizationResource) Delete(ctx context.Context, req resource.DeleteRe
 		return
 	}
 
-	path := r.client.BuildPath("/v1/organizations/{id}", map[string]string{
-		"id": data.ID.ValueString(),
-	})
-
-	err := r.client.Delete(ctx, path)
-	if err != nil {
+	if r.client == nil {
 		resp.Diagnostics.AddError(
-			"Client Error",
-			fmt.Sprintf("Unable to delete organization, got error: %s", err),
+			"Client Not Configured",
+			"The VergeCloud SDK client is not configured. Please configure the provider before applying.",
 		)
-
 		return
 	}
+
+	// Pending SDK migration placeholder until vergecloud-go exposes organization endpoints
+	AddPendingSDKMigration(&resp.Diagnostics, "resource", "organization_resource")
+	return
 }
 
 // ImportState imports an existing organization resource.
@@ -268,53 +224,4 @@ func (r *OrganizationResource) ImportState(ctx context.Context, req resource.Imp
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), req.ID)...)
 }
 
-// Helper methods
-
-// buildOrganizationRequest builds the request body for organization API calls.
-func (r *OrganizationResource) buildOrganizationRequest(data *OrganizationResourceModel) map[string]interface{} {
-	request := map[string]interface{}{
-		"name": data.Name.ValueString(),
-	}
-
-	if !data.Description.IsNull() {
-		request["description"] = data.Description.ValueString()
-	}
-
-	if !data.Website.IsNull() {
-		request["website"] = data.Website.ValueString()
-	}
-
-	if !data.Industry.IsNull() {
-		request["industry"] = data.Industry.ValueString()
-	}
-
-	if !data.Size.IsNull() {
-		request["size"] = data.Size.ValueString()
-	}
-
-	if !data.Country.IsNull() {
-		request["country"] = data.Country.ValueString()
-	}
-
-	return request
-}
-
-// mapOrganizationToModel maps organization API response to the Terraform model.
-func (r *OrganizationResource) mapOrganizationToModel(
-	organization *models.Organization,
-	data *OrganizationResourceModel,
-) {
-	data.ID = types.StringValue(organization.ID)
-	data.Name = types.StringValue(organization.Name)
-	data.Description = types.StringValue(organization.Description)
-	data.Website = types.StringValue(organization.Website)
-	data.Industry = types.StringValue(organization.Industry)
-	data.Size = types.StringValue(organization.Size)
-	data.Country = types.StringValue(organization.Country)
-	if !organization.CreatedAt.IsZero() {
-		data.CreatedAt = types.StringValue(organization.CreatedAt.Format("2006-01-02T15:04:05Z"))
-	}
-	if !organization.UpdatedAt.IsZero() {
-		data.UpdatedAt = types.StringValue(organization.UpdatedAt.Format("2006-01-02T15:04:05Z"))
-	}
-}
+// Helper methods removed: Pending SDK migration, CRUD operations are replaced by diagnostics.

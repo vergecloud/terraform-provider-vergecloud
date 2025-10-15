@@ -1,5 +1,5 @@
 ---
-page_title: "vergecloud_waf_packages Data Source - terraform-provider-vergecloud"
+page_title: "vergecloud_waf_packages Data Source - vergecloud"
 subcategory: ""
 description: |-
   Fetch WAF packages for a domain.

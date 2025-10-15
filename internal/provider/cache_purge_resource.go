@@ -11,7 +11,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/client"
+	"github.com/vergecloud/vergecloud-go"
+	"github.com/vergecloud/vergecloud-go/models/components"
 )
 
 // Ensure provider defined types fully satisfy framework interfaces.
@@ -26,7 +27,7 @@ func NewCachePurgeResource() resource.Resource {
 
 // CachePurgeResource defines the resource implementation.
 type CachePurgeResource struct {
-	client *client.Client
+	client *vergecloud.Caching
 }
 
 // CachePurgeResourceModel describes the resource data model.
@@ -109,17 +110,22 @@ func (r *CachePurgeResource) Configure(_ context.Context, req resource.Configure
 		return
 	}
 
-	client, ok := req.ProviderData.(*client.Client)
+	// The provider stores the root *vergecloud.VergeCloud client in ResourceData.
+	// This resource requires the Caching service, so we extract it from the root client.
+	root, ok := req.ProviderData.(*vergecloud.VergeCloud)
 	if !ok {
 		resp.Diagnostics.AddError(
 			"Unexpected Resource Configure Type",
-			fmt.Sprintf("Expected *client.Client, got: %T", req.ProviderData),
+			fmt.Sprintf(
+				"Expected *vergecloud.VergeCloud, got: %T. Please report this issue to the provider developers.",
+				req.ProviderData,
+			),
 		)
 
 		return
 	}
 
-	r.client = client
+	r.client = root.Caching
 }
 
 // Create creates a new cache purge resource.
@@ -146,15 +152,13 @@ func (r *CachePurgeResource) Create(ctx context.Context, req resource.CreateRequ
 	// Build request body
 	requestBody := r.buildCachePurgeRequest(&data)
 
-	// Execute cache purge
-	path := r.client.BuildPath(
-		"/v1/cache/{domain}/purge", map[string]string{
-			"domain": data.DomainName.ValueString(),
+	_, err := r.client.Purge(
+		ctx,
+		data.DomainName.ValueString(),
+		components.CachingPurge{
+			Purge: requestBody["purge"].(string),
 		},
 	)
-
-	var purgeResponse map[string]interface{}
-	err := r.client.Post(ctx, path, requestBody, &purgeResponse)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Client Error",
@@ -165,7 +169,9 @@ func (r *CachePurgeResource) Create(ctx context.Context, req resource.CreateRequ
 	}
 
 	// Set computed values
-	data.ID = types.StringValue(fmt.Sprintf("%s-%d", data.DomainName.ValueString(), time.Now().Unix()))
+	data.ID = types.StringValue(
+		fmt.Sprintf("%s-%d", data.DomainName.ValueString(), time.Now().Unix()),
+	)
 	data.Timestamp = types.StringValue(time.Now().UTC().Format(time.RFC3339))
 
 	// Save data into Terraform state
@@ -237,7 +243,9 @@ func (r *CachePurgeResource) validatePurgeConfiguration(data *CachePurgeResource
 }
 
 // buildCachePurgeRequest builds the request body for cache purge API calls.
-func (r *CachePurgeResource) buildCachePurgeRequest(data *CachePurgeResourceModel) map[string]interface{} {
+func (r *CachePurgeResource) buildCachePurgeRequest(
+	data *CachePurgeResourceModel,
+) map[string]interface{} {
 	request := map[string]interface{}{
 		"purge": data.PurgeType.ValueString(),
 	}

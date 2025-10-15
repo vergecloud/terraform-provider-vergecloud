@@ -12,8 +12,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/client"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/models"
+	vergecloud "github.com/vergecloud/vergecloud-go"
 )
 
 // Ensure provider defined types fully satisfy framework interfaces.
@@ -29,7 +28,8 @@ func NewUserResource() resource.Resource {
 
 // UserResource defines the resource implementation.
 type UserResource struct {
-	client *client.Client
+	// SDK client configured via the provider.
+	client *vergecloud.VergeCloud
 }
 
 // UserResourceModel describes the resource data model.
@@ -43,12 +43,20 @@ type UserResourceModel struct {
 }
 
 // Metadata sets the resource type name.
-func (r *UserResource) Metadata(_ context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
+func (r *UserResource) Metadata(
+	_ context.Context,
+	req resource.MetadataRequest,
+	resp *resource.MetadataResponse,
+) {
 	resp.TypeName = req.ProviderTypeName + "_user"
 }
 
 // Schema defines the schema for the resource.
-func (r *UserResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
+func (r *UserResource) Schema(
+	_ context.Context,
+	_ resource.SchemaRequest,
+	resp *resource.SchemaResponse,
+) {
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "User resource for managing VergeCloud users.",
 		Attributes: map[string]schema.Attribute{
@@ -93,25 +101,34 @@ func (r *UserResource) Schema(_ context.Context, _ resource.SchemaRequest, resp 
 }
 
 // Configure configures the resource with the provider client.
-func (r *UserResource) Configure(_ context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
+func (r *UserResource) Configure(
+	_ context.Context,
+	req resource.ConfigureRequest,
+	resp *resource.ConfigureResponse,
+) {
 	if req.ProviderData == nil {
 		return
 	}
-
-	client, ok := req.ProviderData.(*client.Client)
-	if !ok {
-		resp.Diagnostics.AddError(
-			"Unexpected Resource Configure Type",
-			fmt.Sprintf("Expected *client.Client, got: %T. Please report this issue to the provider developers.", req.ProviderData),
-		)
+	// Accept only the vergecloud-go SDK client.
+	if vc, ok := req.ProviderData.(*vergecloud.VergeCloud); ok {
+		r.client = vc
 		return
 	}
-
-	r.client = client
+	resp.Diagnostics.AddError(
+		"Unexpected Resource Configure Type",
+		fmt.Sprintf(
+			"Expected *vergecloud.VergeCloud, got: %T. Please report this issue to the provider developers.",
+			req.ProviderData,
+		),
+	)
 }
 
 // Create creates a new user resource.
-func (r *UserResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+func (r *UserResource) Create(
+	ctx context.Context,
+	req resource.CreateRequest,
+	resp *resource.CreateResponse,
+) {
 	var data UserResourceModel
 
 	// Read Terraform plan data into the model
@@ -120,40 +137,25 @@ func (r *UserResource) Create(ctx context.Context, req resource.CreateRequest, r
 		return
 	}
 
-	// Create API request
-	createReq := models.CreateUserRequest{
-		Name:     data.Name.ValueString(),
-		Email:    data.Email.ValueString(),
-		Language: data.Language.ValueString(),
-		TimeZone: data.TimeZone.ValueString(),
-		Theme:    data.Theme.ValueString(),
-	}
-
-	// Call API
-	var user models.User
-	err := r.client.Post(ctx, "/v1/users", createReq, &user)
-	if err != nil {
+	if r.client == nil {
 		resp.Diagnostics.AddError(
-			"Client Error",
-			FormatResourceError("user", "create", err),
+			"Client Not Configured",
+			"The VergeCloud SDK client is not configured. Please configure the provider before applying.",
 		)
 		return
 	}
 
-	// Map response back to schema
-	data.ID = types.StringValue(user.ID)
-	data.Name = types.StringValue(user.Name)
-	data.Email = types.StringValue(user.Email)
-	data.Language = types.StringValue(user.Language)
-	data.TimeZone = types.StringValue(user.TimeZone)
-	data.Theme = types.StringValue(user.Theme)
-
-	// Save data into Terraform state
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	// Pending SDK migration placeholder.
+	AddPendingSDKMigration(&resp.Diagnostics, "resource", "user_resource")
+	return
 }
 
 // Read refreshes the Terraform state with the latest data.
-func (r *UserResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
+func (r *UserResource) Read(
+	ctx context.Context,
+	req resource.ReadRequest,
+	resp *resource.ReadResponse,
+) {
 	var data UserResourceModel
 
 	// Read Terraform prior state data into the model
@@ -162,38 +164,25 @@ func (r *UserResource) Read(ctx context.Context, req resource.ReadRequest, resp 
 		return
 	}
 
-	// Get user from API
-	var user models.User
-	path := r.client.BuildPath("/v1/users/{user}", map[string]string{
-		"user": data.ID.ValueString(),
-	})
-
-	err := r.client.Get(ctx, path, &user)
-	if err != nil {
-		if client.IsNotFoundError(err) {
-			resp.State.RemoveResource(ctx)
-			return
-		}
+	if r.client == nil {
 		resp.Diagnostics.AddError(
-			"Client Error",
-			FormatResourceError("user", "read", err),
+			"Client Not Configured",
+			"The VergeCloud SDK client is not configured. Please configure the provider before applying.",
 		)
 		return
 	}
 
-	// Update the model with fresh data
-	data.Name = types.StringValue(user.Name)
-	data.Email = types.StringValue(user.Email)
-	data.Language = types.StringValue(user.Language)
-	data.TimeZone = types.StringValue(user.TimeZone)
-	data.Theme = types.StringValue(user.Theme)
-
-	// Save updated data into Terraform state
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	// Pending SDK migration placeholder.
+	AddPendingSDKMigration(&resp.Diagnostics, "resource", "user_resource")
+	return
 }
 
 // Update updates an existing user resource.
-func (r *UserResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+func (r *UserResource) Update(
+	ctx context.Context,
+	req resource.UpdateRequest,
+	resp *resource.UpdateResponse,
+) {
 	var data UserResourceModel
 
 	// Read Terraform plan data into the model
@@ -202,41 +191,25 @@ func (r *UserResource) Update(ctx context.Context, req resource.UpdateRequest, r
 		return
 	}
 
-	// Create API request
-	updateReq := models.UpdateUserRequest{
-		Name:     data.Name.ValueString(),
-		Language: data.Language.ValueString(),
-		TimeZone: data.TimeZone.ValueString(),
-		Theme:    data.Theme.ValueString(),
-	}
-
-	// Call API
-	var user models.User
-	path := r.client.BuildPath("/v1/users/{user}", map[string]string{
-		"user": data.ID.ValueString(),
-	})
-
-	err := r.client.Patch(ctx, path, updateReq, &user)
-	if err != nil {
+	if r.client == nil {
 		resp.Diagnostics.AddError(
-			"Client Error",
-			FormatResourceError("user", "update", err),
+			"Client Not Configured",
+			"The VergeCloud SDK client is not configured. Please configure the provider before applying.",
 		)
 		return
 	}
 
-	// Update the model with response data
-	data.Name = types.StringValue(user.Name)
-	data.Language = types.StringValue(user.Language)
-	data.TimeZone = types.StringValue(user.TimeZone)
-	data.Theme = types.StringValue(user.Theme)
-
-	// Save updated data into Terraform state
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	// Pending SDK migration placeholder.
+	AddPendingSDKMigration(&resp.Diagnostics, "resource", "user_resource")
+	return
 }
 
 // Delete deletes a user resource.
-func (r *UserResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
+func (r *UserResource) Delete(
+	ctx context.Context,
+	req resource.DeleteRequest,
+	resp *resource.DeleteResponse,
+) {
 	var data UserResourceModel
 
 	// Read Terraform prior state data into the model
@@ -245,23 +218,25 @@ func (r *UserResource) Delete(ctx context.Context, req resource.DeleteRequest, r
 		return
 	}
 
-	// Delete user via API
-	path := r.client.BuildPath("/v1/users/{user}", map[string]string{
-		"user": data.ID.ValueString(),
-	})
-
-	err := r.client.Delete(ctx, path)
-	if err != nil {
+	if r.client == nil {
 		resp.Diagnostics.AddError(
-			"Client Error",
-			FormatResourceError("user", "delete", err),
+			"Client Not Configured",
+			"The VergeCloud SDK client is not configured. Please configure the provider before applying.",
 		)
 		return
 	}
+
+	// Pending SDK migration placeholder.
+	AddPendingSDKMigration(&resp.Diagnostics, "resource", "user_resource")
+	return
 }
 
 // ImportState imports an existing user resource.
-func (r *UserResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
+func (r *UserResource) ImportState(
+	ctx context.Context,
+	req resource.ImportStateRequest,
+	resp *resource.ImportStateResponse,
+) {
 	// Import ID should be the user ID
 	if strings.TrimSpace(req.ID) == "" {
 		resp.Diagnostics.AddError(

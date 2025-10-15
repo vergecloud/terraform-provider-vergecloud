@@ -37,7 +37,7 @@ docs:
 	@echo "Installing terraform-plugin-docs..."
 	@go install github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs@latest
 	@echo "Generating documentation..."
-	@$(shell go env GOPATH)/bin/tfplugindocs generate
+ 	@$(shell go env GOPATH)/bin/tfplugindocs generate --provider-name vergecloud
 	@echo "Documentation generated in docs/ directory"
 
 # Validate documentation
@@ -46,7 +46,7 @@ docs-validate:
 	@echo "Installing terraform-plugin-docs..."
 	@go install github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs@latest
 	@echo "Validating documentation..."
-	@$(shell go env GOPATH)/bin/tfplugindocs validate
+ 	@$(shell go env GOPATH)/bin/tfplugindocs validate
 
 # Validate examples
 .PHONY: examples-validate
@@ -63,7 +63,7 @@ install-docs-tool:
 # Format code
 .PHONY: fmt
 fmt:
-	gofmt -s -w .
+	gofumpt -w .
 	go mod tidy
 
 # Lint code

@@ -1,5 +1,5 @@
 ---
-page_title: "vergecloud_rate_limit_rule Resource - terraform-provider-vergecloud"
+page_title: "vergecloud_rate_limit_rule Resource - vergecloud"
 subcategory: ""
 description: |-
   Rate limit rule resource for VergeCloud CDN
@@ -23,9 +23,9 @@ Rate limit rule resource for VergeCloud CDN
 
 ### Optional
 
-- `action` (String) Action to take when rate limit is exceeded (block, challenge, js_challenge)
-- `allowed_methods` (List of String) HTTP methods to apply rate limiting to
-- `block_duration` (Number) Duration in seconds to block requests after rate limit is exceeded
+- `action` (String) Action to take when rate limit is exceeded. Supported actions: `block`, `challenge` (alias `js_challenge`). Defaults to `block`.
+- `allowed_methods` (List of String) HTTP methods to apply rate limiting to. Supported methods: GET, POST, PUT, DELETE, HEAD.
+- `block_duration` (Number) Duration in seconds to block requests after the rate limit is exceeded
 - `burst` (Number) Burst capacity for rate limiting
 - `description` (String) Description of the rate limit rule
 - `exclude_sources` (List of String) IP addresses or ranges to exclude from rate limiting

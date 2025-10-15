@@ -1,5 +1,5 @@
 ---
-page_title: "vergecloud_acceleration_settings Data Source - terraform-provider-vergecloud"
+page_title: "vergecloud_acceleration_settings Data Source - vergecloud"
 subcategory: ""
 description: |-
   Fetch acceleration settings for a domain.

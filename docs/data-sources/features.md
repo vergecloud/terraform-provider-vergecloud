@@ -1,5 +1,5 @@
 ---
-page_title: "vergecloud_features Data Source - terraform-provider-vergecloud"
+page_title: "vergecloud_features Data Source - vergecloud"
 subcategory: ""
 description: |-
   Fetch available features for a domain.

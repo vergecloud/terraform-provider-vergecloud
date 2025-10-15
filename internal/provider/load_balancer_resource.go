@@ -2,7 +2,10 @@ package provider
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"net"
+	"strconv"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/diag"
@@ -14,19 +17,32 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/client"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/models"
+	"github.com/vergecloud/vergecloud-go"
+	"github.com/vergecloud/vergecloud-go/models/apierrors"
+	"github.com/vergecloud/vergecloud-go/models/components"
+	"github.com/vergecloud/vergecloud-go/optionalnullable"
 )
 
-// Load balancer configuration constants.
 const (
-	// DefaultLBHealthCheckInterval is the default health check interval for load balancers.
 	DefaultLBHealthCheckInterval = 30
-	// DefaultLBHealthCheckTimeout is the default health check timeout for load balancers.
-	DefaultLBHealthCheckTimeout = 5
-	// DefaultLBHealthCheckRetries is the default health check retries for load balancers.
-	DefaultLBHealthCheckRetries = 3
+	DefaultLBHealthCheckTimeout  = 5
+	DefaultLBHealthCheckRetries  = 3
+
+	// Default load balancer settings used when the API does not return configured values.
+	defaultLoadBalancerMethod       = "round_robin"
+	defaultLoadBalancerKeepalive    = "off"
+	defaultLoadBalancerNextUpstream = "error timeout invalid_header http_500"
+	defaultOriginProtocolHTTP       = "http"
+	defaultOriginProtocolHTTPS      = "https"
+	defaultOriginPort               = 80
+	defaultOriginPortTLS            = 443
 )
+
+type loadBalancerDefaults struct {
+	method       string
+	keepalive    string
+	nextUpstream string
+}
 
 // Ensure provider defined types fully satisfy framework interfaces.
 var (
@@ -41,7 +57,7 @@ func NewLoadBalancerResource() resource.Resource {
 
 // LoadBalancerResource defines the resource implementation.
 type LoadBalancerResource struct {
-	client *client.Client
+	client *vergecloud.VergeCloud
 }
 
 // LoadBalancerResourceModel describes the resource data model.
@@ -97,18 +113,16 @@ func (r *LoadBalancerResource) Schema(
 func (r *LoadBalancerResource) Configure(_ context.Context, req resource.ConfigureRequest,
 	resp *resource.ConfigureResponse,
 ) {
-	// Prevent panic if the provider has not been configured.
 	if req.ProviderData == nil {
 		return
 	}
 
-	client, ok := req.ProviderData.(*client.Client)
-
+	client, ok := req.ProviderData.(*vergecloud.VergeCloud)
 	if !ok {
 		resp.Diagnostics.AddError(
 			"Unexpected Resource Configure Type",
 			fmt.Sprintf(
-				"Expected *client.Client, got: %T. Please report this issue to the provider developers.",
+				"Expected *vergecloud.VergeCloud, got: %T. Please report this issue to the provider developers.",
 				req.ProviderData,
 			),
 		)
@@ -125,78 +139,75 @@ func (r *LoadBalancerResource) Create(
 	req resource.CreateRequest,
 	resp *resource.CreateResponse,
 ) {
-	var data LoadBalancerResourceModel
+	var plan LoadBalancerResourceModel
 
-	// Read Terraform plan data into the model
-	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
-
+	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
-	// Convert origins
-	origins := make([]models.LoadBalancerOrigin, 0, len(data.Origins))
-	for _, origin := range data.Origins {
-		origins = append(
-			origins, models.LoadBalancerOrigin{
-				Name:    origin.Name.ValueString(),
-				Address: origin.Address.ValueString(),
-				Weight:  int(origin.Weight.ValueInt64()),
-				Enabled: origin.Enabled.ValueBool(),
-			},
+	if r.client == nil {
+		resp.Diagnostics.AddError(
+			"Client Not Configured",
+			"The VergeCloud client is not configured. Please configure the provider before applying.",
 		)
+		return
 	}
 
-	// Convert health check
-	var healthCheck *models.LoadBalancerHealthCheck
-	if data.HealthCheck != nil {
-		healthCheck = &models.LoadBalancerHealthCheck{
-			Enabled:  data.HealthCheck.Enabled.ValueBool(),
-			Path:     data.HealthCheck.Path.ValueString(),
-			Interval: int(data.HealthCheck.Interval.ValueInt64()),
-			Timeout:  int(data.HealthCheck.Timeout.ValueInt64()),
-			Retries:  int(data.HealthCheck.Retries.ValueInt64()),
-		}
+	domain := plan.DomainName.ValueString()
+	defaults, defaultsDiags := r.loadBalancerDefaults(ctx, domain)
+	resp.Diagnostics.Append(defaultsDiags...)
+	if resp.Diagnostics.HasError() {
+		return
 	}
 
-	// Create API request
-	createReq := models.CreateLoadBalancerRequest{
-		Name:        data.Name.ValueString(),
-		Description: data.Description.ValueString(),
-		Enabled:     data.Enabled.ValueBool(),
-		Origins:     origins,
-		HealthCheck: healthCheck,
-		Region:      data.Region.ValueString(),
-	}
+	store := r.buildLoadBalancerStore(&plan, defaults)
 
-	// Call API
-	var loadBalancer models.LoadBalancer
-
-	path := r.client.BuildPath(
-		"/v1/load-balancers/{domain}", map[string]string{
-			"domain": data.DomainName.ValueString(),
-		},
+	createResp, err := r.client.LoadBalancers.Create(
+		ctx,
+		domain,
+		store,
 	)
-
-	err := r.client.Post(ctx, path, createReq, &loadBalancer)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Client Error",
-			fmt.Sprintf("Unable to create load balancer, got error: %s", err),
+			fmt.Sprintf("Unable to create load balancer: %v", err),
 		)
-
 		return
 	}
 
-	// Map response back to schema
-	r.mapLoadBalancerToModel(ctx, &loadBalancer, &data, &resp.Diagnostics)
+	if createResp == nil || createResp.HumaResponseLBResponseBody == nil {
+		resp.Diagnostics.AddError(
+			"Client Error",
+			"Unable to create load balancer: empty response payload.",
+		)
+		return
+	}
 
+	lb := createResp.HumaResponseLBResponseBody.GetData()
+	if lbID := lb.GetID(); lbID != nil {
+		plan.ID = types.StringValue(*lbID)
+	} else {
+		resp.Diagnostics.AddError(
+			"Client Error",
+			"Unable to determine load balancer identifier from response.",
+		)
+		return
+	}
+
+	poolDiags := r.ensurePrimaryPool(ctx, domain, plan.ID.ValueString(), &plan, defaults)
+	resp.Diagnostics.Append(poolDiags...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
-	// Save data into Terraform state
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	refreshDiags := r.refreshLoadBalancerState(ctx, &plan, nil)
+	resp.Diagnostics.Append(refreshDiags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 
 // Read reads a load balancer from the API.
@@ -205,105 +216,119 @@ func (r *LoadBalancerResource) Read(
 	req resource.ReadRequest,
 	resp *resource.ReadResponse,
 ) {
-	var (
-		data         LoadBalancerResourceModel
-		loadBalancer models.LoadBalancer
-	)
+	var state LoadBalancerResourceModel
 
-	config := ResourceReadConfig{
-		APIPath: "/v1/load-balancers/{domain}/{load_balancer_id}",
-		PathParams: func(data any) map[string]string {
-			d, ok := data.(*LoadBalancerResourceModel)
-			if !ok {
-				return map[string]string{}
-			}
-			return map[string]string{
-				"domain":           d.DomainName.ValueString(),
-				"load_balancer_id": d.ID.ValueString(),
-			}
-		},
-		ResourceName: "load balancer",
-		MapToModel: func(ctx context.Context, apiResponse, data any, diags *diag.Diagnostics) {
-			loadBalancer, ok := apiResponse.(*models.LoadBalancer)
-			if !ok {
-				diags.AddError(
-					"Type Assertion Error",
-					"Failed to convert API response to LoadBalancer model",
-				)
-				return
-			}
-			model, ok := data.(*LoadBalancerResourceModel)
-			if !ok {
-				diags.AddError(
-					"Type Assertion Error",
-					"Failed to convert data to LoadBalancerResourceModel",
-				)
-				return
-			}
-			r.mapLoadBalancerToModel(ctx, loadBalancer, model, diags)
-		},
+	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	if resp.Diagnostics.HasError() {
+		return
 	}
 
-	GenericResourceRead(ctx, req, resp, r.client, config, &data, &loadBalancer)
+	if r.client == nil {
+		resp.Diagnostics.AddError(
+			"Client Not Configured",
+			"The VergeCloud client is not configured. Please configure the provider before running this resource.",
+		)
+		return
+	}
+
+	if state.ID.IsNull() || state.ID.ValueString() == "" {
+		resp.State.RemoveResource(ctx)
+		return
+	}
+
+	refreshDiags := r.refreshLoadBalancerState(ctx, &state, &state)
+	resp.Diagnostics.Append(refreshDiags...)
+	if resp.Diagnostics.HasError() {
+		if isLoadBalancerNotFoundDiagnostics(resp.Diagnostics) {
+			resp.State.RemoveResource(ctx)
+			resp.Diagnostics = nil
+		}
+		return
+	}
+
+	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
 // Update updates a load balancer in the API.
 func (r *LoadBalancerResource) Update(
-	ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse,
+	ctx context.Context,
+	req resource.UpdateRequest,
+	resp *resource.UpdateResponse,
 ) {
-	var data LoadBalancerResourceModel
+	var plan LoadBalancerResourceModel
+	var state LoadBalancerResourceModel
 
-	// Read Terraform plan data into the model
-	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
-
+	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
+	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
-	// Convert origins and health check
-	origins := r.convertOriginsToAPI(&data)
-	healthCheck := r.convertHealthCheckToAPI(&data)
-
-	// Create API request
-	enabled := data.Enabled.ValueBool()
-	updateReq := models.UpdateLoadBalancerRequest{
-		Name:        data.Name.ValueString(),
-		Description: data.Description.ValueString(),
-		Enabled:     &enabled,
-		Origins:     origins,
-		HealthCheck: healthCheck,
-		Region:      data.Region.ValueString(),
+	if r.client == nil {
+		resp.Diagnostics.AddError(
+			"Client Not Configured",
+			"The VergeCloud client is not configured. Please configure the provider before applying.",
+		)
+		return
 	}
 
-	// Call API
-	var loadBalancer models.LoadBalancer
+	domain := plan.DomainName.ValueString()
+	lbID := state.ID.ValueString()
+	if lbID == "" {
+		resp.Diagnostics.AddError(
+			"Missing Load Balancer ID",
+			"Load balancer identifier is missing from state. Please re-create the resource.",
+		)
+		return
+	}
 
-	path := r.client.BuildPath(
-		"/v1/load-balancers/{domain}/{load_balancer_id}", map[string]string{
-			"domain":           data.DomainName.ValueString(),
-			"load_balancer_id": data.ID.ValueString(),
-		},
+	defaults, defaultsDiags := r.loadBalancerDefaults(ctx, domain)
+	resp.Diagnostics.Append(defaultsDiags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	updateReq := r.buildLoadBalancerUpdate(&plan, lbID, defaults)
+
+	updateResp, err := r.client.LoadBalancers.Patch(
+		ctx,
+		domain,
+		lbID,
+		updateReq,
 	)
-
-	err := r.client.Put(ctx, path, updateReq, &loadBalancer)
-	if err != nil {
+	if err != nil && !isLoadBalancerNotFound(err) {
 		resp.Diagnostics.AddError(
 			"Client Error",
-			fmt.Sprintf("Unable to update load balancer, got error: %s", err),
+			fmt.Sprintf("Unable to update load balancer: %v", err),
 		)
-
 		return
 	}
 
-	// Map response back to schema
-	r.mapLoadBalancerToModel(ctx, &loadBalancer, &data, &resp.Diagnostics)
+	if updateResp != nil && updateResp.HumaResponseLBResponseBody == nil {
+		resp.Diagnostics.AddError(
+			"Client Error",
+			"Unable to update load balancer: empty response payload.",
+		)
+		return
+	}
 
+	poolDiags := r.ensurePrimaryPool(ctx, domain, lbID, &plan, defaults)
+	resp.Diagnostics.Append(poolDiags...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
-	// Save updated data into Terraform state
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	refreshDiags := r.refreshLoadBalancerState(ctx, &plan, &state)
+	resp.Diagnostics.Append(refreshDiags...)
+	if resp.Diagnostics.HasError() {
+		if isLoadBalancerNotFoundDiagnostics(resp.Diagnostics) {
+			resp.State.RemoveResource(ctx)
+			resp.Diagnostics = nil
+		}
+		return
+	}
+
+	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 
 // Delete deletes a load balancer from the API.
@@ -312,31 +337,35 @@ func (r *LoadBalancerResource) Delete(
 	req resource.DeleteRequest,
 	resp *resource.DeleteResponse,
 ) {
-	var data LoadBalancerResourceModel
+	var state LoadBalancerResourceModel
 
-	// Read Terraform prior state data into the model
-	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
-
+	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
-	// Delete load balancer via API
-	path := r.client.BuildPath(
-		"/v1/load-balancers/{domain}/{load_balancer_id}", map[string]string{
-			"domain":           data.DomainName.ValueString(),
-			"load_balancer_id": data.ID.ValueString(),
-		},
-	)
+	if r.client == nil {
+		resp.Diagnostics.AddError(
+			"Client Not Configured",
+			"The VergeCloud client is not configured. Please configure the provider before applying.",
+		)
+		return
+	}
 
-	err := r.client.Delete(ctx, path)
-	if err != nil {
+	if state.ID.IsNull() || state.ID.ValueString() == "" {
+		return
+	}
+
+	_, err := r.client.LoadBalancers.Delete(
+		ctx,
+		state.DomainName.ValueString(),
+		state.ID.ValueString(),
+	)
+	if err != nil && !isLoadBalancerNotFound(err) {
 		resp.Diagnostics.AddError(
 			"Client Error",
-			fmt.Sprintf("Unable to delete load balancer, got error: %s", err),
+			fmt.Sprintf("Unable to delete load balancer: %v", err),
 		)
-
-		return
 	}
 }
 
@@ -344,52 +373,17 @@ func (r *LoadBalancerResource) Delete(
 func (r *LoadBalancerResource) ImportState(ctx context.Context, req resource.ImportStateRequest,
 	resp *resource.ImportStateResponse,
 ) {
-	// Import format: domain_name:load_balancer_id
 	parts := strings.Split(req.ID, ":")
 	if len(parts) != ImportIDPartsCount {
 		resp.Diagnostics.AddError(
 			"Invalid Import ID",
 			"Import ID must be in the format: domain_name:load_balancer_id",
 		)
-
 		return
 	}
 
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("domain_name"), parts[0])...)
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), parts[1])...)
-}
-
-// mapLoadBalancerToModel maps a LoadBalancer API response to the Terraform model.
-func (r *LoadBalancerResource) mapLoadBalancerToModel(_ context.Context, lb *models.LoadBalancer,
-	data *LoadBalancerResourceModel, _ *diag.Diagnostics,
-) {
-	data.ID = types.StringValue(lb.ID)
-	data.Name = types.StringValue(lb.Name)
-	data.Description = types.StringValue(lb.Description)
-	data.Enabled = types.BoolValue(lb.Enabled)
-	data.Region = types.StringValue(lb.Region)
-
-	// Map origins
-	data.Origins = make([]LoadBalancerOriginModel, len(lb.Origins))
-	for i, origin := range lb.Origins {
-		data.Origins[i] = LoadBalancerOriginModel{
-			Name:    types.StringValue(origin.Name),
-			Address: types.StringValue(origin.Address),
-			Weight:  types.Int64Value(int64(origin.Weight)),
-			Enabled: types.BoolValue(origin.Enabled),
-		}
-	}
-
-	// Map health check
-	if lb.HealthCheck != nil {
-		data.HealthCheck = &LoadBalancerHealthCheckModel{
-			Enabled:  types.BoolValue(lb.HealthCheck.Enabled),
-			Path:     types.StringValue(lb.HealthCheck.Path),
-			Interval: types.Int64Value(int64(lb.HealthCheck.Interval)),
-			Timeout:  types.Int64Value(int64(lb.HealthCheck.Timeout)),
-			Retries:  types.Int64Value(int64(lb.HealthCheck.Retries)),
-		}
-	}
 }
 
 // buildLoadBalancerAttributes creates the main attributes for the load balancer schema.
@@ -442,7 +436,7 @@ func (r *LoadBalancerResource) buildOriginBlock() schema.ListNestedBlock {
 				},
 				"address": schema.StringAttribute{
 					Required:            true,
-					MarkdownDescription: "Origin server address",
+					MarkdownDescription: "Origin server address. Supports host or host:port formats.",
 				},
 				"weight": schema.Int64Attribute{
 					Optional:            true,
@@ -506,38 +500,454 @@ func (r *LoadBalancerResource) buildLoadBalancerBlocks() map[string]schema.Block
 	}
 }
 
-// convertOriginsToAPI converts Terraform origins to API format.
-func (r *LoadBalancerResource) convertOriginsToAPI(
+func (r *LoadBalancerResource) buildLoadBalancerStore(plan *LoadBalancerResourceModel, defaults loadBalancerDefaults) components.LoadBalancerStore {
+	store := components.LoadBalancerStore{
+		Name:   plan.Name.ValueString(),
+		Method: defaults.method,
+		Status: plan.Enabled.ValueBool(),
+	}
+
+	if desc := plan.Description.ValueString(); desc != "" {
+		store.Description = vergecloud.Pointer(desc)
+	}
+
+	return store
+}
+
+func (r *LoadBalancerResource) buildLoadBalancerUpdate(plan *LoadBalancerResourceModel, lbID string, defaults loadBalancerDefaults) components.LoadBalancer {
+	update := components.LoadBalancer{
+		ID:     vergecloud.Pointer(lbID),
+		Name:   vergecloud.Pointer(plan.Name.ValueString()),
+		Method: vergecloud.Pointer(defaults.method),
+		Status: vergecloud.Pointer(plan.Enabled.ValueBool()),
+	}
+
+	if desc := plan.Description.ValueString(); desc != "" {
+		update.Description = vergecloud.Pointer(desc)
+	}
+
+	return update
+}
+
+func (r *LoadBalancerResource) loadBalancerDefaults(ctx context.Context, domain string) (loadBalancerDefaults, diag.Diagnostics) {
+	defaults := loadBalancerDefaults{
+		method:       defaultLoadBalancerMethod,
+		keepalive:    defaultLoadBalancerKeepalive,
+		nextUpstream: defaultLoadBalancerNextUpstream,
+	}
+
+	var diags diag.Diagnostics
+
+	if r.client == nil {
+		return defaults, diags
+	}
+
+	settingsResp, err := r.client.LoadBalancers.GetSettings(
+		ctx,
+		domain,
+	)
+	if err != nil {
+		diags.AddWarning(
+			"Unable to retrieve load balancer defaults",
+			fmt.Sprintf("Falling back to static defaults due to API error: %v", err),
+		)
+		return defaults, diags
+	}
+
+	if settingsResp == nil || settingsResp.HumaResponseLBSettingResponseBody == nil {
+		return defaults, diags
+	}
+
+	settings := settingsResp.HumaResponseLBSettingResponseBody.GetData()
+
+	if method := settings.GetMethod(); method != nil && *method != "" {
+		defaults.method = *method
+	}
+
+	if keepalive := settings.GetKeepalive(); keepalive != nil && *keepalive != "" {
+		defaults.keepalive = *keepalive
+	}
+
+	if next := settings.GetNextUpstreamTCP(); next != nil && *next != "" {
+		defaults.nextUpstream = *next
+	}
+
+	return defaults, diags
+}
+
+func (r *LoadBalancerResource) ensurePrimaryPool(
+	ctx context.Context,
+	domain, lbID string,
+	plan *LoadBalancerResourceModel,
+	defaults loadBalancerDefaults,
+) diag.Diagnostics {
+	var diags diag.Diagnostics
+
+	pools, err := r.fetchPools(ctx, domain, lbID)
+	if err != nil {
+		diags.AddError(
+			"Client Error",
+			fmt.Sprintf("Unable to retrieve load balancer pools: %v", err),
+		)
+		return diags
+	}
+
+	originStores := convertOriginsToStores(plan.Origins)
+
+	regions := buildRegionSlice(plan.Region)
+
+	if len(pools) == 0 {
+		store := components.LoadBalancerPoolStoreWithOrigin{
+			Name:            plan.Name.ValueString(),
+			Status:          plan.Enabled.ValueBool(),
+			Keepalive:       defaults.keepalive,
+			Method:          defaults.method,
+			NextUpstreamTCP: defaults.nextUpstream,
+		}
+
+		if len(originStores) > 0 || plan.Origins != nil {
+			store.Origins = optionalnullable.From(&originStores)
+		}
+
+		if len(regions) > 0 {
+			store.Regions = optionalnullable.From(&regions)
+		}
+
+		_, err := r.client.LoadBalancers.CreatePool(
+			ctx,
+			domain,
+			lbID,
+			store,
+		)
+		if err != nil {
+			diags.AddError(
+				"Client Error",
+				fmt.Sprintf("Unable to create load balancer pool: %v", err),
+			)
+		}
+
+		return diags
+	}
+
+	primary := pools[0]
+	store := components.LoadBalancerPoolStoreWithOrigin{
+		Name:            fallbackString(primary.GetName(), plan.Name.ValueString()),
+		Status:          plan.Enabled.ValueBool(),
+		Keepalive:       fallbackString(primary.GetKeepalive(), defaults.keepalive),
+		Method:          fallbackString(primary.GetMethod(), defaults.method),
+		NextUpstreamTCP: fallbackString(primary.GetNextUpstreamTCP(), defaults.nextUpstream),
+	}
+
+	if len(originStores) > 0 || plan.Origins != nil {
+		store.Origins = optionalnullable.From(&originStores)
+	}
+
+	if len(regions) > 0 {
+		store.Regions = optionalnullable.From(&regions)
+	}
+
+	if primaryID := primary.GetID(); primaryID != nil && *primaryID != "" {
+		_, err := r.client.LoadBalancers.UpdatePoolWithOrigins(
+			ctx,
+			domain,
+			lbID,
+			*primaryID,
+			store,
+		)
+		if err != nil {
+			diags.AddError(
+				"Client Error",
+				fmt.Sprintf("Unable to update load balancer pool: %v", err),
+			)
+		}
+	} else {
+		diags.AddError(
+			"Client Error",
+			"Unable to update load balancer pool: missing pool identifier.",
+		)
+	}
+
+	return diags
+}
+
+func (r *LoadBalancerResource) refreshLoadBalancerState(
+	ctx context.Context,
 	data *LoadBalancerResourceModel,
-) []models.LoadBalancerOrigin {
-	origins := make([]models.LoadBalancerOrigin, 0, len(data.Origins))
-	for _, origin := range data.Origins {
-		origins = append(
-			origins, models.LoadBalancerOrigin{
-				Name:    origin.Name.ValueString(),
-				Address: origin.Address.ValueString(),
-				Weight:  int(origin.Weight.ValueInt64()),
-				Enabled: origin.Enabled.ValueBool(),
+	fallback *LoadBalancerResourceModel,
+) diag.Diagnostics {
+	var diags diag.Diagnostics
+
+	if r.client == nil {
+		diags.AddError(
+			"Client Not Configured",
+			"The VergeCloud client is not configured. Please configure the provider before applying.",
+		)
+		return diags
+	}
+
+	lb, err := r.fetchLoadBalancer(ctx, data.DomainName.ValueString(), data.ID.ValueString())
+	if err != nil {
+		if isLoadBalancerNotFound(err) {
+			diags.AddError(
+				"Load Balancer Not Found",
+				"The load balancer could not be found. It may have been deleted outside of Terraform.",
+			)
+			return diags
+		}
+		diags.AddError(
+			"Client Error",
+			fmt.Sprintf("Unable to read load balancer: %v", err),
+		)
+		return diags
+	}
+
+	pools, err := r.fetchPools(ctx, data.DomainName.ValueString(), data.ID.ValueString())
+	if err != nil {
+		diags.AddError(
+			"Client Error",
+			fmt.Sprintf("Unable to read load balancer pools: %v", err),
+		)
+		return diags
+	}
+
+	var primary *components.LBPResponse
+	if len(pools) > 0 {
+		primary = &pools[0]
+	}
+
+	r.mapLBResponseToModel(lb, primary, data, fallback)
+
+	return diags
+}
+
+func (r *LoadBalancerResource) fetchLoadBalancer(ctx context.Context, domain, id string) (*components.LBResponse, error) {
+	if domain == "" || id == "" {
+		return nil, fmt.Errorf("domain and load balancer identifier must be provided")
+	}
+
+	resp, err := r.client.LoadBalancers.Get(
+		ctx,
+		domain,
+		id,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	if resp == nil || resp.HumaResponseLBResponseBody == nil {
+		return nil, fmt.Errorf("empty response payload")
+	}
+
+	data := resp.HumaResponseLBResponseBody.GetData()
+	return &data, nil
+}
+
+func (r *LoadBalancerResource) fetchPools(ctx context.Context, domain, lbID string) ([]components.LBPResponse, error) {
+	resp, err := r.client.LoadBalancers.GetPools(
+		ctx,
+		domain,
+		lbID,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	if resp == nil || resp.HumaResponseListLBPResponseBody == nil {
+		return nil, nil
+	}
+
+	return resp.HumaResponseListLBPResponseBody.GetData(), nil
+}
+
+func (r *LoadBalancerResource) mapLBResponseToModel(
+	lb *components.LBResponse,
+	pool *components.LBPResponse,
+	data *LoadBalancerResourceModel,
+	fallback *LoadBalancerResourceModel,
+) {
+	data.DomainName = types.StringValue(data.DomainName.ValueString())
+
+	if lbID := lb.GetID(); lbID != nil {
+		data.ID = types.StringValue(*lbID)
+	}
+
+	if name := lb.GetName(); name != nil && *name != "" {
+		data.Name = types.StringValue(*name)
+	}
+
+	data.Description = types.StringPointerValue(lb.GetDescription())
+	data.Enabled = types.BoolPointerValue(lb.GetStatus())
+
+	if pool != nil {
+		if origins, ok := pool.GetOrigins().GetOrZero(); ok {
+			data.Origins = convertLBOriginsToModel(origins)
+		} else if fallback != nil {
+			data.Origins = fallback.Origins
+		} else {
+			data.Origins = nil
+		}
+
+		if regions, ok := pool.GetRegions().GetOrZero(); ok && len(regions) > 0 {
+			if region := regions[0].GetRegion(); region != nil {
+				data.Region = types.StringValue(*region)
+			} else if regionName := regions[0].GetName(); regionName != nil {
+				data.Region = types.StringValue(*regionName)
+			} else {
+				data.Region = types.StringNull()
+			}
+		} else if fallback != nil {
+			data.Region = fallback.Region
+		} else {
+			data.Region = types.StringNull()
+		}
+
+		// Health check mapping is currently limited to preserving existing state because the API
+		// does not expose structured configuration in the pool update request payload.
+		if fallback != nil && fallback.HealthCheck != nil {
+			data.HealthCheck = fallback.HealthCheck
+		}
+	} else {
+		if fallback != nil {
+			data.Origins = fallback.Origins
+			data.Region = fallback.Region
+			data.HealthCheck = fallback.HealthCheck
+		} else {
+			data.Origins = nil
+			data.Region = types.StringNull()
+			data.HealthCheck = nil
+		}
+	}
+}
+
+func convertOriginsToStores(origins []LoadBalancerOriginModel) []components.LoadBalancerOriginStore {
+	if origins == nil {
+		return nil
+	}
+
+	result := make([]components.LoadBalancerOriginStore, 0, len(origins))
+
+	for _, origin := range origins {
+		host, port := parseOriginAddress(origin.Address.ValueString())
+		protocol := defaultOriginProtocolHTTP
+		if port == defaultOriginPortTLS {
+			protocol = defaultOriginProtocolHTTPS
+		}
+
+		result = append(
+			result, components.LoadBalancerOriginStore{
+				Address:  host,
+				Name:     vergecloud.Pointer(origin.Name.ValueString()),
+				Port:     port,
+				Protocol: protocol,
+				Status:   origin.Enabled.ValueBool(),
+				Weight:   int(origin.Weight.ValueInt64()),
 			},
 		)
 	}
 
-	return origins
+	return result
 }
 
-// convertHealthCheckToAPI converts Terraform health check to API format.
-func (r *LoadBalancerResource) convertHealthCheckToAPI(
-	data *LoadBalancerResourceModel,
-) *models.LoadBalancerHealthCheck {
-	if data.HealthCheck == nil {
+func convertLBOriginsToModel(origins []components.LBOrigin) []LoadBalancerOriginModel {
+	if origins == nil {
 		return nil
 	}
 
-	return &models.LoadBalancerHealthCheck{
-		Enabled:  data.HealthCheck.Enabled.ValueBool(),
-		Path:     data.HealthCheck.Path.ValueString(),
-		Interval: int(data.HealthCheck.Interval.ValueInt64()),
-		Timeout:  int(data.HealthCheck.Timeout.ValueInt64()),
-		Retries:  int(data.HealthCheck.Retries.ValueInt64()),
+	result := make([]LoadBalancerOriginModel, 0, len(origins))
+
+	for _, origin := range origins {
+		addr := ""
+		if host := origin.GetAddress(); host != nil {
+			addr = *host
+		}
+
+		if port := origin.GetPort(); port != nil && *port != 0 {
+			if addr != "" && *port != defaultOriginPort {
+				addr = fmt.Sprintf("%s:%d", addr, *port)
+			}
+		}
+
+		model := LoadBalancerOriginModel{
+			Name:    types.StringPointerValue(origin.GetName()),
+			Address: types.StringValue(addr),
+			Enabled: types.BoolPointerValue(origin.GetStatus()),
+		}
+
+		model.Weight = types.Int64PointerValue(intPointerToInt64(origin.GetWeight()))
+
+		result = append(result, model)
 	}
+
+	return result
+}
+
+func intPointerToInt64(value *int) *int64 {
+	if value == nil {
+		return nil
+	}
+	v := int64(*value)
+	return &v
+}
+
+func parseOriginAddress(address string) (string, int) {
+	if address == "" {
+		return "", defaultOriginPort
+	}
+
+	// Attempt to parse host:port while handling IPv6 notation.
+	if strings.Contains(address, ":") {
+		host, portStr, err := net.SplitHostPort(address)
+		if err == nil {
+			if port, convErr := parsePort(portStr); convErr == nil {
+				return host, port
+			}
+		}
+	}
+
+	return address, defaultOriginPort
+}
+
+func parsePort(value string) (int, error) {
+	port, err := strconv.Atoi(value)
+	if err != nil {
+		return 0, err
+	}
+	if port <= 0 || port > 65535 {
+		return 0, fmt.Errorf("invalid port %d", port)
+	}
+	return port, nil
+}
+
+func buildRegionSlice(region types.String) []string {
+	if region.IsNull() || region.ValueString() == "" {
+		return nil
+	}
+	return []string{region.ValueString()}
+}
+
+func fallbackString(value *string, fallback string) string {
+	if value != nil && *value != "" {
+		return *value
+	}
+	return fallback
+}
+
+func isLoadBalancerNotFound(err error) bool {
+	var apiErr *apierrors.ErrorModel
+	if errors.As(err, &apiErr) {
+		if apiErr.Status != nil && *apiErr.Status == 404 {
+			return true
+		}
+	}
+
+	return IsNotFoundError(err)
+}
+
+func isLoadBalancerNotFoundDiagnostics(diags diag.Diagnostics) bool {
+	for _, d := range diags {
+		if d.Severity() == diag.SeverityError && strings.Contains(strings.ToLower(d.Detail()), "not found") {
+			return true
+		}
+	}
+	return false
 }

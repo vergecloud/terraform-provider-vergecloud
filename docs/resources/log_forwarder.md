@@ -1,5 +1,5 @@
 ---
-page_title: "vergecloud_log_forwarder Resource - terraform-provider-vergecloud"
+page_title: "vergecloud_log_forwarder Resource - vergecloud"
 subcategory: ""
 description: |-
   Log forwarder resource for VergeCloud CDN
@@ -16,14 +16,14 @@ Log forwarder resource for VergeCloud CDN
 
 ### Required
 
-- `destination` (String) Log destination (URL, endpoint, etc.)
+- `destination` (String) Log destination (for example `host:port` for syslog or `s3://bucket/path`).
 - `domain_name` (String) Domain name
 - `name` (String) Log forwarder name
-- `type` (String) Log forwarder type (syslog, http, s3, elasticsearch, etc.)
+- `type` (String) Log forwarder connection type (for example `syslog` or `s3`).
 
 ### Optional
 
-- `config` (Map of String) Log forwarder configuration parameters
+- `config` (Map of String) Log forwarder configuration parameters.
 - `description` (String) Log forwarder description
 - `enabled` (Boolean) Whether the log forwarder is enabled
 

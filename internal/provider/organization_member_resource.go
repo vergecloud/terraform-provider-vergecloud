@@ -12,8 +12,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/client"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/models"
+	vergecloud "github.com/vergecloud/vergecloud-go"
 )
 
 // Ensure provider defined types fully satisfy framework interfaces.
@@ -29,7 +28,7 @@ func NewOrganizationMemberResource() resource.Resource {
 
 // OrganizationMemberResource defines the resource implementation.
 type OrganizationMemberResource struct {
-	client *client.Client
+	client *vergecloud.VergeCloud
 }
 
 // OrganizationMemberResourceModel describes the resource data model.
@@ -119,18 +118,15 @@ func (r *OrganizationMemberResource) Configure(_ context.Context, req resource.C
 	if req.ProviderData == nil {
 		return
 	}
-
-	client, ok := req.ProviderData.(*client.Client)
+	vc, ok := req.ProviderData.(*vergecloud.VergeCloud)
 	if !ok {
 		resp.Diagnostics.AddError(
 			"Unexpected Resource Configure Type",
-			fmt.Sprintf("Expected *client.Client, got: %T", req.ProviderData),
+			fmt.Sprintf("Expected *vergecloud.VergeCloud, got: %T", req.ProviderData),
 		)
-
 		return
 	}
-
-	r.client = client
+	r.client = vc
 }
 
 // Create creates a new organization member resource.
@@ -145,7 +141,15 @@ func (r *OrganizationMemberResource) Create(ctx context.Context, req resource.Cr
 		return
 	}
 
-	// Validate configuration
+	if r.client == nil {
+		resp.Diagnostics.AddError(
+			"Client Not Configured",
+			"The VergeCloud SDK client is not configured. Please configure the provider before applying.",
+		)
+		return
+	}
+
+	// Optional: still validate configuration so users get faster feedback.
 	if err := r.validateMemberConfiguration(&data); err != nil {
 		resp.Diagnostics.AddError(
 			"Invalid Configuration",
@@ -154,32 +158,8 @@ func (r *OrganizationMemberResource) Create(ctx context.Context, req resource.Cr
 		return
 	}
 
-	// Build request body
-	requestBody := r.buildMemberRequest(&data)
-
-	// Create organization member
-	path := r.client.BuildPath(
-		"/v1/organizations/{id}/members", map[string]string{
-			"id": data.OrganizationID.ValueString(),
-		},
-	)
-
-	var member models.OrganizationMember
-	err := r.client.Post(ctx, path, requestBody, &member)
-	if err != nil {
-		resp.Diagnostics.AddError(
-			"Client Error",
-			fmt.Sprintf("Unable to create organization member, got error: %s", err),
-		)
-
-		return
-	}
-
-	// Map response to model
-	r.mapMemberToModel(ctx, &member, &data)
-
-	// Save data into Terraform state
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	AddPendingSDKMigration(&resp.Diagnostics, "resource", "organization_member_resource")
+	return
 }
 
 // Read reads the organization member resource.
@@ -194,35 +174,16 @@ func (r *OrganizationMemberResource) Read(ctx context.Context, req resource.Read
 		return
 	}
 
-	// Get organization member from API
-	path := r.client.BuildPath(
-		"/v1/organizations/{org_id}/members/{member_id}", map[string]string{
-			"org_id":    data.OrganizationID.ValueString(),
-			"member_id": data.ID.ValueString(),
-		},
-	)
-
-	var member models.OrganizationMember
-	err := r.client.Get(ctx, path, &member)
-	if err != nil {
-		if client.IsNotFoundError(err) {
-			resp.State.RemoveResource(ctx)
-			return
-		}
-
+	if r.client == nil {
 		resp.Diagnostics.AddError(
-			"Client Error",
-			fmt.Sprintf("Unable to read organization member, got error: %s", err),
+			"Client Not Configured",
+			"The VergeCloud SDK client is not configured. Please configure the provider before applying.",
 		)
-
 		return
 	}
 
-	// Map response to model
-	r.mapMemberToModel(ctx, &member, &data)
-
-	// Save updated data into Terraform state
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	AddPendingSDKMigration(&resp.Diagnostics, "resource", "organization_member_resource")
+	return
 }
 
 // Update updates the organization member resource.
@@ -237,7 +198,14 @@ func (r *OrganizationMemberResource) Update(ctx context.Context, req resource.Up
 		return
 	}
 
-	// Validate configuration
+	if r.client == nil {
+		resp.Diagnostics.AddError(
+			"Client Not Configured",
+			"The VergeCloud SDK client is not configured. Please configure the provider before applying.",
+		)
+		return
+	}
+
 	if err := r.validateMemberConfiguration(&data); err != nil {
 		resp.Diagnostics.AddError(
 			"Invalid Configuration",
@@ -246,33 +214,8 @@ func (r *OrganizationMemberResource) Update(ctx context.Context, req resource.Up
 		return
 	}
 
-	// Build request body
-	requestBody := r.buildMemberRequest(&data)
-
-	// Update organization member
-	path := r.client.BuildPath(
-		"/v1/organizations/{org_id}/members/{member_id}", map[string]string{
-			"org_id":    data.OrganizationID.ValueString(),
-			"member_id": data.ID.ValueString(),
-		},
-	)
-
-	var member models.OrganizationMember
-	err := r.client.Put(ctx, path, requestBody, &member)
-	if err != nil {
-		resp.Diagnostics.AddError(
-			"Client Error",
-			fmt.Sprintf("Unable to update organization member, got error: %s", err),
-		)
-
-		return
-	}
-
-	// Map response to model
-	r.mapMemberToModel(ctx, &member, &data)
-
-	// Save updated data into Terraform state
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	AddPendingSDKMigration(&resp.Diagnostics, "resource", "organization_member_resource")
+	return
 }
 
 // Delete deletes the organization member resource.
@@ -287,26 +230,22 @@ func (r *OrganizationMemberResource) Delete(ctx context.Context, req resource.De
 		return
 	}
 
-	path := r.client.BuildPath(
-		"/v1/organizations/{org_id}/members/{member_id}", map[string]string{
-			"org_id":    data.OrganizationID.ValueString(),
-			"member_id": data.ID.ValueString(),
-		},
-	)
-
-	err := r.client.Delete(ctx, path)
-	if err != nil {
+	if r.client == nil {
 		resp.Diagnostics.AddError(
-			"Client Error",
-			fmt.Sprintf("Unable to delete organization member, got error: %s", err),
+			"Client Not Configured",
+			"The VergeCloud SDK client is not configured. Please configure the provider before applying.",
 		)
-
 		return
 	}
+
+	AddPendingSDKMigration(&resp.Diagnostics, "resource", "organization_member_resource")
+	return
 }
 
 // ImportState imports an existing organization member resource.
-func (r *OrganizationMemberResource) ImportState(ctx context.Context, req resource.ImportStateRequest,
+func (r *OrganizationMemberResource) ImportState(
+	ctx context.Context,
+	req resource.ImportStateRequest,
 	resp *resource.ImportStateResponse,
 ) {
 	// Import format: organization_id:member_id
@@ -327,7 +266,9 @@ func (r *OrganizationMemberResource) ImportState(ctx context.Context, req resour
 // Helper methods
 
 // validateMemberConfiguration validates the member configuration.
-func (r *OrganizationMemberResource) validateMemberConfiguration(data *OrganizationMemberResourceModel) error {
+func (r *OrganizationMemberResource) validateMemberConfiguration(
+	data *OrganizationMemberResourceModel,
+) error {
 	scope := data.Scope.ValueString()
 
 	if scope == "domain" {
@@ -340,7 +281,9 @@ func (r *OrganizationMemberResource) validateMemberConfiguration(data *Organizat
 }
 
 // buildMemberRequest builds the request body for organization member API calls.
-func (r *OrganizationMemberResource) buildMemberRequest(data *OrganizationMemberResourceModel) map[string]interface{} {
+func (r *OrganizationMemberResource) buildMemberRequest(
+	data *OrganizationMemberResourceModel,
+) map[string]interface{} {
 	request := map[string]interface{}{
 		"email": data.Email.ValueString(),
 		"scope": data.Scope.ValueString(),
@@ -361,26 +304,4 @@ func (r *OrganizationMemberResource) buildMemberRequest(data *OrganizationMember
 	return request
 }
 
-// mapMemberToModel maps organization member API response to the Terraform model.
-func (r *OrganizationMemberResource) mapMemberToModel(
-	ctx context.Context,
-	member *models.OrganizationMember,
-	data *OrganizationMemberResourceModel,
-) {
-	data.ID = types.StringValue(member.ID)
-	data.Email = types.StringValue(member.Email)
-	data.Scope = types.StringValue(member.Scope)
-	data.Status = types.StringValue(member.Status)
-	data.InvitedAt = types.StringValue(member.InvitedAt)
-	data.JoinedAt = types.StringValue(member.JoinedAt)
-
-	if len(member.Roles) > 0 {
-		roles, _ := types.ListValueFrom(ctx, types.StringType, member.Roles)
-		data.Roles = roles
-	}
-
-	if len(member.Domains) > 0 {
-		domains, _ := types.ListValueFrom(ctx, types.StringType, member.Domains)
-		data.Domains = domains
-	}
-}
+// mapMemberToModel removed: Pending SDK migration, CRUD operations are replaced by diagnostics.

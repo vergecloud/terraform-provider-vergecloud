@@ -1,13 +1,13 @@
 ---
-page_title: "vergecloud_domain Resource - terraform-provider-vergecloud"
+page_title: "vergecloud_domain Resource - vergecloud"
 subcategory: ""
 description: |-
-  Domain resource for VergeCloud CDN
+  Adopts an existing VergeCloud domain into Terraform state.
 ---
 
 # vergecloud_domain (Resource)
 
-Domain resource for VergeCloud CDN
+Adopts an existing VergeCloud domain into Terraform state.
 
 ## Example Usage
 
@@ -23,20 +23,20 @@ resource "vergecloud_domain" "example_domain" {
 
 ### Required
 
-- `name` (String) Domain name
+- `name` (String) Domain name.
 
 ### Optional
 
-- `domain_type` (String) Type of domain (e.g., 'full', 'partial')
+- `domain_type` (String) Type of domain (for example `full`, `partial`).
 
 ### Read-Only
 
-- `created_at` (String) Domain creation timestamp
-- `id` (String) Domain identifier
-- `is_active` (Boolean) Whether the domain is active
-- `name_servers` (List of String) Name servers for the domain
-- `status` (String) Domain status
-- `updated_at` (String) Domain last update timestamp
+- `created_at` (String) Domain creation timestamp.
+- `id` (String) Domain identifier.
+- `is_active` (Boolean) Whether the domain is active.
+- `name_servers` (List of String) Name server keys associated with the domain.
+- `status` (String) Domain status.
+- `updated_at` (String) Domain last update timestamp.
 
 ## Import
 

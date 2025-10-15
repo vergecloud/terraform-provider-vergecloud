@@ -2,35 +2,36 @@ package provider
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"strings"
+	"time"
 
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/client"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/models"
+	"github.com/vergecloud/vergecloud-go"
+	"github.com/vergecloud/vergecloud-go/models/apierrors"
+	"github.com/vergecloud/vergecloud-go/models/components"
 )
 
-// Ensure provider defined types fully satisfy framework interfaces.
 var (
 	_ resource.Resource                = &DomainResource{}
 	_ resource.ResourceWithImportState = &DomainResource{}
 )
 
-// NewDomainResource creates a new domain resource.
 func NewDomainResource() resource.Resource {
 	return &DomainResource{}
 }
 
-// DomainResource defines the resource implementation.
 type DomainResource struct {
-	client *client.Client
+	client *vergecloud.VergeCloud
 }
 
-// DomainResourceModel describes the resource data model.
 type DomainResourceModel struct {
 	NameServers types.List   `tfsdk:"name_servers"`
 	ID          types.String `tfsdk:"id"`
@@ -42,87 +43,80 @@ type DomainResourceModel struct {
 	IsActive    types.Bool   `tfsdk:"is_active"`
 }
 
-// Metadata sets the resource type name.
-func (r *DomainResource) Metadata(
-	_ context.Context,
-	req resource.MetadataRequest,
+func (r *DomainResource) Metadata(_ context.Context, req resource.MetadataRequest,
 	resp *resource.MetadataResponse,
 ) {
 	resp.TypeName = req.ProviderTypeName + "_domain"
 }
 
-// Schema defines the schema for the domain resource.
 func (r *DomainResource) Schema(
 	_ context.Context,
 	_ resource.SchemaRequest,
 	resp *resource.SchemaResponse,
 ) {
 	resp.Schema = schema.Schema{
-		// This description is used by the documentation generator and the language server.
-		MarkdownDescription: "Domain resource for VergeCloud CDN",
+		MarkdownDescription: "Adopts an existing VergeCloud domain into Terraform state.",
 
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:            true,
-				MarkdownDescription: "Domain identifier",
+				MarkdownDescription: "Domain identifier.",
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
 				},
 			},
 			"name": schema.StringAttribute{
-				MarkdownDescription: "Domain name",
+				MarkdownDescription: "Domain name.",
 				Required:            true,
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.RequiresReplace(),
 				},
 			},
 			"domain_type": schema.StringAttribute{
-				MarkdownDescription: "Type of domain (e.g., 'full', 'partial')",
+				MarkdownDescription: "Type of domain (for example `full`, `partial`).",
 				Optional:            true,
 				Computed:            true,
 			},
 			"status": schema.StringAttribute{
-				MarkdownDescription: "Domain status",
+				MarkdownDescription: "Domain status.",
 				Computed:            true,
 			},
 			"is_active": schema.BoolAttribute{
-				MarkdownDescription: "Whether the domain is active",
+				MarkdownDescription: "Whether the domain is active.",
 				Computed:            true,
 			},
 			"name_servers": schema.ListAttribute{
-				MarkdownDescription: "Name servers for the domain",
+				MarkdownDescription: "Name server keys associated with the domain.",
 				Computed:            true,
 				ElementType:         types.StringType,
 			},
 			"created_at": schema.StringAttribute{
-				MarkdownDescription: "Domain creation timestamp",
+				MarkdownDescription: "Domain creation timestamp.",
 				Computed:            true,
 			},
 			"updated_at": schema.StringAttribute{
-				MarkdownDescription: "Domain last update timestamp",
+				MarkdownDescription: "Domain last update timestamp.",
 				Computed:            true,
 			},
 		},
 	}
 }
 
-// Configure sets up the domain resource with the provider client.
-func (r *DomainResource) Configure(
-	_ context.Context,
-	req resource.ConfigureRequest,
+func (r *DomainResource) Configure(_ context.Context, req resource.ConfigureRequest,
 	resp *resource.ConfigureResponse,
 ) {
-	// Prevent panic if the provider has not been configured.
 	if req.ProviderData == nil {
 		return
 	}
 
-	client, ok := req.ProviderData.(*client.Client)
-
+	client, ok := req.ProviderData.(*vergecloud.VergeCloud)
 	if !ok {
 		resp.Diagnostics.AddError(
 			"Unexpected Resource Configure Type",
-			CreateClientTypeErrorMessage(req.ProviderData),
+			fmt.Sprintf(
+				"Expected *vergecloud.VergeCloud, got: %T. Please report this issue to the provider developers.",
+				req.ProviderData,
+			),
 		)
 
 		return
@@ -131,7 +125,6 @@ func (r *DomainResource) Configure(
 	r.client = client
 }
 
-// Create creates a new domain resource.
 func (r *DomainResource) Create(
 	ctx context.Context,
 	req resource.CreateRequest,
@@ -139,67 +132,40 @@ func (r *DomainResource) Create(
 ) {
 	var data DomainResourceModel
 
-	// Read Terraform plan data into the model
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
 
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
-	// Create API request
-	createReq := models.CreateDomainRequest{
-		Domain:     data.Name.ValueString(),
-		DomainType: data.DomainType.ValueString(),
-	}
-
-	// Call API
-	var domain models.Domain
-
-	err := r.client.Post(ctx, "/v1/domains", createReq, &domain)
-	if err != nil {
+	if r.client == nil {
 		resp.Diagnostics.AddError(
-			"Client Error",
-			fmt.Sprintf("Unable to create domain, got error: %s", err),
+			"Client Not Configured",
+			"The VergeCloud client is not configured. Please configure the provider before applying.",
 		)
-
 		return
 	}
 
-	// Map response back to schema
-	data.ID = types.StringValue(domain.ID)
-	data.Name = types.StringValue(domain.Name)
-	data.DomainType = types.StringValue(domain.DomainType)
-	data.Status = types.StringValue(domain.Status)
-	data.IsActive = types.BoolValue(domain.IsActive)
-
-	if domain.CreatedAt.IsZero() {
-		data.CreatedAt = types.StringNull()
-	} else {
-		data.CreatedAt = types.StringValue(domain.CreatedAt.Format("2006-01-02T15:04:05Z"))
+	name := data.Name.ValueString()
+	if name == "" {
+		resp.Diagnostics.AddError(
+			"Missing Domain Name",
+			"A domain name must be provided to adopt an existing VergeCloud domain.",
+		)
+		return
 	}
 
-	if domain.UpdatedAt.IsZero() {
-		data.UpdatedAt = types.StringNull()
-	} else {
-		data.UpdatedAt = types.StringValue(domain.UpdatedAt.Format("2006-01-02T15:04:05Z"))
-	}
-
-	// Convert name servers to list
-	nameServers := make([]types.String, len(domain.NameServers))
-	for i, ns := range domain.NameServers {
-		nameServers[i] = types.StringValue(ns)
-	}
-
-	nameServersList, diags := types.ListValueFrom(ctx, types.StringType, nameServers)
+	domain, diags := r.lookupDomain(ctx, name)
 	resp.Diagnostics.Append(diags...)
-
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
-	data.NameServers = nameServersList
+	r.applyAPIDomain(ctx, domain, &data, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 
-	// Save data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -210,124 +176,148 @@ func (r *DomainResource) Read(
 ) {
 	var data DomainResourceModel
 
-	// Read Terraform prior state data into the model
 	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
-
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
-	// Get domain from API
-	var domain models.Domain
-
-	path := r.client.BuildPath(
-		"/v1/domains/{domain}", map[string]string{
-			"domain": data.Name.ValueString(),
-		},
-	)
-
-	err := r.client.Get(ctx, path, &domain)
-	if err != nil {
-		if client.IsNotFoundError(err) {
-			resp.State.RemoveResource(ctx)
-			return
-		}
-
+	if r.client == nil {
 		resp.Diagnostics.AddError(
-			"Client Error",
-			fmt.Sprintf("Unable to read domain, got error: %s", err),
+			"Client Not Configured",
+			"The VergeCloud client is not configured. Please configure the provider before applying.",
 		)
-
 		return
 	}
 
-	// Map response back to schema
-	data.ID = types.StringValue(domain.ID)
-	data.Name = types.StringValue(domain.Name)
-	data.DomainType = types.StringValue(domain.DomainType)
-	data.Status = types.StringValue(domain.Status)
-	data.IsActive = types.BoolValue(domain.IsActive)
-
-	if domain.CreatedAt.IsZero() {
-		data.CreatedAt = types.StringNull()
-	} else {
-		data.CreatedAt = types.StringValue(domain.CreatedAt.Format("2006-01-02T15:04:05Z"))
-	}
-
-	if domain.UpdatedAt.IsZero() {
-		data.UpdatedAt = types.StringNull()
-	} else {
-		data.UpdatedAt = types.StringValue(domain.UpdatedAt.Format("2006-01-02T15:04:05Z"))
-	}
-
-	// Convert name servers to list
-	nameServers := make([]types.String, len(domain.NameServers))
-	for i, ns := range domain.NameServers {
-		nameServers[i] = types.StringValue(ns)
-	}
-
-	nameServersList, diags := types.ListValueFrom(ctx, types.StringType, nameServers)
+	name := data.Name.ValueString()
+	domain, diags := r.lookupDomain(ctx, name)
 	resp.Diagnostics.Append(diags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	if domain == nil {
+		resp.State.RemoveResource(ctx)
+		return
+	}
 
+	r.applyAPIDomain(ctx, domain, &data, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
-	data.NameServers = nameServersList
-
-	// Save updated data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
-// Update updates an existing domain resource.
 func (r *DomainResource) Update(
 	_ context.Context,
 	_ resource.UpdateRequest,
 	resp *resource.UpdateResponse,
 ) {
-	// Domain resource doesn't support updates - it requires replacement
 	resp.Diagnostics.AddError(
 		"Update Not Supported",
-		"Domain resource does not support updates. Changes require replacement.",
+		"VergeCloud domains cannot be managed via Terraform. Update the domain in VergeCloud and re-run Terraform to refresh state.",
 	)
 }
 
-// Delete deletes a domain resource.
 func (r *DomainResource) Delete(
-	ctx context.Context,
-	req resource.DeleteRequest,
-	resp *resource.DeleteResponse,
+	_ context.Context,
+	_ resource.DeleteRequest,
+	_ *resource.DeleteResponse,
 ) {
-	var data DomainResourceModel
-
-	// Read Terraform prior state data into the model
-	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	// Delete domain via API
-	path := r.client.BuildPath(
-		"/v1/domains/{domain}", map[string]string{
-			"domain": data.Name.ValueString(),
-		},
-	)
-
-	err := r.client.Delete(ctx, path)
-	if err != nil {
-		resp.Diagnostics.AddError(
-			"Client Error",
-			fmt.Sprintf("Unable to delete domain, got error: %s", err),
-		)
-
-		return
-	}
+	// Deletion is intentionally a no-op to avoid removing the remote domain.
+	// Terraform state will drop the resource automatically.
 }
 
-// ImportState imports an existing domain resource.
 func (r *DomainResource) ImportState(ctx context.Context, req resource.ImportStateRequest,
 	resp *resource.ImportStateResponse,
 ) {
 	resource.ImportStatePassthroughID(ctx, path.Root("name"), req, resp)
+}
+
+func (r *DomainResource) lookupDomain(
+	ctx context.Context,
+	name string,
+) (*components.Domain, diag.Diagnostics) {
+	var diags diag.Diagnostics
+
+	apiResp, err := r.client.Domains.Get(
+		ctx,
+		name,
+	)
+	if err != nil {
+		if isDomainNotFound(err) {
+			return nil, diags
+		}
+
+		diags.AddError(
+			"Client Error",
+			fmt.Sprintf("Unable to read domain %q: %v", name, err),
+		)
+		return nil, diags
+	}
+
+	if apiResp == nil || apiResp.HumaResponseDomainBody == nil {
+		diags.AddError(
+			"Client Error",
+			fmt.Sprintf("Unable to read domain %q: empty response payload.", name),
+		)
+		return nil, diags
+	}
+
+	domain := apiResp.HumaResponseDomainBody.Data
+	return &domain, diags
+}
+
+func (r *DomainResource) applyAPIDomain(
+	ctx context.Context,
+	domain *components.Domain,
+	data *DomainResourceModel,
+	diags *diag.Diagnostics,
+) {
+	if domain == nil {
+		return
+	}
+
+	data.ID = types.StringValue(domain.GetID())
+	data.Name = types.StringValue(domain.GetName())
+	data.DomainType = types.StringValue(domain.GetType())
+	data.Status = types.StringValue(domain.GetStatus())
+	data.IsActive = types.BoolValue(strings.EqualFold(domain.GetStatus(), "active"))
+
+	if list, listDiags := types.ListValueFrom(ctx, types.StringType, domain.GetNsKeys()); listDiags.HasError() {
+		diags.Append(listDiags...)
+	} else {
+		data.NameServers = list
+	}
+
+	data.CreatedAt = timestampToString(domain.GetCreatedAt())
+	data.UpdatedAt = timestampToString(domain.GetUpdatedAt())
+}
+
+func timestampToString(ts *int64) types.String {
+	if ts == nil {
+		return types.StringNull()
+	}
+
+	value := *ts
+	var t time.Time
+	switch {
+	case value > 1_000_000_000_000: // Assume milliseconds
+		t = time.UnixMilli(value).UTC()
+	default: // Assume seconds
+		t = time.Unix(value, 0).UTC()
+	}
+
+	return types.StringValue(t.Format(time.RFC3339))
+}
+
+func isDomainNotFound(err error) bool {
+	var apiErr *apierrors.ErrorModel
+	if errors.As(err, &apiErr) {
+		if apiErr.Status != nil && *apiErr.Status == 404 {
+			return true
+		}
+	}
+
+	return IsNotFoundError(err)
 }

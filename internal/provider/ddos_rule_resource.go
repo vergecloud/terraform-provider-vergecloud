@@ -2,9 +2,11 @@ package provider
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -12,27 +14,25 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/client"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/models"
+	"github.com/vergecloud/vergecloud-go"
+	"github.com/vergecloud/vergecloud-go/models/apierrors"
+	"github.com/vergecloud/vergecloud-go/models/components"
+	"github.com/vergecloud/vergecloud-go/models/operations"
 )
 
-// Ensure provider defined types fully satisfy framework interfaces.
 var (
 	_ resource.Resource                = &DdosRuleResource{}
 	_ resource.ResourceWithImportState = &DdosRuleResource{}
 )
 
-// NewDdosRuleResource creates a new DDoS rule resource.
 func NewDdosRuleResource() resource.Resource {
 	return &DdosRuleResource{}
 }
 
-// DdosRuleResource defines the resource implementation.
 type DdosRuleResource struct {
-	client *client.Client
+	client *vergecloud.VergeCloud
 }
 
-// DdosRuleResourceModel describes the resource data model.
 type DdosRuleResourceModel struct {
 	DomainName  types.String `tfsdk:"domain_name"`
 	ID          types.String `tfsdk:"id"`
@@ -43,62 +43,59 @@ type DdosRuleResourceModel struct {
 	Sources     types.List   `tfsdk:"sources"`
 }
 
-// Metadata sets the resource type name.
 func (r *DdosRuleResource) Metadata(_ context.Context, req resource.MetadataRequest,
 	resp *resource.MetadataResponse,
 ) {
 	resp.TypeName = req.ProviderTypeName + "_ddos_rule"
 }
 
-// Schema defines the schema for the resource.
 func (r *DdosRuleResource) Schema(_ context.Context, _ resource.SchemaRequest,
 	resp *resource.SchemaResponse,
 ) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "DDoS protection rule for a domain.",
+		MarkdownDescription: "Manages a VergeCloud DDoS protection rule.",
 		Attributes: map[string]schema.Attribute{
 			"domain_name": schema.StringAttribute{
 				Required:            true,
-				MarkdownDescription: "Domain name",
+				MarkdownDescription: "Domain name the rule belongs to.",
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.RequiresReplace(),
 				},
 			},
 			"id": schema.StringAttribute{
 				Computed:            true,
-				MarkdownDescription: "DDoS rule identifier",
+				MarkdownDescription: "DDoS rule identifier.",
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
 				},
 			},
 			"url_pattern": schema.StringAttribute{
 				Required:            true,
-				MarkdownDescription: "URL pattern to match for this rule",
+				MarkdownDescription: "Glob-style URL pattern matched by this rule.",
 			},
 			"action": schema.StringAttribute{
 				Required:            true,
-				MarkdownDescription: "Action to take when rule matches (allow, block, challenge)",
+				MarkdownDescription: "Action applied when the rule matches (`protect` or `passthrough`).",
 			},
 			"description": schema.StringAttribute{
 				Optional:            true,
-				MarkdownDescription: "Description of the DDoS rule",
+				MarkdownDescription: "Optional description for the rule.",
 			},
 			"is_enabled": schema.BoolAttribute{
 				Optional:            true,
 				Computed:            true,
 				Default:             booldefault.StaticBool(true),
-				MarkdownDescription: "Enable this DDoS rule",
+				MarkdownDescription: "Whether the rule is enabled.",
 			},
 			"sources": schema.ListAttribute{
 				Optional:            true,
 				ElementType:         types.StringType,
-				MarkdownDescription: "List of source IPs or CIDR blocks to apply this rule to",
+				MarkdownDescription: "Optional list of source IPs or CIDR blocks targeted by the rule.",
 			},
 		},
 	}
 }
 
-// Configure configures the resource.
 func (r *DdosRuleResource) Configure(_ context.Context, req resource.ConfigureRequest,
 	resp *resource.ConfigureResponse,
 ) {
@@ -106,11 +103,11 @@ func (r *DdosRuleResource) Configure(_ context.Context, req resource.ConfigureRe
 		return
 	}
 
-	client, ok := req.ProviderData.(*client.Client)
+	client, ok := req.ProviderData.(*vergecloud.VergeCloud)
 	if !ok {
 		resp.Diagnostics.AddError(
 			"Unexpected Resource Configure Type",
-			fmt.Sprintf("Expected *client.Client, got: %T", req.ProviderData),
+			fmt.Sprintf("Expected *vergecloud.VergeCloud, got: %T", req.ProviderData),
 		)
 
 		return
@@ -119,164 +116,290 @@ func (r *DdosRuleResource) Configure(_ context.Context, req resource.ConfigureRe
 	r.client = client
 }
 
-// Create creates a new DDoS rule resource.
 func (r *DdosRuleResource) Create(ctx context.Context, req resource.CreateRequest,
 	resp *resource.CreateResponse,
 ) {
 	var data DdosRuleResourceModel
 
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
-
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
-	// Build request body
-	requestBody := r.buildDdosRuleRequest(&data)
-
-	// Create DDoS rule
-	path := r.client.BuildPath("/v1/ddos/{domain}/rules", map[string]string{
-		"domain": data.DomainName.ValueString(),
-	})
-
-	var ddosRule models.DdosRule
-	err := r.client.Post(ctx, path, requestBody, &ddosRule)
-	if err != nil {
+	if r.client == nil {
 		resp.Diagnostics.AddError(
-			"Client Error",
-			fmt.Sprintf("Unable to create DDoS rule, got error: %s", err),
+			"Client Not Configured",
+			"The VergeCloud client is not configured. Please configure the provider before applying.",
 		)
-
 		return
 	}
 
-	// Map response to model
-	r.mapDdosRuleToModel(ctx, &ddosRule, &data)
+	domain := data.DomainName.ValueString()
+	actionEnum, err := mapCreateAction(data.Action.ValueString())
+	if err != nil {
+		resp.Diagnostics.AddError("Invalid Action", err.Error())
+		return
+	}
 
-	// Save data into Terraform state
+	request := operations.DdosRuleCreate{
+		Action:     actionEnum,
+		URLPattern: data.URLPattern.ValueString(),
+	}
+
+	if !data.Description.IsNull() && !data.Description.IsUnknown() {
+		reqDescription := data.Description.ValueString()
+		request.Description = vergecloud.Pointer(reqDescription)
+	}
+
+	if !data.IsEnabled.IsNull() && !data.IsEnabled.IsUnknown() {
+		reqEnabled := data.IsEnabled.ValueBool()
+		request.IsEnabled = vergecloud.Pointer(reqEnabled)
+	}
+
+	if !data.Sources.IsNull() && !data.Sources.IsUnknown() {
+		var sources []string
+		diags := data.Sources.ElementsAs(ctx, &sources, false)
+		resp.Diagnostics.Append(diags...)
+		if resp.Diagnostics.HasError() {
+			return
+		}
+
+		if len(sources) > 0 {
+			request.Sources = sources
+		}
+	}
+
+	apiResp, err := r.client.Ddos.CreateRule(
+		ctx,
+		domain,
+		request,
+	)
+	if err != nil {
+		resp.Diagnostics.AddError(
+			"Client Error",
+			fmt.Sprintf("Unable to create DDoS rule: %v", err),
+		)
+		return
+	}
+
+	if apiResp == nil || apiResp.HumaResponseDdosRuleBody == nil {
+		resp.Diagnostics.AddError(
+			"Client Error",
+			"Unable to create DDoS rule: empty response payload.",
+		)
+		return
+	}
+
+	rule := apiResp.HumaResponseDdosRuleBody.Data
+	r.applyAPIRule(ctx, &rule, &data, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	data.DomainName = types.StringValue(domain)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
-// Read reads the DDoS rule resource.
 func (r *DdosRuleResource) Read(ctx context.Context, req resource.ReadRequest,
 	resp *resource.ReadResponse,
 ) {
 	var data DdosRuleResourceModel
 
 	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
-
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
-	// Get DDoS rule from API
-	path := r.client.BuildPath("/v1/ddos/{domain}/rules/{id}", map[string]string{
-		"domain": data.DomainName.ValueString(),
-		"id":     data.ID.ValueString(),
-	})
+	if r.client == nil {
+		resp.Diagnostics.AddError(
+			"Client Not Configured",
+			"The VergeCloud client is not configured. Please configure the provider before applying.",
+		)
+		return
+	}
 
-	var ddosRule models.DdosRule
-	err := r.client.Get(ctx, path, &ddosRule)
+	domain := data.DomainName.ValueString()
+	id := data.ID.ValueString()
+
+	apiResp, err := r.client.Ddos.GetRule(
+		ctx,
+		domain,
+		id,
+	)
 	if err != nil {
-		if client.IsNotFoundError(err) {
+		if isDdosRuleNotFound(err) {
 			resp.State.RemoveResource(ctx)
 			return
 		}
 
 		resp.Diagnostics.AddError(
 			"Client Error",
-			fmt.Sprintf("Unable to read DDoS rule, got error: %s", err),
+			fmt.Sprintf("Unable to read DDoS rule: %v", err),
 		)
-
 		return
 	}
 
-	// Map response to model
-	r.mapDdosRuleToModel(ctx, &ddosRule, &data)
+	if apiResp == nil || apiResp.HumaResponseDdosRuleBody == nil {
+		resp.Diagnostics.AddError(
+			"Client Error",
+			"Unable to read DDoS rule: empty response payload.",
+		)
+		return
+	}
 
-	// Save updated data into Terraform state
+	rule := apiResp.HumaResponseDdosRuleBody.Data
+	r.applyAPIRule(ctx, &rule, &data, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
-// Update updates the DDoS rule resource.
 func (r *DdosRuleResource) Update(ctx context.Context, req resource.UpdateRequest,
 	resp *resource.UpdateResponse,
 ) {
 	var data DdosRuleResourceModel
 
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
-
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
-	// Build request body
-	requestBody := r.buildDdosRuleRequest(&data)
-
-	// Update DDoS rule
-	path := r.client.BuildPath("/v1/ddos/{domain}/rules/{id}", map[string]string{
-		"domain": data.DomainName.ValueString(),
-		"id":     data.ID.ValueString(),
-	})
-
-	var ddosRule models.DdosRule
-	err := r.client.Put(ctx, path, requestBody, &ddosRule)
-	if err != nil {
+	if r.client == nil {
 		resp.Diagnostics.AddError(
-			"Client Error",
-			fmt.Sprintf("Unable to update DDoS rule, got error: %s", err),
+			"Client Not Configured",
+			"The VergeCloud client is not configured. Please configure the provider before applying.",
 		)
-
 		return
 	}
 
-	// Map response to model
-	r.mapDdosRuleToModel(ctx, &ddosRule, &data)
+	domain := data.DomainName.ValueString()
+	id := data.ID.ValueString()
 
-	// Save updated data into Terraform state
+	request := operations.DdosRuleUpdate{}
+
+	if !data.Action.IsNull() && !data.Action.IsUnknown() {
+		actionEnum, err := mapUpdateAction(data.Action.ValueString())
+		if err != nil {
+			resp.Diagnostics.AddError("Invalid Action", err.Error())
+			return
+		}
+		request.Action = actionEnum
+	}
+
+	if !data.URLPattern.IsNull() && !data.URLPattern.IsUnknown() {
+		pattern := data.URLPattern.ValueString()
+		request.URLPattern = &pattern
+	}
+
+	if !data.Description.IsNull() && !data.Description.IsUnknown() {
+		desc := data.Description.ValueString()
+		request.Description = &desc
+	}
+
+	if !data.IsEnabled.IsNull() && !data.IsEnabled.IsUnknown() {
+		enabled := data.IsEnabled.ValueBool()
+		request.IsEnabled = vergecloud.Pointer(enabled)
+	}
+
+	if !data.Sources.IsNull() && !data.Sources.IsUnknown() {
+		var sources []string
+		diags := data.Sources.ElementsAs(ctx, &sources, false)
+		resp.Diagnostics.Append(diags...)
+		if resp.Diagnostics.HasError() {
+			return
+		}
+		request.Sources = sources
+	}
+
+	_, err := r.client.Ddos.UpdateRule(
+		ctx,
+		domain,
+		id,
+		request,
+	)
+	if err != nil {
+		resp.Diagnostics.AddError(
+			"Client Error",
+			fmt.Sprintf("Unable to update DDoS rule: %v", err),
+		)
+		return
+	}
+
+	apiResp, err := r.client.Ddos.GetRule(
+		ctx,
+		domain,
+		id,
+	)
+	if err != nil {
+		resp.Diagnostics.AddError(
+			"Client Error",
+			fmt.Sprintf("Unable to refresh DDoS rule after update: %v", err),
+		)
+		return
+	}
+
+	if apiResp == nil || apiResp.HumaResponseDdosRuleBody == nil {
+		resp.Diagnostics.AddError(
+			"Client Error",
+			"Unable to refresh DDoS rule after update: empty response payload.",
+		)
+		return
+	}
+
+	rule := apiResp.HumaResponseDdosRuleBody.Data
+	r.applyAPIRule(ctx, &rule, &data, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
-// Delete deletes the DDoS rule resource.
 func (r *DdosRuleResource) Delete(ctx context.Context, req resource.DeleteRequest,
 	resp *resource.DeleteResponse,
 ) {
 	var data DdosRuleResourceModel
 
 	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
-
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
-	path := r.client.BuildPath("/v1/ddos/{domain}/rules/{id}", map[string]string{
-		"domain": data.DomainName.ValueString(),
-		"id":     data.ID.ValueString(),
-	})
+	if r.client == nil {
+		resp.Diagnostics.AddError(
+			"Client Not Configured",
+			"The VergeCloud client is not configured. Please configure the provider before applying.",
+		)
+		return
+	}
 
-	err := r.client.Delete(ctx, path)
-	if err != nil {
+	domain := data.DomainName.ValueString()
+	id := data.ID.ValueString()
+
+	_, err := r.client.Ddos.DeleteRule(
+		ctx,
+		domain,
+		id,
+	)
+	if err != nil && !isDdosRuleNotFound(err) {
 		resp.Diagnostics.AddError(
 			"Client Error",
-			fmt.Sprintf("Unable to delete DDoS rule, got error: %s", err),
+			fmt.Sprintf("Unable to delete DDoS rule: %v", err),
 		)
-
-		return
 	}
 }
 
-// ImportState imports an existing DDoS rule resource.
 func (r *DdosRuleResource) ImportState(ctx context.Context, req resource.ImportStateRequest,
 	resp *resource.ImportStateResponse,
 ) {
-	// Import format: domain_name:ddos_rule_id
 	parts := strings.Split(req.ID, ":")
 	if len(parts) != ImportIDPartsCount {
 		resp.Diagnostics.AddError(
 			"Invalid Import ID",
 			"Import ID must be in the format: domain_name:ddos_rule_id",
 		)
-
 		return
 	}
 
@@ -284,46 +407,84 @@ func (r *DdosRuleResource) ImportState(ctx context.Context, req resource.ImportS
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), parts[1])...)
 }
 
-// Helper methods
-
-// buildDdosRuleRequest builds the request body for DDoS rule API calls.
-func (r *DdosRuleResource) buildDdosRuleRequest(data *DdosRuleResourceModel) map[string]interface{} {
-	request := map[string]interface{}{
-		"url_pattern": data.URLPattern.ValueString(),
-		"action":      data.Action.ValueString(),
+func (r *DdosRuleResource) applyAPIRule(
+	ctx context.Context,
+	apiRule *components.DdosRule,
+	data *DdosRuleResourceModel,
+	diags *diag.Diagnostics,
+) {
+	if apiRule == nil {
+		return
 	}
 
-	if !data.Description.IsNull() {
-		request["description"] = data.Description.ValueString()
-	}
+	data.ID = stringValue(apiRule.GetID())
+	data.URLPattern = stringValue(apiRule.GetURLPattern())
+	data.Action = stringValue(apiRule.GetAction())
+	data.Description = stringValue(apiRule.GetDescription())
+	data.IsEnabled = boolValue(apiRule.GetIsEnabled())
 
-	if !data.IsEnabled.IsNull() {
-		request["is_enabled"] = data.IsEnabled.ValueBool()
+	sources := apiRule.GetSources()
+	if sources == nil || !sources.IsSet() || sources.IsNull() {
+		data.Sources = types.ListNull(types.StringType)
+	} else {
+		values, ok := sources.GetOrZero()
+		if ok {
+			list, listDiags := types.ListValueFrom(ctx, types.StringType, values)
+			diags.Append(listDiags...)
+			if !listDiags.HasError() {
+				data.Sources = list
+			}
+		} else {
+			data.Sources = types.ListNull(types.StringType)
+		}
 	}
-
-	if !data.Sources.IsNull() {
-		var sources []string
-		data.Sources.ElementsAs(context.Background(), &sources, false)
-		request["sources"] = sources
-	}
-
-	return request
 }
 
-// mapDdosRuleToModel maps DDoS rule API response to the Terraform model.
-func (r *DdosRuleResource) mapDdosRuleToModel(
-	ctx context.Context,
-	ddosRule *models.DdosRule,
-	data *DdosRuleResourceModel,
-) {
-	data.ID = types.StringValue(ddosRule.ID)
-	data.URLPattern = types.StringValue(ddosRule.URLPattern)
-	data.Action = types.StringValue(ddosRule.Action)
-	data.Description = types.StringValue(ddosRule.Description)
-	data.IsEnabled = types.BoolValue(ddosRule.IsEnabled)
-
-	if len(ddosRule.Sources) > 0 {
-		sources, _ := types.ListValueFrom(ctx, types.StringType, ddosRule.Sources)
-		data.Sources = sources
+func mapCreateAction(action string) (operations.CreateDdosProtectionRulesAction, error) {
+	switch strings.ToLower(action) {
+	case "protect":
+		return operations.CreateDdosProtectionRulesActionProtect, nil
+	case "passthrough":
+		return operations.CreateDdosProtectionRulesActionPassthrough, nil
+	default:
+		return "", fmt.Errorf("unsupported action %q. Valid values are \"protect\" or \"passthrough\"", action)
 	}
+}
+
+func mapUpdateAction(action string) (*operations.UpdateDdosProtectionRuleAction, error) {
+	switch strings.ToLower(action) {
+	case "protect":
+		value := operations.UpdateDdosProtectionRuleActionProtect
+		return &value, nil
+	case "passthrough":
+		value := operations.UpdateDdosProtectionRuleActionPassthrough
+		return &value, nil
+	default:
+		return nil, fmt.Errorf("unsupported action %q. Valid values are \"protect\" or \"passthrough\"", action)
+	}
+}
+
+func stringValue(ptr *string) types.String {
+	if ptr == nil {
+		return types.StringNull()
+	}
+	return types.StringValue(*ptr)
+}
+
+func boolValue(ptr *bool) types.Bool {
+	if ptr == nil {
+		return types.BoolNull()
+	}
+	return types.BoolValue(*ptr)
+}
+
+func isDdosRuleNotFound(err error) bool {
+	var apiErr *apierrors.ErrorModel
+	if errors.As(err, &apiErr) {
+		if apiErr.Status != nil && *apiErr.Status == 404 {
+			return true
+		}
+	}
+
+	return IsNotFoundError(err)
 }

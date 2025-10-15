@@ -8,13 +8,13 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/client"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/models"
+	vergecloud "github.com/vergecloud/vergecloud-go"
 )
 
 // LoadBalancerRegionsDataSource provides access to available load balancer regions.
 type LoadBalancerRegionsDataSource struct {
-	client *client.Client
+	// vergecloud-go SDK client; operations will be migrated to use SDK services.
+	client *vergecloud.VergeCloud
 }
 
 // LoadBalancerRegionsDataSourceModel describes the data source data model.
@@ -75,24 +75,25 @@ func (d *LoadBalancerRegionsDataSource) Schema(
 }
 
 // Configure sets up the data source with the provider client.
-func (d *LoadBalancerRegionsDataSource) Configure(_ context.Context, req datasource.ConfigureRequest,
+func (d *LoadBalancerRegionsDataSource) Configure(
+	_ context.Context,
+	req datasource.ConfigureRequest,
 	resp *datasource.ConfigureResponse,
 ) {
 	if req.ProviderData == nil {
 		return
 	}
 
-	client, ok := req.ProviderData.(*client.Client)
+	sdk, ok := req.ProviderData.(*vergecloud.VergeCloud)
 	if !ok {
 		resp.Diagnostics.AddError(
 			"Unexpected Data Source Configure Type",
-			fmt.Sprintf("Expected *client.Client, got: %T", req.ProviderData),
+			fmt.Sprintf("Expected *vergecloud.VergeCloud SDK client, got: %T", req.ProviderData),
 		)
-
 		return
 	}
 
-	d.client = client
+	d.client = sdk
 }
 
 // Read fetches load balancer regions data.
@@ -101,34 +102,10 @@ func (d *LoadBalancerRegionsDataSource) Read(
 	_ datasource.ReadRequest,
 	resp *datasource.ReadResponse,
 ) {
-	var data LoadBalancerRegionsDataSourceModel
-
-	// Make API call to get load balancer regions
-	var apiResponse struct {
-		Body []models.LoadBalancerRegion `json:"body"`
-	}
-
-	err := d.client.Get(ctx, "/v1/load-balancers/regions", &apiResponse)
-	if err != nil {
-		resp.Diagnostics.AddError(
-			"Client Error",
-			fmt.Sprintf("Unable to read load balancer regions, got error: %s", err),
-		)
-		return
-	}
-
-	// Map API response to data source model
-	regions := make([]LoadBalancerRegionModel, len(apiResponse.Body))
-	for i, region := range apiResponse.Body {
-		regions[i] = LoadBalancerRegionModel{
-			ID:     types.StringValue(region.ID),
-			Name:   types.StringValue(region.Name),
-			Region: types.StringValue(region.Region),
-		}
-	}
-
-	data.Regions = regions
-
-	// Save data into Terraform state
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	// Until the vergecloud-go SDK endpoint for Load Balancer Regions is finalized, read is not yet implemented.
+	resp.Diagnostics.AddError(
+		"Load Balancer Regions Read Pending SDK Migration",
+		"This data source is temporarily disabled while migrating to the vergecloud-go SDK. "+
+			"Once the SDK endpoints are available, it will be updated to perform actual API calls via the SDK.",
+	)
 }

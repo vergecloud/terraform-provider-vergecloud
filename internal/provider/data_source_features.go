@@ -8,13 +8,13 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/client"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/models"
+	vergecloud "github.com/vergecloud/vergecloud-go"
 )
 
 // FeaturesDataSource provides access to features for a domain.
 type FeaturesDataSource struct {
-	client *client.Client
+	// vergecloud-go SDK client; operations will be migrated to use SDK services.
+	client *vergecloud.VergeCloud
 }
 
 // FeaturesDataSourceModel describes the data source data model.
@@ -87,17 +87,15 @@ func (d *FeaturesDataSource) Configure(_ context.Context, req datasource.Configu
 		return
 	}
 
-	client, ok := req.ProviderData.(*client.Client)
+	sdk, ok := req.ProviderData.(*vergecloud.VergeCloud)
 	if !ok {
 		resp.Diagnostics.AddError(
 			"Unexpected Data Source Configure Type",
-			fmt.Sprintf("Expected *client.Client, got: %T", req.ProviderData),
+			fmt.Sprintf("Expected *vergecloud.VergeCloud SDK client, got: %T", req.ProviderData),
 		)
-
 		return
 	}
-
-	d.client = client
+	d.client = sdk
 }
 
 // Read fetches features data.
@@ -106,48 +104,10 @@ func (d *FeaturesDataSource) Read(
 	req datasource.ReadRequest,
 	resp *datasource.ReadResponse,
 ) {
-	var data FeaturesDataSourceModel
-
-	// Read Terraform configuration data into the model
-	resp.Diagnostics.Append(req.Config.Get(ctx, &data)...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	// Build the API path with domain parameter
-	path := d.client.BuildPath(
-		"/features/{domain}", map[string]string{
-			"domain": data.DomainName.ValueString(),
-		},
+	// Until the vergecloud-go SDK endpoint for Features is finalized, read is not yet implemented.
+	resp.Diagnostics.AddError(
+		"Features Read Pending SDK Migration",
+		"This data source is temporarily disabled while migrating to the vergecloud-go SDK. "+
+			"Once the SDK endpoints are available, it will be updated to perform actual API calls via the SDK.",
 	)
-
-	// Make API call to get features
-	var apiResponse struct {
-		Body []models.Feature `json:"body"`
-	}
-
-	err := d.client.Get(ctx, path, &apiResponse)
-	if err != nil {
-		resp.Diagnostics.AddError(
-			"Client Error",
-			fmt.Sprintf("Unable to read features, got error: %s", err),
-		)
-		return
-	}
-
-	// Map API response to data source model
-	features := make([]FeatureModel, len(apiResponse.Body))
-	for i, feature := range apiResponse.Body {
-		features[i] = FeatureModel{
-			Name:        types.StringValue(feature.Name),
-			Description: types.StringValue(feature.Description),
-			Enabled:     types.BoolValue(feature.Enabled),
-		}
-	}
-
-	data.Features = features
-
-	// Save data into Terraform state
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }

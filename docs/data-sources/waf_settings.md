@@ -1,5 +1,5 @@
 ---
-page_title: "vergecloud_waf_settings Data Source - terraform-provider-vergecloud"
+page_title: "vergecloud_waf_settings Data Source - vergecloud"
 subcategory: ""
 description: |-
   Fetch WAF settings for a domain.

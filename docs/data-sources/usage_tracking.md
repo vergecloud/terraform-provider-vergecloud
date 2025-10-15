@@ -1,5 +1,5 @@
 ---
-page_title: "vergecloud_usage_tracking Data Source - terraform-provider-vergecloud"
+page_title: "vergecloud_usage_tracking Data Source - vergecloud"
 subcategory: ""
 description: |-
   Usage tracking data source for retrieving billing and usage information.

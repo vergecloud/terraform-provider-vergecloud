@@ -8,13 +8,13 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/client"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/models"
+	vergecloud "github.com/vergecloud/vergecloud-go"
 )
 
 // AccelerationSettingsDataSource provides access to acceleration settings for a domain.
 type AccelerationSettingsDataSource struct {
-	client *client.Client
+	// SDK client root; all operations will be migrated to use this client.
+	client *vergecloud.VergeCloud
 }
 
 // AccelerationSettingsDataSourceModel describes the data source data model.
@@ -64,24 +64,25 @@ func (d *AccelerationSettingsDataSource) Schema(
 }
 
 // Configure sets up the data source with the provider client.
-func (d *AccelerationSettingsDataSource) Configure(_ context.Context, req datasource.ConfigureRequest,
+func (d *AccelerationSettingsDataSource) Configure(
+	_ context.Context,
+	req datasource.ConfigureRequest,
 	resp *datasource.ConfigureResponse,
 ) {
 	if req.ProviderData == nil {
 		return
 	}
 
-	client, ok := req.ProviderData.(*client.Client)
+	sdk, ok := req.ProviderData.(*vergecloud.VergeCloud)
 	if !ok {
 		resp.Diagnostics.AddError(
 			"Unexpected Data Source Configure Type",
-			fmt.Sprintf("Expected *client.Client, got: %T", req.ProviderData),
+			fmt.Sprintf("Expected *vergecloud.VergeCloud SDK client, got: %T", req.ProviderData),
 		)
-
 		return
 	}
 
-	d.client = client
+	d.client = sdk
 }
 
 // Read fetches acceleration settings data.
@@ -90,57 +91,10 @@ func (d *AccelerationSettingsDataSource) Read(
 	req datasource.ReadRequest,
 	resp *datasource.ReadResponse,
 ) {
-	var data AccelerationSettingsDataSourceModel
-
-	// Read Terraform configuration data into the model
-	resp.Diagnostics.Append(req.Config.Get(ctx, &data)...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	// Build the API path with domain parameter
-	path := d.client.BuildPath(
-		"/v1/acceleration/{domain}", map[string]string{
-			"domain": data.DomainName.ValueString(),
-		},
+	// Until the vergecloud-go SDK endpoints for Acceleration Settings are finalized, read is not yet implemented.
+	resp.Diagnostics.AddError(
+		"Acceleration Settings Read Pending SDK Migration",
+		"This data source is temporarily disabled while migrating to the vergecloud-go SDK. "+
+			"Once the SDK endpoints are available, it will be updated to perform actual API calls via the SDK.",
 	)
-
-	// Make API call to get acceleration settings
-	var apiResponse struct {
-		Body models.AccelerationSettings `json:"body"`
-	}
-
-	err := d.client.Get(ctx, path, &apiResponse)
-	if err != nil {
-		resp.Diagnostics.AddError(
-			"Client Error",
-			fmt.Sprintf("Unable to read acceleration settings, got error: %s", err),
-		)
-		return
-	}
-
-	// Map API response to data source model
-	settings := apiResponse.Body
-	data.Status = types.StringValue(settings.Status)
-
-	// Convert extensions to list
-	if settings.Extensions != nil {
-		extensions := make([]types.String, len(settings.Extensions))
-		for i, ext := range settings.Extensions {
-			extensions[i] = types.StringValue(ext)
-		}
-
-		extensionsList, diags := types.ListValueFrom(ctx, types.StringType, extensions)
-		resp.Diagnostics.Append(diags...)
-		if resp.Diagnostics.HasError() {
-			return
-		}
-		data.Extensions = extensionsList
-	} else {
-		data.Extensions = types.ListNull(types.StringType)
-	}
-
-	// Save data into Terraform state
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }

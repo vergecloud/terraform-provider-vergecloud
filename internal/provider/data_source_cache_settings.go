@@ -8,13 +8,13 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/client"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/models"
+	vergecloud "github.com/vergecloud/vergecloud-go"
 )
 
 // CacheSettingsDataSource provides access to cache settings for a domain.
 type CacheSettingsDataSource struct {
-	client *client.Client
+	// SDK client root; all operations will be migrated to use this client.
+	client *vergecloud.VergeCloud
 }
 
 // CacheSettingsDataSourceModel describes the data source data model.
@@ -114,17 +114,17 @@ func (d *CacheSettingsDataSource) Configure(_ context.Context, req datasource.Co
 		return
 	}
 
-	client, ok := req.ProviderData.(*client.Client)
+	sdk, ok := req.ProviderData.(*vergecloud.VergeCloud)
 	if !ok {
 		resp.Diagnostics.AddError(
 			"Unexpected Data Source Configure Type",
-			fmt.Sprintf("Expected *client.Client, got: %T", req.ProviderData),
+			fmt.Sprintf("Expected *vergecloud.VergeCloud SDK client, got: %T", req.ProviderData),
 		)
 
 		return
 	}
 
-	d.client = client
+	d.client = sdk
 }
 
 // Read fetches cache settings data.
@@ -133,50 +133,10 @@ func (d *CacheSettingsDataSource) Read(
 	req datasource.ReadRequest,
 	resp *datasource.ReadResponse,
 ) {
-	var data CacheSettingsDataSourceModel
-
-	// Read Terraform configuration data into the model
-	resp.Diagnostics.Append(req.Config.Get(ctx, &data)...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	// Build the API path with domain parameter
-	path := d.client.BuildPath(
-		"/v1/caching/{domain}", map[string]string{
-			"domain": data.DomainName.ValueString(),
-		},
+	// Until the vergecloud-go SDK endpoints for Cache Settings are finalized, read is not yet implemented.
+	resp.Diagnostics.AddError(
+		"Cache Settings Read Pending SDK Migration",
+		"This data source is temporarily disabled while migrating to the vergecloud-go SDK. "+
+			"Once the SDK endpoints are available, it will be updated to perform actual API calls via the SDK.",
 	)
-
-	// Make API call to get cache settings
-	var apiResponse struct {
-		Body models.CacheSettings `json:"body"`
-	}
-
-	err := d.client.Get(ctx, path, &apiResponse)
-	if err != nil {
-		resp.Diagnostics.AddError(
-			"Client Error",
-			fmt.Sprintf("Unable to read cache settings, got error: %s", err),
-		)
-		return
-	}
-
-	// Map API response to data source model
-	settings := apiResponse.Body
-	data.CacheStatus = types.StringValue(settings.CacheStatus)
-	data.CacheBrowser = types.StringValue(settings.CacheBrowser)
-	data.CacheMaxAge = types.StringValue(settings.CacheMaxAge)
-	data.CachePageAny = types.StringValue(settings.CachePageAny)
-	data.CacheArg = types.StringValue(settings.CacheArg)
-	data.CacheCookie = types.StringValue(settings.CacheCookie)
-	data.CacheMaxSize = types.Int64Value(int64(settings.CacheMaxSize))
-	data.CacheArgs = types.BoolValue(settings.CacheArgs)
-	data.CacheBypassOnCookie = types.BoolValue(settings.CacheBypassOnCookie)
-	data.CacheConsistentUptime = types.BoolValue(settings.CacheConsistentUptime)
-	data.CacheDeveloperMode = types.BoolValue(settings.CacheDeveloperMode)
-
-	// Save data into Terraform state
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }

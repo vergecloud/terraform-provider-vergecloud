@@ -17,7 +17,7 @@ func ValidateDomainName(domain string) error {
 
 	// Basic domain name regex pattern
 	domainRegex := regexp.MustCompile(`^[a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?)*$`)
-	
+
 	if !domainRegex.MatchString(domain) {
 		return fmt.Errorf("invalid domain name format: %s", domain)
 	}
@@ -108,7 +108,7 @@ func ValidateURLPattern(pattern string) error {
 
 	// Allow wildcards and basic path patterns
 	validPatternRegex := regexp.MustCompile(`^[a-zA-Z0-9\-._~:/?#[\]@!$&'()*+,;=*%]+$`)
-	
+
 	if !validPatternRegex.MatchString(pattern) {
 		return fmt.Errorf("invalid URL pattern format: %s", pattern)
 	}

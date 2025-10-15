@@ -1,13 +1,13 @@
 ---
-page_title: "vergecloud_firewall_rule Resource - terraform-provider-vergecloud"
+page_title: "vergecloud_firewall_rule Resource - vergecloud"
 subcategory: ""
 description: |-
-  Firewall rule resource for VergeCloud CDN
+  Manages a VergeCloud firewall rule.
 ---
 
 # vergecloud_firewall_rule (Resource)
 
-Firewall rule resource for VergeCloud CDN
+Manages a VergeCloud firewall rule.
 
 ## Example Usage
 
@@ -28,21 +28,21 @@ resource "vergecloud_firewall_rule" "example_firewall_rule" {
 
 ### Required
 
-- `action` (String) Action to take when rule matches (allow, block, challenge, js_challenge, managed_challenge)
-- `domain_name` (String) Domain name for the firewall rule
-- `filter_expr` (String) Filter expression for the firewall rule
-- `is_enabled` (Boolean) Whether the firewall rule is enabled
-- `name` (String) Name of the firewall rule
+- `action` (String) Action to take when the rule matches. Supported values: `allow`, `deny`, `bypass`, `challenge`, plus legacy aliases `block`, `js_challenge`, `managed_challenge` (mapped to the underlying challenge modes).
+- `domain_name` (String) Domain name the rule belongs to.
+- `filter_expr` (String) Firewall filter expression.
+- `is_enabled` (Boolean) Whether the rule is active.
+- `name` (String) Human-readable name for the rule.
 
 ### Optional
 
-- `action_details` (Map of String) Additional details for the action
-- `note` (String) Note or description for the firewall rule
-- `priority` (Number) Priority of the firewall rule (lower numbers have higher priority)
+- `action_details` (Map of String) Additional settings for `bypass` or `challenge` actions. Accepted keys: `challenge`, `rlimit`, `waf` (for bypass); `mode`, `ttl`, `https_only` (for challenge). Values are interpreted as booleans or integers as appropriate.
+- `note` (String) Optional note describing the rule.
+- `priority` (Number) Read-only priority assigned by VergeCloud (lower numbers execute earlier).
 
 ### Read-Only
 
-- `id` (String) Firewall rule identifier
+- `id` (String) Firewall rule identifier.
 
 ## Import
 

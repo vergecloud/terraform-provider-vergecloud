@@ -4,17 +4,20 @@ package provider
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/client"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/models"
+	"github.com/vergecloud/vergecloud-go"
+	"github.com/vergecloud/vergecloud-go/models/components"
+	"github.com/vergecloud/vergecloud-go/models/operations"
 )
 
 // DNSRecordsDataSource provides access to DNS records for a domain.
 type DNSRecordsDataSource struct {
-	client *client.Client
+	client *vergecloud.VergeCloud
 }
 
 // DNSRecordsDataSourceModel describes the data source data model.
@@ -99,11 +102,11 @@ func (d *DNSRecordsDataSource) Configure(_ context.Context, req datasource.Confi
 		return
 	}
 
-	client, ok := req.ProviderData.(*client.Client)
+	client, ok := req.ProviderData.(*vergecloud.VergeCloud)
 	if !ok {
 		resp.Diagnostics.AddError(
 			"Unexpected Data Source Configure Type",
-			fmt.Sprintf("Expected *client.Client, got: %T", req.ProviderData),
+			fmt.Sprintf("Expected *vergecloud.VergeCloud, got: %T", req.ProviderData),
 		)
 
 		return
@@ -127,43 +130,140 @@ func (d *DNSRecordsDataSource) Read(
 		return
 	}
 
-	// Build the API path with domain parameter
-	path := d.client.BuildPath(
-		"/v1/dns/{domain}/records", map[string]string{
-			"domain": data.DomainName.ValueString(),
-		},
-	)
-
-	// Make API call to get DNS records
-	var apiResponse struct {
-		Body []models.DNSRecord `json:"body"`
-	}
-
-	err := d.client.Get(ctx, path, &apiResponse)
-	if err != nil {
+	if d.client == nil {
 		resp.Diagnostics.AddError(
-			"Client Error",
-			fmt.Sprintf("Unable to read DNS records, got error: %s", err),
+			"Client Not Configured",
+			"The VergeCloud client is not configured. Please configure the provider before running this data source.",
 		)
 		return
 	}
 
-	// Map API response to data source model
-	records := make([]DNSRecordModel, len(apiResponse.Body))
-	for i, record := range apiResponse.Body {
-		records[i] = DNSRecordModel{
-			ID:       types.StringValue(record.ID),
-			Name:     types.StringValue(record.Name),
-			Type:     types.StringValue(record.Type),
-			Content:  types.StringValue(record.Content),
-			TTL:      types.Int64Value(int64(record.TTL)),
-			Priority: types.Int64Value(int64(record.Priority)),
-			Proxied:  types.BoolValue(record.Proxied),
-		}
+	domain := data.DomainName.ValueString()
+	if domain == "" {
+		resp.Diagnostics.AddError(
+			"Missing Domain Name",
+			"The domain_name argument must be provided.",
+		)
+		return
 	}
 
-	data.Records = records
+	perPage := 100
+	page := 1
+	var allRecords []DNSRecordModel
+
+	for {
+		request := operations.GetDNSRecordsRequest{
+			Domain:  domain,
+			Page:    vergecloud.Pointer(page),
+			PerPage: vergecloud.Pointer(perPage),
+		}
+
+		apiResp, err := d.client.DNS.GetRecords(ctx, request)
+		if err != nil {
+			resp.Diagnostics.AddError(
+				"Client Error",
+				fmt.Sprintf("Unable to read DNS records: %v", err),
+			)
+			return
+		}
+
+		if apiResp == nil || apiResp.HumaResponseListDNSRecordResponseBody == nil {
+			resp.Diagnostics.AddError(
+				"Client Error",
+				"Unable to read DNS records: empty response payload.",
+			)
+			return
+		}
+
+		apiRecords := apiResp.HumaResponseListDNSRecordResponseBody.GetData()
+		if len(apiRecords) == 0 && page == 1 {
+			allRecords = nil
+			break
+		}
+
+		mapped, mapDiags := mapDNSRecordResponses(apiRecords)
+		resp.Diagnostics.Append(mapDiags...)
+		if resp.Diagnostics.HasError() {
+			return
+		}
+
+		allRecords = append(allRecords, mapped...)
+
+		if len(apiRecords) < perPage {
+			break
+		}
+
+		page++
+	}
+
+	data.Records = allRecords
 
 	// Save data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+}
+
+func mapDNSRecordResponses(apiRecords []components.DNSRecordResponse) ([]DNSRecordModel, diag.Diagnostics) {
+	records := make([]DNSRecordModel, 0, len(apiRecords))
+	var diags diag.Diagnostics
+
+	for _, record := range apiRecords {
+		model := DNSRecordModel{}
+
+		if id := record.GetID(); id != nil {
+			model.ID = types.StringValue(*id)
+		} else {
+			model.ID = types.StringNull()
+		}
+
+		if name := record.GetName(); name != nil {
+			model.Name = types.StringValue(*name)
+		} else {
+			model.Name = types.StringNull()
+		}
+
+		var recordType string
+		if typ := record.GetType(); typ != nil {
+			recordType = strings.ToUpper(*typ)
+			model.Type = types.StringValue(recordType)
+		} else {
+			model.Type = types.StringNull()
+			diags.AddError(
+				"Missing DNS Record Type",
+				"DNS record type is missing from the VergeCloud API response.",
+			)
+			continue
+		}
+
+		if ttl := record.GetTTL(); ttl != nil {
+			model.TTL = types.Int64Value(int64(*ttl))
+		} else {
+			model.TTL = types.Int64Null()
+		}
+
+		model.Proxied = types.BoolValue(record.GetCloud())
+
+		kind, err := normalizeDNSRecordKind(recordType)
+		if err != nil {
+			diags.AddError("Unsupported DNS Record Type", err.Error())
+			continue
+		}
+
+		content, priority, contentDiags := extractDNSRecordContent(kind, record.GetValue())
+		diags.Append(contentDiags...)
+		if contentDiags.HasError() {
+			continue
+		}
+
+		model.Content = types.StringValue(content)
+
+		if priority != nil {
+			model.Priority = types.Int64Value(*priority)
+		} else {
+			model.Priority = types.Int64Value(0)
+		}
+
+		records = append(records, model)
+	}
+
+	return records, diags
 }

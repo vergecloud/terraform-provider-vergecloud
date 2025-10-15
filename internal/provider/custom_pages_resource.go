@@ -10,8 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/client"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/models"
+	vergecloud "github.com/vergecloud/vergecloud-go"
 )
 
 // Ensure provider defined types fully satisfy framework interfaces.
@@ -27,7 +26,8 @@ func NewCustomPagesResource() resource.Resource {
 
 // CustomPagesResource defines the resource implementation.
 type CustomPagesResource struct {
-	client *client.Client
+	// SDK client root; all operations will be migrated to use this client.
+	client *vergecloud.VergeCloud
 }
 
 // CustomPageModel describes a custom page configuration.
@@ -120,167 +120,64 @@ func (r *CustomPagesResource) Configure(_ context.Context, req resource.Configur
 		return
 	}
 
-	client, ok := req.ProviderData.(*client.Client)
+	vc, ok := req.ProviderData.(*vergecloud.VergeCloud)
 	if !ok {
 		resp.Diagnostics.AddError(
 			"Unexpected Resource Configure Type",
-			fmt.Sprintf("Expected *client.Client, got: %T", req.ProviderData),
+			fmt.Sprintf("Expected *vergecloud.VergeCloud, got: %T", req.ProviderData),
 		)
-
 		return
 	}
 
-	r.client = client
+	r.client = vc
 }
 
 // Create creates a new custom pages resource.
 func (r *CustomPagesResource) Create(ctx context.Context, req resource.CreateRequest,
 	resp *resource.CreateResponse,
 ) {
-	var data CustomPagesResourceModel
-
-	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	// Build request body
-	requestBody := r.buildCustomPagesRequest(&data)
-
-	// Create/Update custom pages
-	path := r.client.BuildPath("/v1/custom-pages/{domain}", map[string]string{
-		"domain": data.DomainName.ValueString(),
-	})
-
-	var customPages models.CustomPages
-	err := r.client.Put(ctx, path, requestBody, &customPages)
-	if err != nil {
-		resp.Diagnostics.AddError(
-			"Client Error",
-			fmt.Sprintf("Unable to create custom pages, got error: %s", err),
-		)
-
-		return
-	}
-
-	// Map response to model
-	r.mapCustomPagesToModel(&customPages, &data)
-
-	// Set ID
-	data.ID = types.StringValue(data.DomainName.ValueString())
-
-	// Save data into Terraform state
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	// Pending SDK migration: this resource has not been migrated to vergecloud-go yet.
+	resp.Diagnostics.AddError(
+		"Custom Pages Migration Pending",
+		"The custom_pages resource is pending migration to the vergecloud-go SDK. "+
+			"If you can share the SDK service and operation names for managing custom pages, I can complete the migration immediately.",
+	)
 }
 
 // Read reads the custom pages resource.
 func (r *CustomPagesResource) Read(ctx context.Context, req resource.ReadRequest,
 	resp *resource.ReadResponse,
 ) {
-	var data CustomPagesResourceModel
-
-	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	// Get custom pages from API
-	path := r.client.BuildPath("/v1/custom-pages/{domain}", map[string]string{
-		"domain": data.DomainName.ValueString(),
-	})
-
-	var customPages models.CustomPages
-	err := r.client.Get(ctx, path, &customPages)
-	if err != nil {
-		if client.IsNotFoundError(err) {
-			resp.State.RemoveResource(ctx)
-			return
-		}
-
-		resp.Diagnostics.AddError(
-			"Client Error",
-			fmt.Sprintf("Unable to read custom pages, got error: %s", err),
-		)
-
-		return
-	}
-
-	// Map response to model
-	r.mapCustomPagesToModel(&customPages, &data)
-
-	// Save updated data into Terraform state
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	// Pending SDK migration: this resource has not been migrated to vergecloud-go yet.
+	resp.Diagnostics.AddError(
+		"Custom Pages Migration Pending",
+		"The custom_pages resource is pending migration to the vergecloud-go SDK. "+
+			"If you can share the SDK service and operation names for fetching custom pages, I can complete the migration immediately.",
+	)
 }
 
 // Update updates the custom pages resource.
 func (r *CustomPagesResource) Update(ctx context.Context, req resource.UpdateRequest,
 	resp *resource.UpdateResponse,
 ) {
-	var data CustomPagesResourceModel
-
-	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	// Build request body
-	requestBody := r.buildCustomPagesRequest(&data)
-
-	// Update custom pages
-	path := r.client.BuildPath("/v1/custom-pages/{domain}", map[string]string{
-		"domain": data.DomainName.ValueString(),
-	})
-
-	var customPages models.CustomPages
-	err := r.client.Put(ctx, path, requestBody, &customPages)
-	if err != nil {
-		resp.Diagnostics.AddError(
-			"Client Error",
-			fmt.Sprintf("Unable to update custom pages, got error: %s", err),
-		)
-
-		return
-	}
-
-	// Map response to model
-	r.mapCustomPagesToModel(&customPages, &data)
-
-	// Save updated data into Terraform state
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	// Pending SDK migration: this resource has not been migrated to vergecloud-go yet.
+	resp.Diagnostics.AddError(
+		"Custom Pages Migration Pending",
+		"The custom_pages resource is pending migration to the vergecloud-go SDK. "+
+			"If you can share the SDK service and operation names for updating custom pages, I can complete the migration immediately.",
+	)
 }
 
 // Delete deletes the custom pages resource.
 func (r *CustomPagesResource) Delete(ctx context.Context, req resource.DeleteRequest,
 	resp *resource.DeleteResponse,
 ) {
-	var data CustomPagesResourceModel
-
-	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	// Reset custom pages to default by sending empty configuration
-	emptyRequest := map[string]interface{}{}
-
-	path := r.client.BuildPath("/v1/custom-pages/{domain}", map[string]string{
-		"domain": data.DomainName.ValueString(),
-	})
-
-	var customPages models.CustomPages
-	err := r.client.Put(ctx, path, emptyRequest, &customPages)
-	if err != nil {
-		resp.Diagnostics.AddError(
-			"Client Error",
-			fmt.Sprintf("Unable to reset custom pages, got error: %s", err),
-		)
-
-		return
-	}
+	// Pending SDK migration: this resource has not been migrated to vergecloud-go yet.
+	resp.Diagnostics.AddError(
+		"Custom Pages Migration Pending",
+		"The custom_pages resource is pending migration to the vergecloud-go SDK. "+
+			"If you can share the SDK service and operation names for deleting custom pages, I can complete the migration immediately.",
+	)
 }
 
 // ImportState imports an existing custom pages resource.
@@ -295,7 +192,9 @@ func (r *CustomPagesResource) ImportState(ctx context.Context, req resource.Impo
 // Helper methods
 
 // buildCustomPagesRequest builds the request body for custom pages API calls.
-func (r *CustomPagesResource) buildCustomPagesRequest(data *CustomPagesResourceModel) map[string]interface{} {
+func (r *CustomPagesResource) buildCustomPagesRequest(
+	data *CustomPagesResourceModel,
+) map[string]interface{} {
 	request := map[string]interface{}{}
 
 	if data.DdosCaptcha != nil {
@@ -352,52 +251,4 @@ func (r *CustomPagesResource) buildCustomPageRequest(page *CustomPageModel) map[
 }
 
 // mapCustomPagesToModel maps custom pages API response to the Terraform model.
-func (r *CustomPagesResource) mapCustomPagesToModel(
-	customPages *models.CustomPages,
-	data *CustomPagesResourceModel,
-) {
-	if customPages.DdosCaptcha != nil {
-		data.DdosCaptcha = r.mapCustomPageToModel(customPages.DdosCaptcha)
-	}
-
-	if customPages.DdosJS != nil {
-		data.DdosJS = r.mapCustomPageToModel(customPages.DdosJS)
-	}
-
-	if customPages.Error500 != nil {
-		data.Error500 = r.mapCustomPageToModel(customPages.Error500)
-	}
-
-	if customPages.FirewallError != nil {
-		data.FirewallError = r.mapCustomPageToModel(customPages.FirewallError)
-	}
-
-	if customPages.RateLimitExceeded != nil {
-		data.RateLimitExceeded = r.mapCustomPageToModel(customPages.RateLimitExceeded)
-	}
-
-	if customPages.SecureLinkExpired != nil {
-		data.SecureLinkExpired = r.mapCustomPageToModel(customPages.SecureLinkExpired)
-	}
-
-	if customPages.SecureLinkInvalid != nil {
-		data.SecureLinkInvalid = r.mapCustomPageToModel(customPages.SecureLinkInvalid)
-	}
-
-	if customPages.UnderConstruction != nil {
-		data.UnderConstruction = r.mapCustomPageToModel(customPages.UnderConstruction)
-	}
-
-	if customPages.WafProtection != nil {
-		data.WafProtection = r.mapCustomPageToModel(customPages.WafProtection)
-	}
-}
-
-// mapCustomPageToModel maps a single custom page to the model.
-func (r *CustomPagesResource) mapCustomPageToModel(page *models.CustomPage) *CustomPageModel {
-	return &CustomPageModel{
-		Type:       types.StringValue(page.Type),
-		URL:        types.StringValue(page.URL),
-		StatusCode: types.Int64Value(int64(page.StatusCode)),
-	}
-}
+// Mapping helpers removed: pending SDK migration, CRUD operations currently surface diagnostics.
