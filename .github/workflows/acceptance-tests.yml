@@ -51,7 +51,7 @@ jobs:
     outputs:
       should_run: ${{ steps.check.outputs.should_run }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v6
       - name: Check if acceptance tests should run
         id: check
         run: |
@@ -91,9 +91,9 @@ jobs:
       VERGECLOUD_TEST_DOMAIN: ${{ secrets.VERGECLOUD_TEST_DOMAIN }}
       TF_ACC_TERRAFORM_VERSION: ${{ matrix.terraform }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v6
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v6
         with:
           go-version: ${{ env.GO_VERSION }}
           cache: false
@@ -145,9 +145,9 @@ jobs:
       VERGECLOUD_TEST_DOMAIN: ${{ secrets.VERGECLOUD_TEST_DOMAIN }}
       TF_ACC_TERRAFORM_VERSION: ${{ matrix.terraform }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v6
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v6
         with:
           go-version: ${{ env.GO_VERSION }}
           cache: false
@@ -190,9 +190,9 @@ jobs:
       VERGECLOUD_TEST_DOMAIN: ${{ secrets.VERGECLOUD_TEST_DOMAIN }}
       TF_ACC_TERRAFORM_VERSION: ${{ github.event.inputs.terraform_version }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v6
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v6
         with:
           go-version: ${{ env.GO_VERSION }}
           cache: false
@@ -231,7 +231,7 @@ jobs:
           fi
       - name: Create issue on failure
         if: failure() && github.event_name == 'schedule'
-        uses: actions/github-script@v7
+        uses: actions/github-script@v8
         with:
           script: |
             github.rest.issues.create({
