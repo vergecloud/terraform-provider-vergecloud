@@ -36,6 +36,7 @@ type DomainResourceModel struct {
 	ID          types.String `tfsdk:"id"`
 	Name        types.String `tfsdk:"name"`
 	DomainType  types.String `tfsdk:"domain_type"`
+	PlanLevel   types.Int64  `tfsdk:"plan_level"`
 	Status      types.String `tfsdk:"status"`
 	CreatedAt   types.String `tfsdk:"created_at"`
 	UpdatedAt   types.String `tfsdk:"updated_at"`
@@ -79,6 +80,10 @@ func (r *DomainResource) Schema(
 			"domain_type": schema.StringAttribute{
 				MarkdownDescription: "Type of domain (e.g., 'full', 'partial')",
 				Optional:            true,
+				Computed:            true,
+			},
+			"plan_level": schema.Int64Attribute{
+				MarkdownDescription: "Effective CDN plan level returned by the API (read-only). The create request still sends plan_level 0 per API examples.",
 				Computed:            true,
 			},
 			"status": schema.StringAttribute{
@@ -146,16 +151,24 @@ func (r *DomainResource) Create(
 		return
 	}
 
-	// Create API request
+	// Create API request (OpenAPI DomainStore). Match successful CDN POST bodies: domain, domain_type, plan_level (0).
+	domainType := data.DomainType.ValueString()
+	if domainType == "" {
+		domainType = "full"
+	}
+
+	planZero := 0
+
 	createReq := models.CreateDomainRequest{
 		Domain:     data.Name.ValueString(),
-		DomainType: data.DomainType.ValueString(),
+		DomainType: domainType,
+		PlanLevel:  &planZero,
 	}
 
 	// Call API
 	var domain models.Domain
 
-	err := r.client.Post(ctx, "/v1/domains", createReq, &domain)
+	err := r.client.Post(ctx, "/cdn/v1/domains", createReq, &domain)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Client Error",
@@ -165,10 +178,24 @@ func (r *DomainResource) Create(
 		return
 	}
 
+	// POST 201 bodies are often minimal; re-read so state matches GET (avoids plan_level / domain_type drift vs Read).
+	readPath := r.client.BuildPath(
+		"/cdn/v1/domains/{domain}", map[string]string{
+			"domain": data.Name.ValueString(),
+		},
+	)
+
+	var refreshed models.Domain
+
+	if getErr := r.client.Get(ctx, readPath, &refreshed); getErr == nil {
+		domain = refreshed
+	}
+
 	// Map response back to schema
 	data.ID = types.StringValue(domain.ID)
 	data.Name = types.StringValue(domain.Name)
-	data.DomainType = types.StringValue(domain.DomainType)
+	data.DomainType = types.StringValue(coalesceDomainType(domain.DomainType, domainType))
+	data.PlanLevel = types.Int64Value(int64(domain.PlanLevel))
 	data.Status = types.StringValue(domain.Status)
 	data.IsActive = types.BoolValue(domain.IsActive)
 
@@ -221,7 +248,7 @@ func (r *DomainResource) Read(
 	var domain models.Domain
 
 	path := r.client.BuildPath(
-		"/v1/domains/{domain}", map[string]string{
+		"/cdn/v1/domains/{domain}", map[string]string{
 			"domain": data.Name.ValueString(),
 		},
 	)
@@ -241,10 +268,13 @@ func (r *DomainResource) Read(
 		return
 	}
 
+	priorDomainType := data.DomainType.ValueString()
+
 	// Map response back to schema
 	data.ID = types.StringValue(domain.ID)
 	data.Name = types.StringValue(domain.Name)
-	data.DomainType = types.StringValue(domain.DomainType)
+	data.DomainType = types.StringValue(coalesceDomainType(domain.DomainType, priorDomainType))
+	data.PlanLevel = types.Int64Value(int64(domain.PlanLevel))
 	data.Status = types.StringValue(domain.Status)
 	data.IsActive = types.BoolValue(domain.IsActive)
 
@@ -279,6 +309,19 @@ func (r *DomainResource) Read(
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
+// coalesceDomainType returns the API value when present; otherwise prior/config or "full".
+func coalesceDomainType(apiValue, priorOrRequested string) string {
+	if apiValue != "" {
+		return apiValue
+	}
+
+	if priorOrRequested != "" {
+		return priorOrRequested
+	}
+
+	return "full"
+}
+
 // Update updates an existing domain resource.
 func (r *DomainResource) Update(
 	_ context.Context,
@@ -309,7 +352,7 @@ func (r *DomainResource) Delete(
 
 	// Delete domain via API
 	path := r.client.BuildPath(
-		"/v1/domains/{domain}", map[string]string{
+		"/cdn/v1/domains/{domain}", map[string]string{
 			"domain": data.Name.ValueString(),
 		},
 	)

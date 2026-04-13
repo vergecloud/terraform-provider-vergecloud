@@ -121,17 +121,14 @@ func (d *FirewallSettingsDataSource) Read(
 
 	// Build the API path with domain parameter
 	path := d.client.BuildPath(
-		"/v1/firewall/{domain}/settings", map[string]string{
+		"/cdn/v1/firewall/{domain}/settings", map[string]string{
 			"domain": data.DomainName.ValueString(),
 		},
 	)
 
-	// Make API call to get firewall settings
-	var apiResponse struct {
-		Body models.FirewallSettings `json:"body"`
-	}
+	var settings models.FirewallSettings
 
-	err := d.client.Get(ctx, path, &apiResponse)
+	err := d.client.Get(ctx, path, &settings)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Client Error",
@@ -141,7 +138,6 @@ func (d *FirewallSettingsDataSource) Read(
 	}
 
 	// Map API response to data source model
-	settings := apiResponse.Body
 	data.SecurityLevel = types.StringValue(settings.SecurityLevel)
 	data.ChallengePassage = types.Int64Value(int64(settings.ChallengePassage))
 	data.BrowserIntegrityCheck = types.BoolValue(settings.BrowserIntegrityCheck)

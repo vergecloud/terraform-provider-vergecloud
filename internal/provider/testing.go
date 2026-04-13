@@ -23,8 +23,8 @@ var TestAccProtoV6ProviderFactories = map[string]func() (tfprotov6.ProviderServe
 // TestAccPreCheck verifies and sets up necessary conditions for acceptance tests.
 func TestAccPreCheck(t *testing.T) {
 	// Check for required environment variables
-	if v := os.Getenv("VERGECLOUD_TOKEN"); v == "" {
-		t.Fatal("VERGECLOUD_TOKEN must be set for acceptance tests")
+	if v := os.Getenv("VERGECLOUD_API_KEY"); v == "" {
+		t.Fatal("VERGECLOUD_API_KEY must be set for acceptance tests")
 	}
 
 	if v := os.Getenv("VERGECLOUD_ENDPOINT"); v == "" {

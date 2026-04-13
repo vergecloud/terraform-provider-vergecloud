@@ -13,7 +13,7 @@ This example demonstrates a comprehensive VergeCloud setup using Terraform, incl
 ## Prerequisites
 
 1. **VergeCloud Account**: You need a VergeCloud account with API access
-2. **API Token**: Generate an API token from your VergeCloud dashboard
+2. **API key**: Create an API key from your VergeCloud dashboard
 3. **Terraform**: Install Terraform >= 1.0
 
 ## Setup
@@ -25,7 +25,7 @@ This example demonstrates a comprehensive VergeCloud setup using Terraform, incl
 
 2. **Configure Environment Variables**:
    ```bash
-   export VERGECLOUD_TOKEN="your-api-token"
+   export VERGECLOUD_API_KEY="your-api-key"
    export VERGECLOUD_ENDPOINT="https://api.vergecloud.com"
    ```
 
@@ -116,7 +116,7 @@ You can customize this example by:
 
 ## Best Practices
 
-1. **Use Environment Variables**: Store sensitive data like API tokens in environment variables
+1. **Use Environment Variables**: Store sensitive data like API keys in environment variables
 2. **Version Control**: Don't commit `terraform.tfvars` with sensitive data
 3. **State Management**: Use remote state storage for production deployments
 4. **Validation**: The example includes input validation for common mistakes

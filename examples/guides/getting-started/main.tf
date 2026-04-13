@@ -14,11 +14,11 @@ terraform {
 # Configure the VergeCloud Provider
 provider "vergecloud" {
   # Recommended: Use environment variables for authentication
-  # VERGECLOUD_TOKEN="your-api-token"
+  # VERGECLOUD_API_KEY="your-api-key"
   # VERGECLOUD_ENDPOINT="https://api.vergecloud.com"
 
   # Alternative: Configure directly (not recommended for production)
-  # token    = var.vergecloud_token
+  # api_key  = var.vergecloud_api_key
   # endpoint = "https://api.vergecloud.com"
 }
 

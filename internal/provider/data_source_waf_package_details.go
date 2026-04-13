@@ -135,17 +135,14 @@ func (d *WAFPackageDetailsDataSource) Read(
 
 	// Build the API path with package ID parameter
 	path := d.client.BuildPath(
-		"/v1/waf/packages/{id}", map[string]string{
+		"/cdn/v1/waf/packages/{id}", map[string]string{
 			"id": data.PackageID.ValueString(),
 		},
 	)
 
-	// Make API call to get WAF package details
-	var apiResponse struct {
-		Data models.WAFPackageDetails `json:"data"`
-	}
+	var packageDetails models.WAFPackageDetails
 
-	err := d.client.Get(ctx, path, &apiResponse)
+	err := d.client.Get(ctx, path, &packageDetails)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Client Error",
@@ -155,7 +152,6 @@ func (d *WAFPackageDetailsDataSource) Read(
 	}
 
 	// Map API response to data source model
-	packageDetails := apiResponse.Data
 	data.ID = types.StringValue(packageDetails.ID)
 	data.Name = types.StringValue(packageDetails.Name)
 	data.PackageVendor = types.StringValue(packageDetails.PackageVendor)

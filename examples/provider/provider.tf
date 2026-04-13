@@ -7,14 +7,20 @@ terraform {
   }
 }
 
-variable "vergecloud_api_token" {
-  description = "VergeCloud API token"
+variable "vergecloud_api_key" {
+  description = "VergeCloud API key (X-API-Key)"
   type        = string
   sensitive   = true
 }
 
+variable "vergecloud_endpoint" {
+  description = "VergeCloud API base URL, e.g. https://api.vergecloud.com"
+  type        = string
+}
+
 provider "vergecloud" {
-  token = var.vergecloud_api_token
+  endpoint = var.vergecloud_endpoint
+  api_key  = var.vergecloud_api_key
 }
 
 # Create a DNS record

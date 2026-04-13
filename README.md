@@ -25,15 +25,13 @@ The VergeCloud Terraform provider supports managing the following resources:
 - **📊 Log Forwarders** - Configure log forwarding and analytics
 
 ### 📋 Data Sources
-- **🌐 Domain/Domains** - Retrieve domain information
+- **🌐 Domain** - Retrieve domain information
 - **🔗 DNS Records** - Query DNS records
 - **🛡️ Firewall Rules** - List security rules
 - **🔒 WAF Packages** - Query WAF configurations
 - **🔐 SSL Certificates** - List SSL certificates
 - **⚖️ Load Balancers** - Query load balancer configurations
-- **🌍 Countries** - Get available countries for geo-filtering
-- **⚙️ Features** - Get available platform features
-- **🔧 Settings** - Query various configuration settings
+- **🔧 Settings** - Query firewall, WAF, SSL, cache, acceleration, and rate limit settings
 - **🏥 Health Check Zones** - Get available monitoring zones
 - **🌎 Load Balancer Regions** - Get available regions
 
@@ -78,18 +76,18 @@ go install
 
 ### Authentication
 
-The provider requires a VergeCloud API token for authentication. You can obtain an API token from your [VergeCloud Dashboard](https://dashboard.vergecloud.com).
+The provider authenticates with a VergeCloud **API key** sent as the `X-API-Key` header. Create or rotate keys from your [VergeCloud Dashboard](https://dashboard.vergecloud.com).
 
 #### Option 1: Environment Variables (Recommended)
 ```bash
-export VERGECLOUD_TOKEN="your-api-token"
+export VERGECLOUD_API_KEY="your-api-key"
 export VERGECLOUD_ENDPOINT="https://api.vergecloud.com"
 ```
 
 #### Option 2: Provider Configuration
 ```hcl
 provider "vergecloud" {
-  token    = var.vergecloud_token  # Use variables for sensitive data
+  api_key  = var.vergecloud_api_key # Use variables for sensitive data
   endpoint = "https://api.vergecloud.com"
 }
 ```
@@ -97,14 +95,14 @@ provider "vergecloud" {
 #### Option 3: Terraform Variables
 ```hcl
 # variables.tf
-variable "vergecloud_token" {
-  description = "VergeCloud API token"
+variable "vergecloud_api_key" {
+  description = "VergeCloud API key"
   type        = string
   sensitive   = true
 }
 
 # terraform.tfvars (don't commit this file)
-vergecloud_token = "your-api-token"
+vergecloud_api_key = "your-api-key"
 ```
 
 ## 🚀 Quick Start

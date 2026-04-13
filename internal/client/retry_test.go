@@ -49,7 +49,7 @@ func TestDefaultRetryConfig(t *testing.T) {
 }
 
 func TestClient_WithRetry_Success(t *testing.T) {
-	client, err := client.NewClient("https://api.example.com", "test-token")
+	client, err := client.NewClient("https://api.example.com", "test-api-key")
 	if err != nil {
 		t.Fatalf("failed to create client: %v", err)
 	}
@@ -71,7 +71,7 @@ func TestClient_WithRetry_Success(t *testing.T) {
 }
 
 func TestClient_WithRetry_SuccessAfterRetries(t *testing.T) {
-	c, err := client.NewClient("https://api.example.com", "test-token")
+	c, err := client.NewClient("https://api.example.com", "test-api-key")
 	if err != nil {
 		t.Fatalf("failed to create client: %v", err)
 	}
@@ -97,7 +97,7 @@ func TestClient_WithRetry_SuccessAfterRetries(t *testing.T) {
 }
 
 func TestClient_WithRetry_NonRetryableError(t *testing.T) {
-	c, err := client.NewClient("https://api.example.com", "test-token")
+	c, err := client.NewClient("https://api.example.com", "test-api-key")
 	if err != nil {
 		t.Fatalf("failed to create client: %v", err)
 	}
@@ -120,7 +120,7 @@ func TestClient_WithRetry_NonRetryableError(t *testing.T) {
 }
 
 func TestClient_WithRetry_MaxRetriesExceeded(t *testing.T) {
-	c, err := client.NewClient("https://api.example.com", "test-token")
+	c, err := client.NewClient("https://api.example.com", "test-api-key")
 	if err != nil {
 		t.Fatalf("failed to create client: %v", err)
 	}
@@ -144,7 +144,7 @@ func TestClient_WithRetry_MaxRetriesExceeded(t *testing.T) {
 }
 
 func TestClient_WithRetry_ContextCancellation(t *testing.T) {
-	c, err := client.NewClient("https://api.example.com", "test-token")
+	c, err := client.NewClient("https://api.example.com", "test-api-key")
 	if err != nil {
 		t.Fatalf("failed to create client: %v", err)
 	}

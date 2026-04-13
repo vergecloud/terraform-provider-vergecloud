@@ -149,7 +149,7 @@ func (r *CustomPagesResource) Create(ctx context.Context, req resource.CreateReq
 	requestBody := r.buildCustomPagesRequest(&data)
 
 	// Create/Update custom pages
-	path := r.client.BuildPath("/v1/custom-pages/{domain}", map[string]string{
+	path := r.client.BuildPath("/cdn/v1/custom-pages/{domain}", map[string]string{
 		"domain": data.DomainName.ValueString(),
 	})
 
@@ -187,7 +187,7 @@ func (r *CustomPagesResource) Read(ctx context.Context, req resource.ReadRequest
 	}
 
 	// Get custom pages from API
-	path := r.client.BuildPath("/v1/custom-pages/{domain}", map[string]string{
+	path := r.client.BuildPath("/cdn/v1/custom-pages/{domain}", map[string]string{
 		"domain": data.DomainName.ValueString(),
 	})
 
@@ -230,7 +230,7 @@ func (r *CustomPagesResource) Update(ctx context.Context, req resource.UpdateReq
 	requestBody := r.buildCustomPagesRequest(&data)
 
 	// Update custom pages
-	path := r.client.BuildPath("/v1/custom-pages/{domain}", map[string]string{
+	path := r.client.BuildPath("/cdn/v1/custom-pages/{domain}", map[string]string{
 		"domain": data.DomainName.ValueString(),
 	})
 
@@ -267,7 +267,7 @@ func (r *CustomPagesResource) Delete(ctx context.Context, req resource.DeleteReq
 	// Reset custom pages to default by sending empty configuration
 	emptyRequest := map[string]interface{}{}
 
-	path := r.client.BuildPath("/v1/custom-pages/{domain}", map[string]string{
+	path := r.client.BuildPath("/cdn/v1/custom-pages/{domain}", map[string]string{
 		"domain": data.DomainName.ValueString(),
 	})
 

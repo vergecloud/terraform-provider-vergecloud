@@ -1,9 +1,11 @@
 package client
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 )
 
 // APIError represents an error response from the VergeCloud API.
@@ -21,6 +23,50 @@ func (e *APIError) Error() string {
 	}
 
 	return fmt.Sprintf("API error %d: %s", e.StatusCode, e.Message)
+}
+
+// DecodeAPIErrorResponse parses a JSON error body (OpenAPI UnprocessableEntityError and Laravel-style errors).
+func DecodeAPIErrorResponse(body []byte, statusCode int) APIError {
+	var wire struct {
+		Message string              `json:"message"`
+		Detail  string              `json:"detail"`
+		Details []string            `json:"details"`
+		Errors  map[string][]string `json:"errors"`
+	}
+
+	_ = json.Unmarshal(body, &wire)
+
+	apiErr := APIError{
+		StatusCode: statusCode,
+		Message:    wire.Message,
+		Detail:     wire.Detail,
+	}
+
+	if apiErr.Message == "" {
+		apiErr.Message = http.StatusText(statusCode)
+	}
+
+	var parts []string
+
+	if apiErr.Detail != "" {
+		parts = append(parts, apiErr.Detail)
+	}
+
+	for _, d := range wire.Details {
+		if d != "" {
+			parts = append(parts, d)
+		}
+	}
+
+	for field, msgs := range wire.Errors {
+		for _, m := range msgs {
+			parts = append(parts, field+": "+m)
+		}
+	}
+
+	apiErr.Detail = strings.Join(parts, "; ")
+
+	return apiErr
 }
 
 // IsNotFound returns true if the error is a 404 Not Found error.

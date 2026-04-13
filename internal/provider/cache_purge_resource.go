@@ -148,7 +148,7 @@ func (r *CachePurgeResource) Create(ctx context.Context, req resource.CreateRequ
 
 	// Execute cache purge
 	path := r.client.BuildPath(
-		"/v1/cache/{domain}/purge", map[string]string{
+		"/cdn/v1/caching/{domain}/purge", map[string]string{
 			"domain": data.DomainName.ValueString(),
 		},
 	)

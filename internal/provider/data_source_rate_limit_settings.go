@@ -94,17 +94,14 @@ func (d *RateLimitSettingsDataSource) Read(
 
 	// Build the API path with domain parameter
 	path := d.client.BuildPath(
-		"/v1/rate-limit/{domain}/settings", map[string]string{
+		"/cdn/v1/rate-limit/{domain}/settings", map[string]string{
 			"domain": data.DomainName.ValueString(),
 		},
 	)
 
-	// Make API call to get rate limit settings
-	var apiResponse struct {
-		Body models.RateLimitSettings `json:"body"`
-	}
+	var settings models.RateLimitSettings
 
-	err := d.client.Get(ctx, path, &apiResponse)
+	err := d.client.Get(ctx, path, &settings)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Client Error",
@@ -114,7 +111,6 @@ func (d *RateLimitSettingsDataSource) Read(
 	}
 
 	// Map API response to data source model
-	settings := apiResponse.Body
 	data.IsEnabled = types.BoolValue(settings.IsEnabled)
 
 	// Save data into Terraform state

@@ -173,7 +173,7 @@ func (r *LoadBalancerResource) Create(
 	var loadBalancer models.LoadBalancer
 
 	path := r.client.BuildPath(
-		"/v1/load-balancers/{domain}", map[string]string{
+		"/cdn/v1/load-balancers/{domain}", map[string]string{
 			"domain": data.DomainName.ValueString(),
 		},
 	)
@@ -211,7 +211,7 @@ func (r *LoadBalancerResource) Read(
 	)
 
 	config := ResourceReadConfig{
-		APIPath: "/v1/load-balancers/{domain}/{load_balancer_id}",
+		APIPath: "/cdn/v1/load-balancers/{domain}/{load_balancer_id}",
 		PathParams: func(data any) map[string]string {
 			d, ok := data.(*LoadBalancerResourceModel)
 			if !ok {
@@ -279,13 +279,13 @@ func (r *LoadBalancerResource) Update(
 	var loadBalancer models.LoadBalancer
 
 	path := r.client.BuildPath(
-		"/v1/load-balancers/{domain}/{load_balancer_id}", map[string]string{
+		"/cdn/v1/load-balancers/{domain}/{load_balancer_id}", map[string]string{
 			"domain":           data.DomainName.ValueString(),
 			"load_balancer_id": data.ID.ValueString(),
 		},
 	)
 
-	err := r.client.Put(ctx, path, updateReq, &loadBalancer)
+	err := r.client.Patch(ctx, path, updateReq, &loadBalancer)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Client Error",
@@ -323,7 +323,7 @@ func (r *LoadBalancerResource) Delete(
 
 	// Delete load balancer via API
 	path := r.client.BuildPath(
-		"/v1/load-balancers/{domain}/{load_balancer_id}", map[string]string{
+		"/cdn/v1/load-balancers/{domain}/{load_balancer_id}", map[string]string{
 			"domain":           data.DomainName.ValueString(),
 			"load_balancer_id": data.ID.ValueString(),
 		},

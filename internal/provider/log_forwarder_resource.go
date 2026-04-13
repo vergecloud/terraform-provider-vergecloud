@@ -177,7 +177,7 @@ func (r *LogForwarderResource) Create(
 	var logForwarder models.LogForwarder
 
 	path := r.client.BuildPath(
-		"/v1/log-forwarders/{domain}", map[string]string{
+		"/cdn/v1/log-forwarders/{domain}", map[string]string{
 			"domain": data.DomainName.ValueString(),
 		},
 	)
@@ -215,7 +215,7 @@ func (r *LogForwarderResource) Read(
 	)
 
 	config := ResourceReadConfig{
-		APIPath: "/v1/log-forwarders/{domain}/{log_forwarder_id}",
+		APIPath: "/cdn/v1/log-forwarders/{domain}/{log_forwarder_id}",
 		PathParams: func(data any) map[string]string {
 			d, ok := data.(*LogForwarderResourceModel)
 			if !ok {
@@ -298,7 +298,7 @@ func (r *LogForwarderResource) Update(
 	var logForwarder models.LogForwarder
 
 	path := r.client.BuildPath(
-		"/v1/log-forwarders/{domain}/{log_forwarder_id}", map[string]string{
+		"/cdn/v1/log-forwarders/{domain}/{log_forwarder_id}", map[string]string{
 			"domain":           data.DomainName.ValueString(),
 			"log_forwarder_id": data.ID.ValueString(),
 		},
@@ -342,7 +342,7 @@ func (r *LogForwarderResource) Delete(
 
 	// Delete log forwarder via API
 	path := r.client.BuildPath(
-		"/v1/log-forwarders/{domain}/{log_forwarder_id}", map[string]string{
+		"/cdn/v1/log-forwarders/{domain}/{log_forwarder_id}", map[string]string{
 			"domain":           data.DomainName.ValueString(),
 			"log_forwarder_id": data.ID.ValueString(),
 		},

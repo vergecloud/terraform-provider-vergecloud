@@ -19,7 +19,8 @@ type HealthCheckZonesDataSource struct {
 
 // HealthCheckZonesDataSourceModel describes the data source data model.
 type HealthCheckZonesDataSourceModel struct {
-	Zones []HealthCheckZoneModel `tfsdk:"zones"`
+	DomainName types.String           `tfsdk:"domain_name"`
+	Zones      []HealthCheckZoneModel `tfsdk:"zones"`
 }
 
 // HealthCheckZoneModel describes a health check zone in the data source.
@@ -47,8 +48,12 @@ func (d *HealthCheckZonesDataSource) Schema(
 	resp *datasource.SchemaResponse,
 ) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "Fetch available health check zones.",
+		MarkdownDescription: "Fetch available health check regions for a domain (GET /health-checks/{domain}/zones).",
 		Attributes: map[string]schema.Attribute{
+			"domain_name": schema.StringAttribute{
+				Required:            true,
+				MarkdownDescription: "CDN domain / zone name.",
+			},
 			"zones": schema.ListNestedAttribute{
 				MarkdownDescription: "List of available health check zones.",
 				Computed:            true,
@@ -93,17 +98,25 @@ func (d *HealthCheckZonesDataSource) Configure(_ context.Context, req datasource
 // Read fetches health check zones data.
 func (d *HealthCheckZonesDataSource) Read(
 	ctx context.Context,
-	_ datasource.ReadRequest,
+	req datasource.ReadRequest,
 	resp *datasource.ReadResponse,
 ) {
 	var data HealthCheckZonesDataSourceModel
 
-	// Make API call to get health check zones
-	var apiResponse struct {
-		Body []models.HealthCheckZone `json:"body"`
+	resp.Diagnostics.Append(req.Config.Get(ctx, &data)...)
+	if resp.Diagnostics.HasError() {
+		return
 	}
 
-	err := d.client.Get(ctx, "/v1/health-checks/zones", &apiResponse)
+	path := d.client.BuildPath(
+		"/cdn/v1/health-checks/{domain}/zones", map[string]string{
+			"domain": data.DomainName.ValueString(),
+		},
+	)
+
+	var raw []models.HealthCheckZone
+
+	err := d.client.Get(ctx, path, &raw)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Client Error",
@@ -113,8 +126,8 @@ func (d *HealthCheckZonesDataSource) Read(
 	}
 
 	// Map API response to data source model
-	zones := make([]HealthCheckZoneModel, len(apiResponse.Body))
-	for i, zone := range apiResponse.Body {
+	zones := make([]HealthCheckZoneModel, len(raw))
+	for i, zone := range raw {
 		zones[i] = HealthCheckZoneModel{
 			ID:   types.StringValue(zone.ID),
 			Name: types.StringValue(zone.Name),

@@ -143,17 +143,14 @@ func (d *FirewallRulesDataSource) Read(
 
 	// Build the API path with domain parameter
 	path := d.client.BuildPath(
-		"/v1/firewall/{domain}/rules", map[string]string{
+		"/cdn/v1/firewall/{domain}/rules", map[string]string{
 			"domain": data.DomainName.ValueString(),
 		},
 	)
 
-	// Make API call to get firewall rules
-	var apiResponse struct {
-		Body []models.FirewallRule `json:"body"`
-	}
+	var rulesPayload []models.FirewallRule
 
-	err := d.client.Get(ctx, path, &apiResponse)
+	err := d.client.Get(ctx, path, &rulesPayload)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Client Error",
@@ -163,8 +160,8 @@ func (d *FirewallRulesDataSource) Read(
 	}
 
 	// Map API response to data source model
-	rules := make([]FirewallRuleModel, len(apiResponse.Body))
-	for i, rule := range apiResponse.Body {
+	rules := make([]FirewallRuleModel, len(rulesPayload))
+	for i, rule := range rulesPayload {
 		// Convert action details to map
 		var actionDetailsMap types.Map
 		if rule.ActionDetails != nil {

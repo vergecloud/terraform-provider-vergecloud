@@ -7,7 +7,7 @@ import (
 )
 
 func TestClient_calculateDelay(t *testing.T) {
-	c, err := NewClient("https://api.example.com", "test-token")
+	c, err := NewClient("https://api.example.com", "test-api-key")
 	if err != nil {
 		t.Fatalf("failed to create client: %v", err)
 	}
@@ -59,7 +59,7 @@ func TestClient_calculateDelay(t *testing.T) {
 }
 
 func TestClient_calculateDelay_MaxDelay(t *testing.T) {
-	c, err := NewClient("https://api.example.com", "test-token")
+	c, err := NewClient("https://api.example.com", "test-api-key")
 	if err != nil {
 		t.Fatalf("failed to create client: %v", err)
 	}
@@ -75,7 +75,7 @@ func TestClient_calculateDelay_MaxDelay(t *testing.T) {
 }
 
 func TestClient_isRetryableError(t *testing.T) {
-	c, err := NewClient("https://api.example.com", "test-token")
+	c, err := NewClient("https://api.example.com", "test-api-key")
 	if err != nil {
 		t.Fatalf("failed to create client: %v", err)
 	}

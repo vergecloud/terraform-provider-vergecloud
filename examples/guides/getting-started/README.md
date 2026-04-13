@@ -5,7 +5,7 @@ This guide walks you through setting up your first domain with VergeCloud using 
 ## Prerequisites
 
 1. **VergeCloud Account**: Sign up at [VergeCloud](https://vergecloud.com)
-2. **API Token**: Generate an API token from your VergeCloud dashboard
+2. **API key**: Create an API key from your VergeCloud dashboard
 3. **Terraform**: Install Terraform >= 1.0
 4. **Domain**: Have a domain ready to configure
 
@@ -15,17 +15,17 @@ This guide walks you through setting up your first domain with VergeCloud using 
 
 Download and install Terraform from [terraform.io](https://terraform.io/downloads).
 
-### 2. Get Your API Token
+### 2. Get your API key
 
 1. Log in to your VergeCloud dashboard
 2. Navigate to API settings
-3. Generate a new API token
+3. Create a new API key
 4. Save it securely
 
 ### 3. Set Environment Variables
 
 ```bash
-export VERGECLOUD_TOKEN="your-api-token"
+export VERGECLOUD_API_KEY="your-api-key"
 export VERGECLOUD_ENDPOINT="https://api.vergecloud.com"
 ```
 

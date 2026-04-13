@@ -99,17 +99,14 @@ func (d *WAFSettingsDataSource) Read(
 
 	// Build the API path with domain parameter
 	path := d.client.BuildPath(
-		"/v1/waf/{domain}/settings", map[string]string{
+		"/cdn/v1/waf/{domain}/settings", map[string]string{
 			"domain": data.DomainName.ValueString(),
 		},
 	)
 
-	// Make API call to get WAF settings
-	var apiResponse struct {
-		Body models.WAFSettings `json:"body"`
-	}
+	var settings models.WAFSettings
 
-	err := d.client.Get(ctx, path, &apiResponse)
+	err := d.client.Get(ctx, path, &settings)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Client Error",
@@ -119,7 +116,6 @@ func (d *WAFSettingsDataSource) Read(
 	}
 
 	// Map API response to data source model
-	settings := apiResponse.Body
 	data.Mode = types.StringValue(settings.Mode)
 	data.IsEnabled = types.BoolValue(settings.IsEnabled)
 

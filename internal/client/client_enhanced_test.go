@@ -23,7 +23,7 @@ func TestClient_RateLimiting(t *testing.T) {
 	defer server.Close()
 
 	// Create client with very low rate limit for testing
-	client, err := NewClient(server.URL, "test-token")
+	client, err := NewClient(server.URL, "test-api-key")
 	require.NoError(t, err)
 
 	// Set a very restrictive rate limit
@@ -65,7 +65,7 @@ func TestClient_CircuitBreaker(t *testing.T) {
 	}))
 	defer server.Close()
 
-	client, err := NewClient(server.URL, "test-token")
+	client, err := NewClient(server.URL, "test-api-key")
 	require.NoError(t, err)
 
 	// Set circuit breaker with low threshold for testing
@@ -116,7 +116,7 @@ func TestClient_RequestCorrelation(t *testing.T) {
 	}))
 	defer server.Close()
 
-	client, err := NewClient(server.URL, "test-token")
+	client, err := NewClient(server.URL, "test-api-key")
 	require.NoError(t, err)
 
 	ctx := context.Background()
@@ -145,7 +145,7 @@ func TestClient_RateLimitRetry(t *testing.T) {
 	}))
 	defer server.Close()
 
-	client, err := NewClient(server.URL, "test-token")
+	client, err := NewClient(server.URL, "test-api-key")
 	require.NoError(t, err)
 
 	ctx := context.Background()
@@ -164,7 +164,7 @@ func TestClient_RateLimitRetry(t *testing.T) {
 }
 
 func TestClient_BuildPathWithQuery(t *testing.T) {
-	client, err := NewClient("https://api.example.com", "test-token")
+	client, err := NewClient("https://api.example.com", "test-api-key")
 	require.NoError(t, err)
 
 	tests := []struct {
@@ -175,27 +175,27 @@ func TestClient_BuildPathWithQuery(t *testing.T) {
 	}{
 		{
 			name:        "no query params",
-			path:        "/v1/users",
+			path:        "/cdn/v1/users",
 			queryParams: map[string]string{},
-			expected:    "/v1/users",
+			expected:    "/cdn/v1/users",
 		},
 		{
 			name:        "single query param",
-			path:        "/v1/users",
+			path:        "/cdn/v1/users",
 			queryParams: map[string]string{"limit": "10"},
-			expected:    "/v1/users?limit=10",
+			expected:    "/cdn/v1/users?limit=10",
 		},
 		{
 			name:        "multiple query params",
-			path:        "/v1/analytics/traffic",
+			path:        "/cdn/v1/analytics/traffic",
 			queryParams: map[string]string{"from": "2023-01-01", "to": "2023-01-31"},
-			expected:    "/v1/analytics/traffic?from=2023-01-01&to=2023-01-31",
+			expected:    "/cdn/v1/analytics/traffic?from=2023-01-01&to=2023-01-31",
 		},
 		{
 			name:        "path with existing query",
-			path:        "/v1/users?page=1",
+			path:        "/cdn/v1/users?page=1",
 			queryParams: map[string]string{"limit": "10"},
-			expected:    "/v1/users?limit=10&page=1",
+			expected:    "/cdn/v1/users?limit=10&page=1",
 		},
 	}
 

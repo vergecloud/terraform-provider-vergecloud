@@ -86,7 +86,7 @@ jobs:
           - 'dns_record'
     env:
       # Test environment variables (these should be set as repository secrets)
-      VERGECLOUD_TOKEN: ${{ secrets.VERGECLOUD_TOKEN }}
+      VERGECLOUD_API_KEY: ${{ secrets.VERGECLOUD_API_KEY }}
       VERGECLOUD_ENDPOINT: ${{ secrets.VERGECLOUD_ENDPOINT }}
       VERGECLOUD_TEST_DOMAIN: ${{ secrets.VERGECLOUD_TEST_DOMAIN }}
       TF_ACC_TERRAFORM_VERSION: ${{ matrix.terraform }}
@@ -140,7 +140,7 @@ jobs:
           - 'ssl_certificate'
           - 'waf_package'
     env:
-      VERGECLOUD_TOKEN: ${{ secrets.VERGECLOUD_TOKEN }}
+      VERGECLOUD_API_KEY: ${{ secrets.VERGECLOUD_API_KEY }}
       VERGECLOUD_ENDPOINT: ${{ secrets.VERGECLOUD_ENDPOINT }}
       VERGECLOUD_TEST_DOMAIN: ${{ secrets.VERGECLOUD_TEST_DOMAIN }}
       TF_ACC_TERRAFORM_VERSION: ${{ matrix.terraform }}
@@ -185,7 +185,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && github.event.inputs.test_pattern != 'TestAcc'
     timeout-minutes: 90
     env:
-      VERGECLOUD_TOKEN: ${{ secrets.VERGECLOUD_TOKEN }}
+      VERGECLOUD_API_KEY: ${{ secrets.VERGECLOUD_API_KEY }}
       VERGECLOUD_ENDPOINT: ${{ secrets.VERGECLOUD_ENDPOINT }}
       VERGECLOUD_TEST_DOMAIN: ${{ secrets.VERGECLOUD_TEST_DOMAIN }}
       TF_ACC_TERRAFORM_VERSION: ${{ github.event.inputs.terraform_version }}

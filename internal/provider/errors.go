@@ -59,7 +59,7 @@ func NewProviderError(errorType ErrorType, message string, details string) *Prov
 func NewProviderErrorFromHTTP(statusCode int, body string) *ProviderError {
 	errorType := getErrorTypeFromStatusCode(statusCode)
 	message := getMessageFromStatusCode(statusCode)
-	
+
 	return &ProviderError{
 		Type:       errorType,
 		Message:    message,
@@ -171,12 +171,12 @@ func IsNotFoundError(err error) bool {
 	if providerErr, ok := err.(*ProviderError); ok {
 		return providerErr.Type == ErrorTypeNotFound
 	}
-	
+
 	// Fallback to string matching for non-ProviderError types
 	errStr := strings.ToLower(err.Error())
-	return strings.Contains(errStr, "not found") || 
-		   strings.Contains(errStr, "404") ||
-		   strings.Contains(errStr, "does not exist")
+	return strings.Contains(errStr, "not found") ||
+		strings.Contains(errStr, "404") ||
+		strings.Contains(errStr, "does not exist")
 }
 
 // IsRateLimitError checks if an error indicates rate limiting.
@@ -184,11 +184,11 @@ func IsRateLimitError(err error) bool {
 	if providerErr, ok := err.(*ProviderError); ok {
 		return providerErr.Type == ErrorTypeRateLimit
 	}
-	
+
 	errStr := strings.ToLower(err.Error())
-	return strings.Contains(errStr, "rate limit") || 
-		   strings.Contains(errStr, "too many requests") ||
-		   strings.Contains(errStr, "429")
+	return strings.Contains(errStr, "rate limit") ||
+		strings.Contains(errStr, "too many requests") ||
+		strings.Contains(errStr, "429")
 }
 
 // IsQuotaExceededError checks if an error indicates quota exceeded.
@@ -196,11 +196,11 @@ func IsQuotaExceededError(err error) bool {
 	if providerErr, ok := err.(*ProviderError); ok {
 		return providerErr.Type == ErrorTypeQuotaExceeded
 	}
-	
+
 	errStr := strings.ToLower(err.Error())
-	return strings.Contains(errStr, "quota") || 
-		   strings.Contains(errStr, "limit exceeded") ||
-		   strings.Contains(errStr, "usage limit")
+	return strings.Contains(errStr, "quota") ||
+		strings.Contains(errStr, "limit exceeded") ||
+		strings.Contains(errStr, "usage limit")
 }
 
 // IsRetryableError checks if an error is retryable.
@@ -208,37 +208,37 @@ func IsRetryableError(err error) bool {
 	if providerErr, ok := err.(*ProviderError); ok {
 		return providerErr.IsRetryable()
 	}
-	
+
 	// Fallback logic for non-ProviderError types
 	errStr := strings.ToLower(err.Error())
 	retryableKeywords := []string{
 		"timeout", "rate limit", "too many requests", "service unavailable",
 		"bad gateway", "gateway timeout", "internal server error", "connection",
 	}
-	
+
 	for _, keyword := range retryableKeywords {
 		if strings.Contains(errStr, keyword) {
 			return true
 		}
 	}
-	
+
 	return false
 }
 
 // GetRetryDelay returns the recommended retry delay for an error.
 func GetRetryDelay(err error, attempt int) int {
 	baseDelay := 1 // seconds
-	
+
 	if IsRateLimitError(err) {
 		// Exponential backoff for rate limits
 		return baseDelay * (1 << attempt) // 1, 2, 4, 8, 16 seconds
 	}
-	
+
 	if IsRetryableError(err) {
 		// Linear backoff for other retryable errors
 		return baseDelay * attempt // 1, 2, 3, 4, 5 seconds
 	}
-	
+
 	return 0 // Not retryable
 }
 
@@ -247,7 +247,7 @@ func WrapError(err error, context string) error {
 	if err == nil {
 		return nil
 	}
-	
+
 	if providerErr, ok := err.(*ProviderError); ok {
 		return &ProviderError{
 			Type:       providerErr.Type,
@@ -257,7 +257,7 @@ func WrapError(err error, context string) error {
 			Retryable:  providerErr.Retryable,
 		}
 	}
-	
+
 	return fmt.Errorf("%s: %w", context, err)
 }
 
@@ -272,7 +272,7 @@ func GetErrorSummaries() []ErrorSummary {
 	return []ErrorSummary{
 		{
 			Pattern:  "Authentication required",
-			Solution: "Check your API token and ensure it has the necessary permissions",
+			Solution: "Check your API key and ensure it has the necessary permissions",
 		},
 		{
 			Pattern:  "Rate limit exceeded",

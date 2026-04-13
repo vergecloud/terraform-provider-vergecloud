@@ -147,7 +147,7 @@ func (r *WAFRuleResource) Create(
 	var wafRule models.WAFRule
 
 	path := r.client.BuildPath(
-		"/v1/waf/{domain}/rules", map[string]string{
+		"/cdn/v1/waf/{domain}/rules", map[string]string{
 			"domain": data.DomainName.ValueString(),
 		},
 	)
@@ -185,7 +185,7 @@ func (r *WAFRuleResource) Read(
 	)
 
 	config := ResourceReadConfig{
-		APIPath: "/v1/waf/{domain}/rules/{id}",
+		APIPath: "/cdn/v1/waf/{domain}/rules/{id}",
 		PathParams: func(data any) map[string]string {
 			d, ok := data.(*WAFRuleResourceModel)
 			if !ok {
@@ -247,13 +247,13 @@ func (r *WAFRuleResource) Update(
 	var wafRule models.WAFRule
 
 	path := r.client.BuildPath(
-		"/v1/waf/{domain}/rules/{id}", map[string]string{
+		"/cdn/v1/waf/{domain}/rules/{id}", map[string]string{
 			"domain": data.DomainName.ValueString(),
 			"id":     data.ID.ValueString(),
 		},
 	)
 
-	err := r.client.Put(ctx, path, updateReq, &wafRule)
+	err := r.client.Patch(ctx, path, updateReq, &wafRule)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Client Error",
@@ -291,7 +291,7 @@ func (r *WAFRuleResource) Delete(
 
 	// Delete WAF rule via API
 	path := r.client.BuildPath(
-		"/v1/waf/{domain}/rules/{id}", map[string]string{
+		"/cdn/v1/waf/{domain}/rules/{id}", map[string]string{
 			"domain": data.DomainName.ValueString(),
 			"id":     data.ID.ValueString(),
 		},

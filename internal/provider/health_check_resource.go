@@ -144,7 +144,7 @@ func (r *HealthCheckResource) Create(
 	var healthCheck models.HealthCheck
 
 	path := r.client.BuildPath(
-		"/v1/health-checks/{domain}", map[string]string{
+		"/cdn/v1/health-checks/{domain}", map[string]string{
 			"domain": data.DomainName.ValueString(),
 		},
 	)
@@ -182,7 +182,7 @@ func (r *HealthCheckResource) Read(
 	)
 
 	config := ResourceReadConfig{
-		APIPath: "/v1/health-checks/{domain}/{id}",
+		APIPath: "/cdn/v1/health-checks/{domain}/{id}",
 		PathParams: func(data any) map[string]string {
 			d, ok := data.(*HealthCheckResourceModel)
 			if !ok {
@@ -255,13 +255,13 @@ func (r *HealthCheckResource) Update(
 	var healthCheck models.HealthCheck
 
 	path := r.client.BuildPath(
-		"/v1/health-checks/{domain}/{id}", map[string]string{
+		"/cdn/v1/health-checks/{domain}/{id}", map[string]string{
 			"domain": data.DomainName.ValueString(),
 			"id":     data.ID.ValueString(),
 		},
 	)
 
-	err := r.client.Put(ctx, path, updateReq, &healthCheck)
+	err := r.client.Patch(ctx, path, updateReq, &healthCheck)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Client Error",
@@ -299,7 +299,7 @@ func (r *HealthCheckResource) Delete(
 
 	// Delete health check via API
 	path := r.client.BuildPath(
-		"/v1/health-checks/{domain}/{id}", map[string]string{
+		"/cdn/v1/health-checks/{domain}/{id}", map[string]string{
 			"domain": data.DomainName.ValueString(),
 			"id":     data.ID.ValueString(),
 		},

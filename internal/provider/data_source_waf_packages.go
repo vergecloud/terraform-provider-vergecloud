@@ -146,17 +146,14 @@ func (d *WAFPackagesDataSource) Read(
 
 	// Build the API path with domain parameter
 	path := d.client.BuildPath(
-		"/v1/waf/{domain}/packages", map[string]string{
+		"/cdn/v1/waf/{domain}/packages", map[string]string{
 			"domain": data.DomainName.ValueString(),
 		},
 	)
 
-	// Make API call to get WAF packages
-	var apiResponse struct {
-		Body []models.WAFPackage `json:"body"`
-	}
+	var pkgsPayload []models.WAFPackage
 
-	err := d.client.Get(ctx, path, &apiResponse)
+	err := d.client.Get(ctx, path, &pkgsPayload)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Client Error",
@@ -166,8 +163,8 @@ func (d *WAFPackagesDataSource) Read(
 	}
 
 	// Map API response to data source model
-	packages := make([]WAFPackageModel, len(apiResponse.Body))
-	for i, pkg := range apiResponse.Body {
+	packages := make([]WAFPackageModel, len(pkgsPayload))
+	for i, pkg := range pkgsPayload {
 		// Convert disabled rules to list
 		var disabledRulesList types.List
 		if pkg.DisabledRules != nil {

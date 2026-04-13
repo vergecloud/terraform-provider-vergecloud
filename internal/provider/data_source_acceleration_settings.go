@@ -101,17 +101,14 @@ func (d *AccelerationSettingsDataSource) Read(
 
 	// Build the API path with domain parameter
 	path := d.client.BuildPath(
-		"/v1/acceleration/{domain}", map[string]string{
+		"/cdn/v1/acceleration/{domain}", map[string]string{
 			"domain": data.DomainName.ValueString(),
 		},
 	)
 
-	// Make API call to get acceleration settings
-	var apiResponse struct {
-		Body models.AccelerationSettings `json:"body"`
-	}
+	var settings models.AccelerationSettings
 
-	err := d.client.Get(ctx, path, &apiResponse)
+	err := d.client.Get(ctx, path, &settings)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Client Error",
@@ -121,7 +118,6 @@ func (d *AccelerationSettingsDataSource) Read(
 	}
 
 	// Map API response to data source model
-	settings := apiResponse.Body
 	data.Status = types.StringValue(settings.Status)
 
 	// Convert extensions to list

@@ -179,7 +179,7 @@ func (r *SSLCertificateResource) Create(ctx context.Context, req resource.Create
 	var certificate models.SSLCertificate
 
 	path := r.client.BuildPath(
-		"/v1/ssl/{domain}/certificates", map[string]string{
+		"/cdn/v1/ssl/{domain}/certificates", map[string]string{
 			"domain": data.DomainName.ValueString(),
 		},
 	)
@@ -217,7 +217,7 @@ func (r *SSLCertificateResource) Read(
 	)
 
 	config := ResourceReadConfig{
-		APIPath: "/v1/ssl/{domain}/certificates/{id}",
+		APIPath: "/cdn/v1/ssl/{domain}/certificates/{id}",
 		PathParams: func(data any) map[string]string {
 			d, ok := data.(*SSLCertificateResourceModel)
 			if !ok {
@@ -281,7 +281,7 @@ func (r *SSLCertificateResource) Delete(ctx context.Context, req resource.Delete
 
 	// Delete SSL certificate via API
 	path := r.client.BuildPath(
-		"/v1/ssl/{domain}/certificates/{id}", map[string]string{
+		"/cdn/v1/ssl/{domain}/certificates/{id}", map[string]string{
 			"domain": data.DomainName.ValueString(),
 			"id":     data.ID.ValueString(),
 		},

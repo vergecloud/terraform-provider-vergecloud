@@ -135,7 +135,7 @@ func (r *DdosRuleResource) Create(ctx context.Context, req resource.CreateReques
 	requestBody := r.buildDdosRuleRequest(&data)
 
 	// Create DDoS rule
-	path := r.client.BuildPath("/v1/ddos/{domain}/rules", map[string]string{
+	path := r.client.BuildPath("/cdn/v1/ddos/{domain}/rules", map[string]string{
 		"domain": data.DomainName.ValueString(),
 	})
 
@@ -170,7 +170,7 @@ func (r *DdosRuleResource) Read(ctx context.Context, req resource.ReadRequest,
 	}
 
 	// Get DDoS rule from API
-	path := r.client.BuildPath("/v1/ddos/{domain}/rules/{id}", map[string]string{
+	path := r.client.BuildPath("/cdn/v1/ddos/{domain}/rules/{id}", map[string]string{
 		"domain": data.DomainName.ValueString(),
 		"id":     data.ID.ValueString(),
 	})
@@ -214,13 +214,13 @@ func (r *DdosRuleResource) Update(ctx context.Context, req resource.UpdateReques
 	requestBody := r.buildDdosRuleRequest(&data)
 
 	// Update DDoS rule
-	path := r.client.BuildPath("/v1/ddos/{domain}/rules/{id}", map[string]string{
+	path := r.client.BuildPath("/cdn/v1/ddos/{domain}/rules/{id}", map[string]string{
 		"domain": data.DomainName.ValueString(),
 		"id":     data.ID.ValueString(),
 	})
 
 	var ddosRule models.DdosRule
-	err := r.client.Put(ctx, path, requestBody, &ddosRule)
+	err := r.client.Patch(ctx, path, requestBody, &ddosRule)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Client Error",
@@ -249,7 +249,7 @@ func (r *DdosRuleResource) Delete(ctx context.Context, req resource.DeleteReques
 		return
 	}
 
-	path := r.client.BuildPath("/v1/ddos/{domain}/rules/{id}", map[string]string{
+	path := r.client.BuildPath("/cdn/v1/ddos/{domain}/rules/{id}", map[string]string{
 		"domain": data.DomainName.ValueString(),
 		"id":     data.ID.ValueString(),
 	})

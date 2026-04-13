@@ -153,17 +153,14 @@ func (d *SSLCertificatesDataSource) Read(
 
 	// Build the API path with domain parameter
 	path := d.client.BuildPath(
-		"/v1/ssl/{domain}/certificates", map[string]string{
+		"/cdn/v1/ssl/{domain}/certificates", map[string]string{
 			"domain": data.DomainName.ValueString(),
 		},
 	)
 
-	// Make API call to get SSL certificates
-	var apiResponse struct {
-		Body []models.SSLCertificate `json:"body"`
-	}
+	var certsPayload []models.SSLCertificate
 
-	err := d.client.Get(ctx, path, &apiResponse)
+	err := d.client.Get(ctx, path, &certsPayload)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Client Error",
@@ -173,8 +170,8 @@ func (d *SSLCertificatesDataSource) Read(
 	}
 
 	// Map API response to data source model
-	certificates := make([]SSLCertificateModel, len(apiResponse.Body))
-	for i, cert := range apiResponse.Body {
+	certificates := make([]SSLCertificateModel, len(certsPayload))
+	for i, cert := range certsPayload {
 		// Convert domain names to list
 		domainNames := make([]types.String, len(cert.DomainNames))
 		for j, domain := range cert.DomainNames {

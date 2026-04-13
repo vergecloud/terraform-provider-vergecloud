@@ -144,17 +144,14 @@ func (d *CacheSettingsDataSource) Read(
 
 	// Build the API path with domain parameter
 	path := d.client.BuildPath(
-		"/v1/caching/{domain}", map[string]string{
+		"/cdn/v1/caching/{domain}", map[string]string{
 			"domain": data.DomainName.ValueString(),
 		},
 	)
 
-	// Make API call to get cache settings
-	var apiResponse struct {
-		Body models.CacheSettings `json:"body"`
-	}
+	var settings models.CacheSettings
 
-	err := d.client.Get(ctx, path, &apiResponse)
+	err := d.client.Get(ctx, path, &settings)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Client Error",
@@ -164,7 +161,6 @@ func (d *CacheSettingsDataSource) Read(
 	}
 
 	// Map API response to data source model
-	settings := apiResponse.Body
 	data.CacheStatus = types.StringValue(settings.CacheStatus)
 	data.CacheBrowser = types.StringValue(settings.CacheBrowser)
 	data.CacheMaxAge = types.StringValue(settings.CacheMaxAge)

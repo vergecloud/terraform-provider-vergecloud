@@ -129,17 +129,14 @@ func (d *DNSRecordsDataSource) Read(
 
 	// Build the API path with domain parameter
 	path := d.client.BuildPath(
-		"/v1/dns/{domain}/records", map[string]string{
+		"/cdn/v1/dns/{domain}/records", map[string]string{
 			"domain": data.DomainName.ValueString(),
 		},
 	)
 
-	// Make API call to get DNS records
-	var apiResponse struct {
-		Body []models.DNSRecord `json:"body"`
-	}
+	var apiRecords []models.DNSRecord
 
-	err := d.client.Get(ctx, path, &apiResponse)
+	err := d.client.Get(ctx, path, &apiRecords)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Client Error",
@@ -149,8 +146,8 @@ func (d *DNSRecordsDataSource) Read(
 	}
 
 	// Map API response to data source model
-	records := make([]DNSRecordModel, len(apiResponse.Body))
-	for i, record := range apiResponse.Body {
+	records := make([]DNSRecordModel, len(apiRecords))
+	for i, record := range apiRecords {
 		records[i] = DNSRecordModel{
 			ID:       types.StringValue(record.ID),
 			Name:     types.StringValue(record.Name),

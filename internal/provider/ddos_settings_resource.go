@@ -23,6 +23,11 @@ var (
 	_ resource.ResourceWithImportState = &DdosSettingsResource{}
 )
 
+// ddosSettingsAPIEnvelope matches GET/PATCH /ddos/{domain}/settings JSON bodies.
+type ddosSettingsAPIEnvelope struct {
+	Data models.DdosSettings `json:"data"`
+}
+
 // NewDdosSettingsResource creates a new DDoS settings resource.
 func NewDdosSettingsResource() resource.Resource {
 	return &DdosSettingsResource{}
@@ -179,13 +184,12 @@ func (r *DdosSettingsResource) Create(ctx context.Context, req resource.CreateRe
 	// Build request body
 	requestBody := r.buildDdosSettingsRequest(&data)
 
-	// Create DDoS settings
-	path := r.client.BuildPath("/v1/ddos/{domain}", map[string]string{
+	path := r.client.BuildPath("/cdn/v1/ddos/{domain}/settings", map[string]string{
 		"domain": data.DomainName.ValueString(),
 	})
 
-	var ddosSettings models.DdosSettings
-	err := r.client.Put(ctx, path, requestBody, &ddosSettings)
+	var env ddosSettingsAPIEnvelope
+	err := r.client.Patch(ctx, path, requestBody, &env)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Client Error",
@@ -196,7 +200,7 @@ func (r *DdosSettingsResource) Create(ctx context.Context, req resource.CreateRe
 	}
 
 	// Map response to model
-	r.mapDdosSettingsToModel(ctx, &ddosSettings, &data)
+	r.mapDdosSettingsToModel(ctx, &env.Data, &data)
 
 	// Set ID
 	data.ID = types.StringValue(data.DomainName.ValueString())
@@ -217,13 +221,12 @@ func (r *DdosSettingsResource) Read(ctx context.Context, req resource.ReadReques
 		return
 	}
 
-	// Get DDoS settings from API
-	path := r.client.BuildPath("/v1/ddos/{domain}", map[string]string{
+	path := r.client.BuildPath("/cdn/v1/ddos/{domain}/settings", map[string]string{
 		"domain": data.DomainName.ValueString(),
 	})
 
-	var ddosSettings models.DdosSettings
-	err := r.client.Get(ctx, path, &ddosSettings)
+	var env ddosSettingsAPIEnvelope
+	err := r.client.Get(ctx, path, &env)
 	if err != nil {
 		if client.IsNotFoundError(err) {
 			resp.State.RemoveResource(ctx)
@@ -239,7 +242,7 @@ func (r *DdosSettingsResource) Read(ctx context.Context, req resource.ReadReques
 	}
 
 	// Map response to model
-	r.mapDdosSettingsToModel(ctx, &ddosSettings, &data)
+	r.mapDdosSettingsToModel(ctx, &env.Data, &data)
 
 	// Save updated data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
@@ -260,13 +263,12 @@ func (r *DdosSettingsResource) Update(ctx context.Context, req resource.UpdateRe
 	// Build request body
 	requestBody := r.buildDdosSettingsRequest(&data)
 
-	// Update DDoS settings
-	path := r.client.BuildPath("/v1/ddos/{domain}", map[string]string{
+	path := r.client.BuildPath("/cdn/v1/ddos/{domain}/settings", map[string]string{
 		"domain": data.DomainName.ValueString(),
 	})
 
-	var ddosSettings models.DdosSettings
-	err := r.client.Put(ctx, path, requestBody, &ddosSettings)
+	var env ddosSettingsAPIEnvelope
+	err := r.client.Patch(ctx, path, requestBody, &env)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Client Error",
@@ -277,7 +279,7 @@ func (r *DdosSettingsResource) Update(ctx context.Context, req resource.UpdateRe
 	}
 
 	// Map response to model
-	r.mapDdosSettingsToModel(ctx, &ddosSettings, &data)
+	r.mapDdosSettingsToModel(ctx, &env.Data, &data)
 
 	// Save updated data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
@@ -300,12 +302,12 @@ func (r *DdosSettingsResource) Delete(ctx context.Context, req resource.DeleteRe
 		"is_enabled": false,
 	}
 
-	path := r.client.BuildPath("/v1/ddos/{domain}", map[string]string{
+	path := r.client.BuildPath("/cdn/v1/ddos/{domain}/settings", map[string]string{
 		"domain": data.DomainName.ValueString(),
 	})
 
-	var ddosSettings models.DdosSettings
-	err := r.client.Put(ctx, path, disableRequest, &ddosSettings)
+	var env ddosSettingsAPIEnvelope
+	err := r.client.Patch(ctx, path, disableRequest, &env)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Client Error",

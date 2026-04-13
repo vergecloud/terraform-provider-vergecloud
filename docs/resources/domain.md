@@ -35,6 +35,7 @@ resource "vergecloud_domain" "example_domain" {
 - `id` (String) Domain identifier
 - `is_active` (Boolean) Whether the domain is active
 - `name_servers` (List of String) Name servers for the domain
+- `plan_level` (Number) Effective CDN plan level returned by the API (read-only). The create request still sends plan_level 0 per API examples.
 - `status` (String) Domain status
 - `updated_at` (String) Domain last update timestamp
 

@@ -19,7 +19,8 @@ type LoadBalancerRegionsDataSource struct {
 
 // LoadBalancerRegionsDataSourceModel describes the data source data model.
 type LoadBalancerRegionsDataSourceModel struct {
-	Regions []LoadBalancerRegionModel `tfsdk:"regions"`
+	DomainName types.String              `tfsdk:"domain_name"`
+	Regions    []LoadBalancerRegionModel `tfsdk:"regions"`
 }
 
 // LoadBalancerRegionModel describes a load balancer region in the data source.
@@ -48,8 +49,12 @@ func (d *LoadBalancerRegionsDataSource) Schema(
 	resp *datasource.SchemaResponse,
 ) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "Fetch available load balancer regions.",
+		MarkdownDescription: "Fetch available load balancer regions for a domain (GET /load-balancers/{domain}/regions).",
 		Attributes: map[string]schema.Attribute{
+			"domain_name": schema.StringAttribute{
+				Required:            true,
+				MarkdownDescription: "CDN domain / zone name.",
+			},
 			"regions": schema.ListNestedAttribute{
 				MarkdownDescription: "List of available load balancer regions.",
 				Computed:            true,
@@ -98,17 +103,25 @@ func (d *LoadBalancerRegionsDataSource) Configure(_ context.Context, req datasou
 // Read fetches load balancer regions data.
 func (d *LoadBalancerRegionsDataSource) Read(
 	ctx context.Context,
-	_ datasource.ReadRequest,
+	req datasource.ReadRequest,
 	resp *datasource.ReadResponse,
 ) {
 	var data LoadBalancerRegionsDataSourceModel
 
-	// Make API call to get load balancer regions
-	var apiResponse struct {
-		Body []models.LoadBalancerRegion `json:"body"`
+	resp.Diagnostics.Append(req.Config.Get(ctx, &data)...)
+	if resp.Diagnostics.HasError() {
+		return
 	}
 
-	err := d.client.Get(ctx, "/v1/load-balancers/regions", &apiResponse)
+	path := d.client.BuildPath(
+		"/cdn/v1/load-balancers/{domain}/regions", map[string]string{
+			"domain": data.DomainName.ValueString(),
+		},
+	)
+
+	var raw []models.LoadBalancerRegion
+
+	err := d.client.Get(ctx, path, &raw)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Client Error",
@@ -118,8 +131,8 @@ func (d *LoadBalancerRegionsDataSource) Read(
 	}
 
 	// Map API response to data source model
-	regions := make([]LoadBalancerRegionModel, len(apiResponse.Body))
-	for i, region := range apiResponse.Body {
+	regions := make([]LoadBalancerRegionModel, len(raw))
+	for i, region := range raw {
 		regions[i] = LoadBalancerRegionModel{
 			ID:     types.StringValue(region.ID),
 			Name:   types.StringValue(region.Name),

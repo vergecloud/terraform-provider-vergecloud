@@ -36,4 +36,7 @@ override.tf.json
 .terraformrc
 terraform.rc
 
+# Local Terraform CLI config for examples/api-smoke (copy of dev.tfrc.example)
+examples/api-smoke/dev.tfrc
+
 .idea

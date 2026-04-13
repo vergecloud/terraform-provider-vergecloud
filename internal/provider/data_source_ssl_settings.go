@@ -124,17 +124,14 @@ func (d *SSLSettingsDataSource) Read(
 
 	// Build the API path with domain parameter
 	path := d.client.BuildPath(
-		"/v1/ssl/{domain}", map[string]string{
+		"/cdn/v1/ssl/{domain}", map[string]string{
 			"domain": data.DomainName.ValueString(),
 		},
 	)
 
-	// Make API call to get SSL settings
-	var apiResponse struct {
-		Body models.SSLSettings `json:"body"`
-	}
+	var settings models.SSLSettings
 
-	err := d.client.Get(ctx, path, &apiResponse)
+	err := d.client.Get(ctx, path, &settings)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Client Error",
@@ -144,7 +141,6 @@ func (d *SSLSettingsDataSource) Read(
 	}
 
 	// Map API response to data source model
-	settings := apiResponse.Body
 	data.Mode = types.StringValue(settings.Mode)
 	data.MinTLSVersion = types.StringValue(settings.MinTLSVersion)
 	data.CipherSuite = types.StringValue(settings.CipherSuite)

@@ -180,17 +180,14 @@ func (d *LoadBalancersDataSource) Read(
 
 	// Build the API path with domain parameter
 	path := d.client.BuildPath(
-		"/v1/load-balancers/{domain}", map[string]string{
+		"/cdn/v1/load-balancers/{domain}", map[string]string{
 			"domain": data.DomainName.ValueString(),
 		},
 	)
 
-	// Make API call to get load balancers
-	var apiResponse struct {
-		Body []models.LoadBalancer `json:"body"`
-	}
+	var lbsPayload []models.LoadBalancer
 
-	err := d.client.Get(ctx, path, &apiResponse)
+	err := d.client.Get(ctx, path, &lbsPayload)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Client Error",
@@ -200,8 +197,8 @@ func (d *LoadBalancersDataSource) Read(
 	}
 
 	// Map API response to data source model
-	loadBalancers := make([]LoadBalancerModel, len(apiResponse.Body))
-	for i, lb := range apiResponse.Body {
+	loadBalancers := make([]LoadBalancerModel, len(lbsPayload))
+	for i, lb := range lbsPayload {
 		// Convert health check to object
 		var healthCheckObj types.Object
 		if lb.HealthCheck != nil {

@@ -19,14 +19,14 @@ func TestNewClient(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(
 			tt.name, func(t *testing.T) {
-				c, err := client.NewClient(tt.endpoint, tt.token)
+				c, err := client.NewClient(tt.endpoint, tt.apiKey)
 
 				if tt.expectError {
 					validateExpectedError(t, err)
 					return
 				}
 
-				validateSuccessfulClient(t, c, err, tt.endpoint, tt.token)
+				validateSuccessfulClient(t, c, err, tt.endpoint, tt.apiKey)
 			},
 		)
 	}
@@ -36,37 +36,37 @@ func TestNewClient(t *testing.T) {
 func getNewClientTestCases() []struct {
 	name        string
 	endpoint    string
-	token       string
+	apiKey      string
 	expectError bool
 } {
 	return []struct {
 		name        string
 		endpoint    string
-		token       string
+		apiKey      string
 		expectError bool
 	}{
 		{
 			name:        "valid client creation",
 			endpoint:    "https://api.example.com",
-			token:       "test-token",
+			apiKey:      "test-api-key",
 			expectError: false,
 		},
 		{
 			name:        "empty endpoint",
 			endpoint:    "",
-			token:       "test-token",
+			apiKey:      "test-api-key",
 			expectError: true,
 		},
 		{
-			name:        "empty token",
+			name:        "empty api key",
 			endpoint:    "https://api.example.com",
-			token:       "",
+			apiKey:      "",
 			expectError: true,
 		},
 		{
 			name:        "invalid URL",
 			endpoint:    "://invalid-url",
-			token:       "test-token",
+			apiKey:      "test-api-key",
 			expectError: true,
 		},
 	}
@@ -80,7 +80,7 @@ func validateExpectedError(t *testing.T, err error) {
 }
 
 // validateSuccessfulClient validates a successfully created client.
-func validateSuccessfulClient(t *testing.T, c *client.Client, err error, endpoint, token string) {
+func validateSuccessfulClient(t *testing.T, c *client.Client, err error, endpoint, apiKey string) {
 	if err != nil {
 		t.Errorf("unexpected error: %v", err)
 		return
@@ -91,13 +91,13 @@ func validateSuccessfulClient(t *testing.T, c *client.Client, err error, endpoin
 		return
 	}
 
-	validateClientProperties(t, c, endpoint, token)
+	validateClientProperties(t, c, endpoint, apiKey)
 }
 
 // validateClientProperties checks that client properties are set correctly.
-func validateClientProperties(t *testing.T, client *client.Client, endpoint, token string) {
-	if client.Token != token {
-		t.Errorf("expected token %s, got %s", token, client.Token)
+func validateClientProperties(t *testing.T, client *client.Client, endpoint, apiKey string) {
+	if client.APIKey != apiKey {
+		t.Errorf("expected API key %s, got %s", apiKey, client.APIKey)
 	}
 
 	expectedURL, err := url.Parse(endpoint)
@@ -125,10 +125,10 @@ func TestClient_Get(t *testing.T) {
 				}
 
 				// Check headers
-				if r.Header.Get("Authorization") != "Bearer test-token" {
+				if r.Header.Get("X-API-Key") != "test-api-key" {
 					t.Errorf(
-						"expected Authorization header 'Bearer test-token', got %s",
-						r.Header.Get("Authorization"),
+						"expected X-API-Key header 'test-api-key', got %s",
+						r.Header.Get("X-API-Key"),
 					)
 				}
 
@@ -153,7 +153,7 @@ func TestClient_Get(t *testing.T) {
 	)
 	defer server.Close()
 
-	c, err := client.NewClient(server.URL, "test-token")
+	c, err := client.NewClient(server.URL, "test-api-key")
 	if err != nil {
 		t.Fatalf("failed to create client: %v", err)
 	}
@@ -206,7 +206,7 @@ func TestClient_Post(t *testing.T) {
 	)
 	defer server.Close()
 
-	c, err := client.NewClient(server.URL, "test-token")
+	c, err := client.NewClient(server.URL, "test-api-key")
 	if err != nil {
 		t.Fatalf("failed to create client: %v", err)
 	}
@@ -249,7 +249,7 @@ func TestClient_Put(t *testing.T) {
 	)
 	defer server.Close()
 
-	c, err := client.NewClient(server.URL, "test-token")
+	c, err := client.NewClient(server.URL, "test-api-key")
 	if err != nil {
 		t.Fatalf("failed to create client: %v", err)
 	}
@@ -284,7 +284,7 @@ func TestClient_Delete(t *testing.T) {
 	)
 	defer server.Close()
 
-	c, err := client.NewClient(server.URL, "test-token")
+	c, err := client.NewClient(server.URL, "test-api-key")
 	if err != nil {
 		t.Fatalf("failed to create client: %v", err)
 	}
@@ -321,7 +321,7 @@ func TestClient_DeleteError(t *testing.T) {
 	)
 	defer server.Close()
 
-	c, err := client.NewClient(server.URL, "test-token")
+	c, err := client.NewClient(server.URL, "test-api-key")
 	if err != nil {
 		t.Fatalf("failed to create client: %v", err)
 	}
@@ -346,7 +346,7 @@ func TestClient_DeleteError(t *testing.T) {
 }
 
 func TestClient_BuildPath(t *testing.T) {
-	c, err := client.NewClient("https://api.example.com", "test-token")
+	c, err := client.NewClient("https://api.example.com", "test-api-key")
 	if err != nil {
 		t.Fatalf("failed to create client: %v", err)
 	}
@@ -359,21 +359,21 @@ func TestClient_BuildPath(t *testing.T) {
 	}{
 		{
 			name:     "simple replacement",
-			template: "/v1/domains/{domain}",
+			template: "/cdn/v1/domains/{domain}",
 			params:   map[string]string{"domain": "example.com"},
-			expected: "/v1/domains/example.com",
+			expected: "/cdn/v1/domains/example.com",
 		},
 		{
 			name:     "multiple replacements",
-			template: "/v1/domains/{domain}/records/{id}",
+			template: "/cdn/v1/domains/{domain}/records/{id}",
 			params:   map[string]string{"domain": "example.com", "id": "123"},
-			expected: "/v1/domains/example.com/records/123",
+			expected: "/cdn/v1/domains/example.com/records/123",
 		},
 		{
 			name:     "no replacements",
-			template: "/v1/domains",
+			template: "/cdn/v1/domains",
 			params:   map[string]string{},
-			expected: "/v1/domains",
+			expected: "/cdn/v1/domains",
 		},
 	}
 
@@ -412,7 +412,7 @@ func TestClient_ErrorHandling(t *testing.T) {
 	)
 	defer server.Close()
 
-	c, err := client.NewClient(server.URL, "test-token")
+	c, err := client.NewClient(server.URL, "test-api-key")
 	if err != nil {
 		t.Fatalf("failed to create client: %v", err)
 	}

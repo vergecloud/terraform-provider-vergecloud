@@ -3,6 +3,7 @@ package client_test
 import (
 	"errors"
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/client"
@@ -443,5 +444,21 @@ func TestIsAuthenticationError(t *testing.T) {
 				}
 			},
 		)
+	}
+}
+
+func TestDecodeAPIErrorResponse_LaravelErrors(t *testing.T) {
+	body := []byte(`{"message":"The given data was invalid.","errors":{"domain":["The domain has already been taken."]}}`)
+	e := client.DecodeAPIErrorResponse(body, 422)
+	if !strings.Contains(e.Error(), "domain:") || !strings.Contains(e.Error(), "already been taken") {
+		t.Fatalf("unexpected error string: %s", e.Error())
+	}
+}
+
+func TestDecodeAPIErrorResponse_OpenAPIDetails(t *testing.T) {
+	body := []byte(`{"message":"Invalid","details":["domain: must be a hostname"]}`)
+	e := client.DecodeAPIErrorResponse(body, 422)
+	if !strings.Contains(e.Error(), "hostname") {
+		t.Fatalf("unexpected error string: %s", e.Error())
 	}
 }

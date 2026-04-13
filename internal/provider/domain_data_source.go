@@ -127,7 +127,7 @@ func (d *DomainDataSource) Read(
 	var domain models.Domain
 
 	path := d.client.BuildPath(
-		"/v1/domains/{domain}", map[string]string{
+		"/cdn/v1/domains/{domain}", map[string]string{
 			"domain": data.Name.ValueString(),
 		},
 	)
@@ -285,7 +285,7 @@ func (d *DomainsDataSource) Read(
 
 	var domains []models.Domain
 
-	err := d.client.Get(ctx, "/v1/domains", &domains)
+	err := d.client.Get(ctx, "/cdn/v1/domains", &domains)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Client Error",

@@ -168,7 +168,7 @@ func (r *FirewallRuleResource) Create(
 	var rule models.FirewallRule
 
 	path := r.client.BuildPath(
-		"/v1/firewall/{domain}/rules", map[string]string{
+		"/cdn/v1/firewall/{domain}/rules", map[string]string{
 			"domain": data.DomainName.ValueString(),
 		},
 	)
@@ -211,7 +211,7 @@ func (r *FirewallRuleResource) Read(
 	var rule models.FirewallRule
 
 	path := r.client.BuildPath(
-		"/v1/firewall/{domain}/rules/{id}", map[string]string{
+		"/cdn/v1/firewall/{domain}/rules/{id}", map[string]string{
 			"domain": data.DomainName.ValueString(),
 			"id":     data.ID.ValueString(),
 		},
@@ -277,13 +277,13 @@ func (r *FirewallRuleResource) Update(
 	var rule models.FirewallRule
 
 	path := r.client.BuildPath(
-		"/v1/firewall/{domain}/rules/{id}", map[string]string{
+		"/cdn/v1/firewall/{domain}/rules/{id}", map[string]string{
 			"domain": data.DomainName.ValueString(),
 			"id":     data.ID.ValueString(),
 		},
 	)
 
-	err := r.client.Put(ctx, path, updateReq, &rule)
+	err := r.client.Patch(ctx, path, updateReq, &rule)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Client Error",
@@ -319,7 +319,7 @@ func (r *FirewallRuleResource) Delete(
 
 	// Delete firewall rule via API
 	path := r.client.BuildPath(
-		"/v1/firewall/{domain}/rules/{id}", map[string]string{
+		"/cdn/v1/firewall/{domain}/rules/{id}", map[string]string{
 			"domain": data.DomainName.ValueString(),
 			"id":     data.ID.ValueString(),
 		},

@@ -127,7 +127,7 @@ func (r *RateLimitRuleResource) Create(
 	var rateLimitRule models.RateLimitRule
 
 	path := r.client.BuildPath(
-		"/v1/rate-limits/{domain}", map[string]string{
+		"/cdn/v1/rate-limit/{domain}/rules", map[string]string{
 			"domain": data.DomainName.ValueString(),
 		},
 	)
@@ -165,7 +165,7 @@ func (r *RateLimitRuleResource) Read(
 	)
 
 	config := ResourceReadConfig{
-		APIPath: "/v1/rate-limits/{domain}/{id}",
+		APIPath: "/cdn/v1/rate-limit/{domain}/rules/{id}",
 		PathParams: func(data any) map[string]string {
 			d, ok := data.(*RateLimitRuleResourceModel)
 			if !ok {
@@ -254,13 +254,13 @@ func (r *RateLimitRuleResource) Update(
 	var rateLimitRule models.RateLimitRule
 
 	path := r.client.BuildPath(
-		"/v1/rate-limits/{domain}/{id}", map[string]string{
+		"/cdn/v1/rate-limit/{domain}/rules/{id}", map[string]string{
 			"domain": data.DomainName.ValueString(),
 			"id":     data.ID.ValueString(),
 		},
 	)
 
-	err := r.client.Put(ctx, path, updateReq, &rateLimitRule)
+	err := r.client.Patch(ctx, path, updateReq, &rateLimitRule)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Client Error",
@@ -298,7 +298,7 @@ func (r *RateLimitRuleResource) Delete(
 
 	// Delete rate limit rule via API
 	path := r.client.BuildPath(
-		"/v1/rate-limits/{domain}/{id}", map[string]string{
+		"/cdn/v1/rate-limit/{domain}/rules/{id}", map[string]string{
 			"domain": data.DomainName.ValueString(),
 			"id":     data.ID.ValueString(),
 		},

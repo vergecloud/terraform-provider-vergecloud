@@ -8,7 +8,7 @@ terraform {
 
 provider "vergecloud" {
   # Configuration will be provided via environment variables:
-  # VERGECLOUD_TOKEN
+  # VERGECLOUD_API_KEY
   # VERGECLOUD_ENDPOINT
 }
 
@@ -93,14 +93,15 @@ data "vergecloud_dns_records" "example" {
   domain_name = "example.com"
 }
 
-# Get available countries for geo-filtering
-data "vergecloud_countries" "all" {}
-
 # Get load balancer regions
-data "vergecloud_load_balancer_regions" "all" {}
+data "vergecloud_load_balancer_regions" "all" {
+  domain_name = vergecloud_domain.example.name
+}
 
 # Get health check zones
-data "vergecloud_health_check_zones" "all" {}
+data "vergecloud_health_check_zones" "all" {
+  domain_name = vergecloud_domain.example.name
+}
 
 # Output examples
 output "domain_id" {
@@ -123,7 +124,3 @@ output "all_domains" {
   value       = data.vergecloud_domains.all.domains
 }
 
-output "available_countries" {
-  description = "Available countries for geo-filtering"
-  value       = data.vergecloud_countries.all.countries
-}

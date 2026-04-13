@@ -23,14 +23,20 @@ terraform {
   }
 }
 
-variable "vergecloud_api_token" {
-  description = "VergeCloud API token"
+variable "vergecloud_api_key" {
+  description = "VergeCloud API key (X-API-Key)"
   type        = string
   sensitive   = true
 }
 
+variable "vergecloud_endpoint" {
+  description = "VergeCloud API base URL, e.g. https://api.vergecloud.com"
+  type        = string
+}
+
 provider "vergecloud" {
-  token = var.vergecloud_api_token
+  endpoint = var.vergecloud_endpoint
+  api_key  = var.vergecloud_api_key
 }
 
 # Create a DNS record
@@ -49,75 +55,34 @@ resource "vergecloud_dns_record" "www" {
 
 ### Optional
 
-- `endpoint` (String) VergeCloud API endpoint URL. Can also be set via the `VERGECLOUD_ENDPOINT` environment variable.
-- `token` (String, Sensitive) VergeCloud API token for authentication. Can also be set via the `VERGECLOUD_TOKEN` environment variable.
+- `api_key` (String, Sensitive) VergeCloud API key sent as the `X-API-Key` header. Can also be set via the `VERGECLOUD_API_KEY` environment variable.
+- `endpoint` (String) VergeCloud API base URL (scheme and host, without the `/cdn/v1` path). Can also be set via the `VERGECLOUD_ENDPOINT` environment variable.
 
 ## Authentication
 
-The VergeCloud provider offers multiple ways to provide credentials for authentication:
+Configure the provider with your VergeCloud **API key** (sent as the `X-API-Key` header) and **endpoint** (API host only; the provider calls the CDN API under `/cdn/v1/...`).
 
-### API Token
-
-The most common way to authenticate is using an API token:
-
-```terraform
-provider "vergecloud" {
-  api_token = "your-api-token-here"
-}
-```
-
-### Environment Variables
-
-You can provide your credentials via environment variables:
+### Environment variables (recommended)
 
 ```bash
-export VERGECLOUD_API_TOKEN="your-api-token-here"
-export VERGECLOUD_BASE_URL="https://api.vergecloud.com"  # Optional
+export VERGECLOUD_API_KEY="your-api-key"
+export VERGECLOUD_ENDPOINT="https://api.vergecloud.com"
 ```
 
 ```terraform
 provider "vergecloud" {
-  # Configuration will be taken from environment variables
+  # Uses VERGECLOUD_API_KEY and VERGECLOUD_ENDPOINT
 }
 ```
 
-### Configuration File
-
-You can also use a configuration file (not recommended for production):
+### Provider block
 
 ```terraform
 provider "vergecloud" {
-  config_file = "~/.vergecloud/config"
+  endpoint = "https://api.vergecloud.com"
+  api_key  = var.vergecloud_api_key
 }
 ```
-
-## Configuration Reference
-
-The following arguments are supported in the `provider` block:
-
-* `api_token` - (Optional) The VergeCloud API token. Can also be set via the `VERGECLOUD_API_TOKEN` environment variable.
-* `base_url` - (Optional) The base URL for the VergeCloud API. Defaults to `https://api.vergecloud.com`. Can also be set via the `VERGECLOUD_BASE_URL` environment variable.
-* `config_file` - (Optional) Path to a configuration file containing credentials.
-* `timeout` - (Optional) Timeout for API requests in seconds. Defaults to 30.
-* `retry_attempts` - (Optional) Number of retry attempts for failed requests. Defaults to 3.
-* `retry_delay` - (Optional) Delay between retry attempts in seconds. Defaults to 1.
-
-## Rate Limiting
-
-The VergeCloud API has rate limits in place. The provider automatically handles rate limiting by:
-
-- Implementing exponential backoff for rate-limited requests
-- Respecting the `Retry-After` header when present
-- Providing configurable retry attempts and delays
-
-## Error Handling
-
-The provider includes comprehensive error handling:
-
-- **Validation Errors**: Input validation with helpful error messages
-- **API Errors**: Structured error responses with troubleshooting guidance
-- **Network Errors**: Automatic retry for transient network issues
-- **Rate Limiting**: Automatic backoff and retry for rate-limited requests
 
 ## Support
 

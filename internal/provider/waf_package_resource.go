@@ -169,7 +169,7 @@ func (r *WAFPackageResource) Create(
 	var wafPackage models.WAFPackage
 
 	path := r.client.BuildPath(
-		"/v1/waf/{domain}/packages", map[string]string{
+		"/cdn/v1/waf/{domain}/packages", map[string]string{
 			"domain": data.DomainName.ValueString(),
 		},
 	)
@@ -207,7 +207,7 @@ func (r *WAFPackageResource) Read(
 	)
 
 	config := ResourceReadConfig{
-		APIPath: "/v1/waf/{domain}/packages/{id}",
+		APIPath: "/cdn/v1/waf/{domain}/packages/{id}",
 		PathParams: func(data any) map[string]string {
 			d, ok := data.(*WAFPackageResourceModel)
 			if !ok {
@@ -260,7 +260,7 @@ func (r *WAFPackageResource) Delete(
 
 	// Delete WAF package via API
 	path := r.client.BuildPath(
-		"/v1/waf/{domain}/packages/{id}", map[string]string{
+		"/cdn/v1/waf/{domain}/packages/{id}", map[string]string{
 			"domain": data.DomainName.ValueString(),
 			"id":     data.PackageID.ValueString(),
 		},
@@ -544,13 +544,13 @@ func (r *WAFPackageResource) executeUpdate(
 	var wafPackage models.WAFPackage
 
 	path := r.client.BuildPath(
-		"/v1/waf/{domain}/packages/{id}", map[string]string{
+		"/cdn/v1/waf/{domain}/packages/{id}", map[string]string{
 			"domain": data.DomainName.ValueString(),
 			"id":     data.PackageID.ValueString(),
 		},
 	)
 
-	err := r.client.Put(ctx, path, updateReq, &wafPackage)
+	err := r.client.Patch(ctx, path, updateReq, &wafPackage)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Client Error",

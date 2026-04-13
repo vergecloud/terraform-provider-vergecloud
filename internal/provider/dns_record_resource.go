@@ -164,7 +164,7 @@ func (r *DNSRecordResource) Create(
 	var record models.DNSRecord
 
 	path := r.client.BuildPath(
-		"/v1/dns/{domain}/records", map[string]string{
+		"/cdn/v1/dns/{domain}/records", map[string]string{
 			"domain": data.DomainName.ValueString(),
 		},
 	)
@@ -207,7 +207,7 @@ func (r *DNSRecordResource) Read(
 	var record models.DNSRecord
 
 	path := r.client.BuildPath(
-		"/v1/dns/{domain}/records/{id}", map[string]string{
+		"/cdn/v1/dns/{domain}/records/{id}", map[string]string{
 			"domain": data.DomainName.ValueString(),
 			"id":     data.ID.ValueString(),
 		},
@@ -265,7 +265,7 @@ func (r *DNSRecordResource) Update(
 	var record models.DNSRecord
 
 	path := r.client.BuildPath(
-		"/v1/dns/{domain}/records/{id}", map[string]string{
+		"/cdn/v1/dns/{domain}/records/{id}", map[string]string{
 			"domain": data.DomainName.ValueString(),
 			"id":     data.ID.ValueString(),
 		},
@@ -307,7 +307,7 @@ func (r *DNSRecordResource) Delete(
 	}
 
 	path := r.client.BuildPath(
-		"/v1/dns/{domain}/records/{id}", map[string]string{
+		"/cdn/v1/dns/{domain}/records/{id}", map[string]string{
 			"domain": data.DomainName.ValueString(),
 			"id":     data.ID.ValueString(),
 		},

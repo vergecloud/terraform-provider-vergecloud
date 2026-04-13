@@ -100,7 +100,7 @@ func (cb *CircuitBreaker) Call(fn func() error) error {
 type Client struct {
 	BaseURL        *url.URL
 	HTTPClient     *http.Client
-	Token          string
+	APIKey         string
 	RateLimiter    *rate.Limiter
 	CircuitBreaker *CircuitBreaker
 	RequestID      func() string
@@ -118,13 +118,13 @@ func generateRequestID() string {
 }
 
 // NewClient creates a new VergeCloud API client.
-func NewClient(endpoint, token string) (*Client, error) {
+func NewClient(endpoint, apiKey string) (*Client, error) {
 	if endpoint == "" {
 		return nil, errors.New("endpoint cannot be empty")
 	}
 
-	if token == "" {
-		return nil, errors.New("token cannot be empty")
+	if apiKey == "" {
+		return nil, errors.New("api key cannot be empty")
 	}
 
 	baseURL, err := url.Parse(endpoint)
@@ -134,7 +134,7 @@ func NewClient(endpoint, token string) (*Client, error) {
 
 	return &Client{
 		BaseURL: baseURL,
-		Token:   token,
+		APIKey:  apiKey,
 		HTTPClient: &http.Client{
 			Timeout: DefaultHTTPTimeout,
 		},
@@ -163,8 +163,7 @@ func (c *Client) Get(ctx context.Context, path string, result any) error {
 	}()
 
 	if result != nil {
-		err := json.NewDecoder(resp.Body).Decode(result)
-		if err != nil {
+		if err := decodeJSONResponseBody(resp.Body, result); err != nil {
 			return fmt.Errorf("failed to decode response: %w", err)
 		}
 	}
@@ -191,8 +190,7 @@ func (c *Client) Post(ctx context.Context, path string, body, result any) error 
 	}()
 
 	if result != nil {
-		err := json.NewDecoder(resp.Body).Decode(result)
-		if err != nil {
+		if err := decodeJSONResponseBody(resp.Body, result); err != nil {
 			return fmt.Errorf("failed to decode response: %w", err)
 		}
 	}
@@ -219,8 +217,7 @@ func (c *Client) Put(ctx context.Context, path string, body, result any) error {
 	}()
 
 	if result != nil {
-		err := json.NewDecoder(resp.Body).Decode(result)
-		if err != nil {
+		if err := decodeJSONResponseBody(resp.Body, result); err != nil {
 			return fmt.Errorf("failed to decode response: %w", err)
 		}
 	}
@@ -247,8 +244,7 @@ func (c *Client) Patch(ctx context.Context, path string, body, result any) error
 	}()
 
 	if result != nil {
-		err = json.NewDecoder(resp.Body).Decode(result)
-		if err != nil {
+		if err = decodeJSONResponseBody(resp.Body, result); err != nil {
 			return fmt.Errorf("failed to decode response: %w", err)
 		}
 	}
@@ -411,7 +407,7 @@ func (c *Client) createRequest(
 	requestID := c.RequestID()
 
 	// Set headers
-	req.Header.Set("Authorization", "Bearer "+c.Token)
+	req.Header.Set("X-API-Key", c.APIKey)
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("User-Agent", "terraform-provider-vergecloud")
@@ -488,22 +484,18 @@ func (c *Client) handleErrorResponse(ctx context.Context, resp *http.Response) e
 		}
 	}()
 
-	var apiErr APIError
-
-	err := json.NewDecoder(resp.Body).Decode(&apiErr)
-	if err != nil {
-		// If we can't decode the error, create a generic one
-		apiErr = APIError{
+	bodyBytes, readErr := io.ReadAll(resp.Body)
+	if readErr != nil {
+		return &APIError{
 			StatusCode: resp.StatusCode,
 			Message:    resp.Status,
+			Detail:     fmt.Sprintf("read error body: %v", readErr),
 			Headers:    resp.Header,
 		}
-	} else {
-		// Add headers to the decoded error
-		apiErr.Headers = resp.Header
 	}
 
-	apiErr.StatusCode = resp.StatusCode
+	apiErr := DecodeAPIErrorResponse(bodyBytes, resp.StatusCode)
+	apiErr.Headers = resp.Header
 
 	tflog.Error(
 		ctx, "API error response", map[string]any{

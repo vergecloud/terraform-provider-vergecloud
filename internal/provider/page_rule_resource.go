@@ -127,7 +127,7 @@ func (r *PageRuleResource) Create(
 	var pageRule models.PageRule
 
 	path := r.client.BuildPath(
-		"/v1/page-rules/{domain}", map[string]string{
+		"/cdn/v1/page-rules/{domain}", map[string]string{
 			"domain": data.DomainName.ValueString(),
 		},
 	)
@@ -165,7 +165,7 @@ func (r *PageRuleResource) Read(
 	)
 
 	config := ResourceReadConfig{
-		APIPath: "/v1/page-rules/{domain}/{id}",
+		APIPath: "/cdn/v1/page-rules/{domain}/{id}",
 		PathParams: func(data any) map[string]string {
 			d, ok := data.(*PageRuleResourceModel)
 			if !ok {
@@ -238,7 +238,7 @@ func (r *PageRuleResource) Update(
 	var pageRule models.PageRule
 
 	path := r.client.BuildPath(
-		"/v1/page-rules/{domain}/{id}", map[string]string{
+		"/cdn/v1/page-rules/{domain}/{id}", map[string]string{
 			"domain": data.DomainName.ValueString(),
 			"id":     data.ID.ValueString(),
 		},
@@ -282,7 +282,7 @@ func (r *PageRuleResource) Delete(
 
 	// Delete page rule via API
 	path := r.client.BuildPath(
-		"/v1/page-rules/{domain}/{id}", map[string]string{
+		"/cdn/v1/page-rules/{domain}/{id}", map[string]string{
 			"domain": data.DomainName.ValueString(),
 			"id":     data.ID.ValueString(),
 		},
