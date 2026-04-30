@@ -24,8 +24,8 @@ type WAFSettingsDataSourceModel struct {
 	IsEnabled  types.Bool   `tfsdk:"is_enabled"`
 }
 
-// NewWAFSettingsDataSource creates a new WAF settings data source.
-func NewWAFSettingsDataSource() datasource.DataSource {
+// WAFSettingsDataSourceFactory creates a WAF settings data source.
+func WAFSettingsDataSourceFactory() datasource.DataSource {
 	return &WAFSettingsDataSource{}
 }
 

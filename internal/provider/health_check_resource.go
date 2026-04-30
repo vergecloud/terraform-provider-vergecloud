@@ -38,8 +38,8 @@ var (
 	_ resource.ResourceWithImportState = &HealthCheckResource{}
 )
 
-// NewHealthCheckResource creates a new health check resource.
-func NewHealthCheckResource() resource.Resource {
+// HealthCheckResourceFactory creates a health check resource.
+func HealthCheckResourceFactory() resource.Resource {
 	return &HealthCheckResource{}
 }
 

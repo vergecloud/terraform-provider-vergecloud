@@ -28,8 +28,8 @@ type FirewallSettingsDataSourceModel struct {
 	ServerSideExcludes    types.Bool   `tfsdk:"server_side_excludes"`
 }
 
-// NewFirewallSettingsDataSource creates a new firewall settings data source.
-func NewFirewallSettingsDataSource() datasource.DataSource {
+// FirewallSettingsDataSourceFactory creates a firewall settings data source.
+func FirewallSettingsDataSourceFactory() datasource.DataSource {
 	return &FirewallSettingsDataSource{}
 }
 

@@ -23,8 +23,8 @@ type RateLimitSettingsDataSourceModel struct {
 	IsEnabled  types.Bool   `tfsdk:"is_enabled"`
 }
 
-// NewRateLimitSettingsDataSource creates a new rate limit settings data source.
-func NewRateLimitSettingsDataSource() datasource.DataSource {
+// RateLimitSettingsDataSourceFactory creates a rate limit settings data source.
+func RateLimitSettingsDataSourceFactory() datasource.DataSource {
 	return &RateLimitSettingsDataSource{}
 }
 

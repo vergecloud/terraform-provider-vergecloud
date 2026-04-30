@@ -19,8 +19,8 @@ var (
 	_ resource.Resource = &CachePurgeResource{}
 )
 
-// NewCachePurgeResource creates a new cache purge resource.
-func NewCachePurgeResource() resource.Resource {
+// CachePurgeResourceFactory creates a cache purge resource.
+func CachePurgeResourceFactory() resource.Resource {
 	return &CachePurgeResource{}
 }
 

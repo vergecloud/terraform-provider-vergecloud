@@ -23,8 +23,8 @@ var (
 	_ resource.ResourceWithImportState = &LogForwarderResource{}
 )
 
-// NewLogForwarderResource creates a new log forwarder resource.
-func NewLogForwarderResource() resource.Resource {
+// LogForwarderResourceFactory creates a log forwarder resource.
+func LogForwarderResourceFactory() resource.Resource {
 	return &LogForwarderResource{}
 }
 

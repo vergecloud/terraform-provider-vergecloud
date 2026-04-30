@@ -34,13 +34,27 @@ resource "vergecloud_dns_record" "example_dns_record" {
 
 ### Optional
 
+- `cloud` (Boolean) Whether the record is cloud proxied
+- `country` (String) Country code for the record
+- `ip_filter_mode` (Attributes) IP filter mode configuration (see [below for nested schema](#nestedatt--ip_filter_mode))
+- `port` (Number) Port for the record (relevant for A, AAAA, SRV)
 - `priority` (Number) Priority for MX records
-- `proxied` (Boolean) Whether the record is proxied through VergeCloud
 - `ttl` (Number) Time to live for the DNS record
+- `upstream_https` (String) Upstream HTTPS setting (default, auto, http, https)
+- `weight` (Number) Weight for the record
 
 ### Read-Only
 
 - `id` (String) DNS record identifier
+
+<a id="nestedatt--ip_filter_mode"></a>
+### Nested Schema for `ip_filter_mode`
+
+Optional:
+
+- `count` (String) Filter count (single, multi)
+- `geo_filter` (String) Geographic filter (none, location, country)
+- `order` (String) Filter order (none, weighted, rr)
 
 ## Import
 

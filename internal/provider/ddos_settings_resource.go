@@ -28,8 +28,8 @@ type ddosSettingsAPIEnvelope struct {
 	Data models.DdosSettings `json:"data"`
 }
 
-// NewDdosSettingsResource creates a new DDoS settings resource.
-func NewDdosSettingsResource() resource.Resource {
+// DdosSettingsResourceFactory creates a DDoS settings resource.
+func DdosSettingsResourceFactory() resource.Resource {
 	return &DdosSettingsResource{}
 }
 

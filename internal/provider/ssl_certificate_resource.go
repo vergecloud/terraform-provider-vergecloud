@@ -22,8 +22,8 @@ var (
 	_ resource.ResourceWithImportState = &SSLCertificateResource{}
 )
 
-// NewSSLCertificateResource creates a new SSL certificate resource.
-func NewSSLCertificateResource() resource.Resource {
+// SSLCertificateResourceFactory creates a SSL certificate resource.
+func SSLCertificateResourceFactory() resource.Resource {
 	return &SSLCertificateResource{}
 }
 

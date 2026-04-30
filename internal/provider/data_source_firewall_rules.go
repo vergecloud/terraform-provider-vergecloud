@@ -35,8 +35,8 @@ type FirewallRuleModel struct {
 	IsEnabled     types.Bool   `tfsdk:"is_enabled"`
 }
 
-// NewFirewallRulesDataSource creates a new firewall rules data source.
-func NewFirewallRulesDataSource() datasource.DataSource {
+// FirewallRulesDataSourceFactory creates a firewall rules data source.
+func FirewallRulesDataSourceFactory() datasource.DataSource {
 	return &FirewallRulesDataSource{}
 }
 

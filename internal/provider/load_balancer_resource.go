@@ -34,8 +34,8 @@ var (
 	_ resource.ResourceWithImportState = &LoadBalancerResource{}
 )
 
-// NewLoadBalancerResource creates a new load balancer resource.
-func NewLoadBalancerResource() resource.Resource {
+// LoadBalancerResourceFactory creates a load balancer resource.
+func LoadBalancerResourceFactory() resource.Resource {
 	return &LoadBalancerResource{}
 }
 

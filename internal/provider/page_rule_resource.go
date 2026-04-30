@@ -17,23 +17,19 @@ import (
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/models"
 )
 
-// Ensure provider defined types fully satisfy framework interfaces.
 var (
-	_ resource.Resource                = &PageRuleResource{}
-	_ resource.ResourceWithImportState = &PageRuleResource{}
+	_ resource.Resource                = &pageRuleResource{}
+	_ resource.ResourceWithImportState = &pageRuleResource{}
 )
 
-// NewPageRuleResource creates a new page rule resource.
-func NewPageRuleResource() resource.Resource {
-	return &PageRuleResource{}
+func PageRuleResource() resource.Resource {
+	return &pageRuleResource{}
 }
 
-// PageRuleResource defines the resource implementation.
-type PageRuleResource struct {
+type pageRuleResource struct {
 	client *client.Client
 }
 
-// PageRuleResourceModel describes the resource data model.
 type PageRuleResourceModel struct {
 	ID                 types.String `tfsdk:"id"`
 	DomainName         types.String `tfsdk:"domain_name"`
@@ -49,8 +45,7 @@ type PageRuleResourceModel struct {
 	WAFStatus          types.Bool   `tfsdk:"waf_status"`
 }
 
-// Metadata sets the resource type name.
-func (r *PageRuleResource) Metadata(
+func (r *pageRuleResource) Metadata(
 	_ context.Context,
 	req resource.MetadataRequest,
 	resp *resource.MetadataResponse,
@@ -58,8 +53,7 @@ func (r *PageRuleResource) Metadata(
 	resp.TypeName = req.ProviderTypeName + "_page_rule"
 }
 
-// Schema returns the schema for the page rule resource.
-func (r *PageRuleResource) Schema(
+func (r *pageRuleResource) Schema(
 	_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse,
 ) {
 	resp.Schema = schema.Schema{
@@ -68,8 +62,7 @@ func (r *PageRuleResource) Schema(
 	}
 }
 
-// Configure configures the page rule resource.
-func (r *PageRuleResource) Configure(_ context.Context, req resource.ConfigureRequest,
+func (r *pageRuleResource) Configure(_ context.Context, req resource.ConfigureRequest,
 	resp *resource.ConfigureResponse,
 ) {
 	// Prevent panic if the provider has not been configured.
@@ -94,8 +87,7 @@ func (r *PageRuleResource) Configure(_ context.Context, req resource.ConfigureRe
 	r.client = client
 }
 
-// Create creates a page rule in the API.
-func (r *PageRuleResource) Create(
+func (r *pageRuleResource) Create(
 	ctx context.Context,
 	req resource.CreateRequest,
 	resp *resource.CreateResponse,
@@ -120,7 +112,7 @@ func (r *PageRuleResource) Create(
 		WAFStatus:          data.WAFStatus.ValueBool(),
 		CorsHeader:         data.CorsHeader.ValueString(),
 		RewriteURL:         data.RewriteURL.ValueString(),
-		LoadBalancer:       data.LoadBalancer.ValueString(),
+		LoadBalancer:       pageRuleOptionalStringPtr(data.LoadBalancer.ValueString()),
 	}
 
 	// Call API
@@ -153,8 +145,7 @@ func (r *PageRuleResource) Create(
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
-// Read reads a page rule from the API.
-func (r *PageRuleResource) Read(
+func (r *pageRuleResource) Read(
 	ctx context.Context,
 	req resource.ReadRequest,
 	resp *resource.ReadResponse,
@@ -201,8 +192,7 @@ func (r *PageRuleResource) Read(
 	GenericResourceRead(ctx, req, resp, r.client, config, &data, &pageRule)
 }
 
-// Update updates a page rule in the API.
-func (r *PageRuleResource) Update(
+func (r *pageRuleResource) Update(
 	ctx context.Context,
 	req resource.UpdateRequest,
 	resp *resource.UpdateResponse,
@@ -231,7 +221,7 @@ func (r *PageRuleResource) Update(
 		WAFStatus:          &wafStatus,
 		CorsHeader:         data.CorsHeader.ValueString(),
 		RewriteURL:         data.RewriteURL.ValueString(),
-		LoadBalancer:       data.LoadBalancer.ValueString(),
+		LoadBalancer:       pageRuleOptionalStringPtr(data.LoadBalancer.ValueString()),
 	}
 
 	// Call API
@@ -265,8 +255,7 @@ func (r *PageRuleResource) Update(
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
-// Delete deletes a page rule from the API.
-func (r *PageRuleResource) Delete(
+func (r *pageRuleResource) Delete(
 	ctx context.Context,
 	req resource.DeleteRequest,
 	resp *resource.DeleteResponse,
@@ -299,8 +288,7 @@ func (r *PageRuleResource) Delete(
 	}
 }
 
-// ImportState imports a page rule from the API.
-func (r *PageRuleResource) ImportState(ctx context.Context, req resource.ImportStateRequest,
+func (r *pageRuleResource) ImportState(ctx context.Context, req resource.ImportStateRequest,
 	resp *resource.ImportStateResponse,
 ) {
 	// Import format: domain_name:page_rule_id
@@ -318,8 +306,7 @@ func (r *PageRuleResource) ImportState(ctx context.Context, req resource.ImportS
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), parts[1])...)
 }
 
-// mapPageRuleToModel maps a PageRule API response to the Terraform model.
-func (r *PageRuleResource) mapPageRuleToModel(
+func (r *pageRuleResource) mapPageRuleToModel(
 	_ context.Context,
 	pr *models.PageRule,
 	data *PageRuleResourceModel,
@@ -335,11 +322,27 @@ func (r *PageRuleResource) mapPageRuleToModel(
 	data.WAFStatus = types.BoolValue(pr.WAFStatus)
 	data.CorsHeader = types.StringValue(pr.CorsHeader)
 	data.RewriteURL = types.StringValue(pr.RewriteURL)
-	data.LoadBalancer = types.StringValue(pr.LoadBalancer)
+	data.LoadBalancer = pageRuleTypesStringFromOptionalPtr(pr.LoadBalancer)
 }
 
-// buildPageRuleBasicAttributes creates the basic attributes for the page rule schema.
-func (r *PageRuleResource) buildPageRuleBasicAttributes() map[string]schema.Attribute {
+func pageRuleOptionalStringPtr(s string) *string {
+	if s == "" {
+		return nil
+	}
+	v := s
+
+	return &v
+}
+
+func pageRuleTypesStringFromOptionalPtr(p *string) types.String {
+	if p == nil {
+		return types.StringNull()
+	}
+
+	return types.StringValue(*p)
+}
+
+func (r *pageRuleResource) buildPageRuleBasicAttributes() map[string]schema.Attribute {
 	return map[string]schema.Attribute{
 		"id": schema.StringAttribute{
 			Computed:            true,
@@ -368,12 +371,11 @@ func (r *PageRuleResource) buildPageRuleBasicAttributes() map[string]schema.Attr
 	}
 }
 
-// buildPageRuleCacheAttributes creates the cache-related attributes for the page rule schema.
-func (r *PageRuleResource) buildPageRuleCacheAttributes() map[string]schema.Attribute {
+func (r *pageRuleResource) buildPageRuleCacheAttributes() map[string]schema.Attribute {
 	return map[string]schema.Attribute{
 		"cache_level": schema.StringAttribute{
 			Optional:            true,
-			MarkdownDescription: "Cache level (bypass, basic, simplified, aggressive, cache_everything)",
+			MarkdownDescription: "Cache level: off, uri, or query_string (CDN page-rule API)",
 		},
 		"cache_max_age": schema.StringAttribute{
 			Optional:            true,
@@ -392,8 +394,7 @@ func (r *PageRuleResource) buildPageRuleCacheAttributes() map[string]schema.Attr
 	}
 }
 
-// buildPageRuleOtherAttributes creates the other attributes for the page rule schema.
-func (r *PageRuleResource) buildPageRuleOtherAttributes() map[string]schema.Attribute {
+func (r *pageRuleResource) buildPageRuleOtherAttributes() map[string]schema.Attribute {
 	return map[string]schema.Attribute{
 		"waf_status": schema.BoolAttribute{
 			Optional:            true,
@@ -416,11 +417,9 @@ func (r *PageRuleResource) buildPageRuleOtherAttributes() map[string]schema.Attr
 	}
 }
 
-// buildPageRuleAttributes creates the attributes for the page rule schema.
-func (r *PageRuleResource) buildPageRuleAttributes() map[string]schema.Attribute {
+func (r *pageRuleResource) buildPageRuleAttributes() map[string]schema.Attribute {
 	attributes := make(map[string]schema.Attribute)
 
-	// Merge all attribute groups
 	for k, v := range r.buildPageRuleBasicAttributes() {
 		attributes[k] = v
 	}

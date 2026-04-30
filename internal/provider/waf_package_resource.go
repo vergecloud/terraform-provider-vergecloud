@@ -21,8 +21,8 @@ var (
 	_ resource.ResourceWithImportState = &WAFPackageResource{}
 )
 
-// NewWAFPackageResource creates a new WAF package resource.
-func NewWAFPackageResource() resource.Resource {
+// WAFPackageResourceFactory creates a WAF package resource.
+func WAFPackageResourceFactory() resource.Resource {
 	return &WAFPackageResource{}
 }
 

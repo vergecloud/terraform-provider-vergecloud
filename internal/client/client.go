@@ -11,6 +11,7 @@ import (
 	"io"
 	"math/big"
 	"net/http"
+	"net/http/httputil"
 	"net/url"
 	"strings"
 	"sync"
@@ -407,10 +408,9 @@ func (c *Client) createRequest(
 	requestID := c.RequestID()
 
 	// Set headers
-	req.Header.Set("X-API-Key", c.APIKey)
+	req.Header["x-api-key"] = []string{c.APIKey}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", "terraform-provider-vergecloud")
 	req.Header.Set("X-Request-ID", requestID)
 
 	// Add request ID to context for logging
@@ -435,6 +435,13 @@ func (c *Client) executeRequest(
 			"request_id": requestID,
 		},
 	)
+
+	// Debug logging for request
+	if dump, err := httputil.DumpRequestOut(req, true); err == nil {
+		tflog.Debug(ctx, "Outgoing Request", map[string]any{
+			"request": string(dump),
+		})
+	}
 
 	startTime := time.Now()
 	resp, err := c.HTTPClient.Do(req)
@@ -462,6 +469,13 @@ func (c *Client) executeRequest(
 			"status":      resp.Status,
 		},
 	)
+
+	// Debug logging for response
+	if dump, err := httputil.DumpResponse(resp, true); err == nil {
+		tflog.Debug(ctx, "Incoming Response", map[string]any{
+			"response": string(dump),
+		})
+	}
 
 	// Check for API errors
 	if resp.StatusCode >= HTTPErrorStatusThreshold {

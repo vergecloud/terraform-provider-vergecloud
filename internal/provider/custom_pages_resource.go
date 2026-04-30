@@ -20,8 +20,8 @@ var (
 	_ resource.ResourceWithImportState = &CustomPagesResource{}
 )
 
-// NewCustomPagesResource creates a new custom pages resource.
-func NewCustomPagesResource() resource.Resource {
+// CustomPagesResourceFactory creates a custom pages resource.
+func CustomPagesResourceFactory() resource.Resource {
 	return &CustomPagesResource{}
 }
 

@@ -29,8 +29,8 @@ type HealthCheckZoneModel struct {
 	Name types.String `tfsdk:"name"`
 }
 
-// NewHealthCheckZonesDataSource creates a new health check zones data source.
-func NewHealthCheckZonesDataSource() datasource.DataSource {
+// HealthCheckZonesDataSourceFactory creates a health check zones data source.
+func HealthCheckZonesDataSourceFactory() datasource.DataSource {
 	return &HealthCheckZonesDataSource{}
 }
 

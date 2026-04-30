@@ -16,12 +16,12 @@ func TestAccPageRuleResource(t *testing.T) {
 		Steps: []resource.TestStep{
 			// Create and Read testing
 			{
-				Config: testAccPageRuleResourceConfig("example.com", "/*", "cache_everything", "86400"),
+				Config: testAccPageRuleResourceConfig("example.com", "/*", "query_string", "30m"),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr("vergecloud_page_rule.test", "domain_name", "example.com"),
 					resource.TestCheckResourceAttr("vergecloud_page_rule.test", "url", "/*"),
-					resource.TestCheckResourceAttr("vergecloud_page_rule.test", "cache_level", "cache_everything"),
-					resource.TestCheckResourceAttr("vergecloud_page_rule.test", "cache_max_age", "86400"),
+					resource.TestCheckResourceAttr("vergecloud_page_rule.test", "cache_level", "query_string"),
+					resource.TestCheckResourceAttr("vergecloud_page_rule.test", "cache_max_age", "30m"),
 					resource.TestCheckResourceAttr("vergecloud_page_rule.test", "status", "true"),
 					resource.TestCheckResourceAttrSet("vergecloud_page_rule.test", "id"),
 				),
@@ -35,11 +35,11 @@ func TestAccPageRuleResource(t *testing.T) {
 			},
 			// Update and Read testing
 			{
-				Config: testAccPageRuleResourceConfigWithWAF("example.com", "/api/*", "bypass", "3600"),
+				Config: testAccPageRuleResourceConfigWithWAF("example.com", "/api/*", "uri", "1h"),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr("vergecloud_page_rule.test", "url", "/api/*"),
-					resource.TestCheckResourceAttr("vergecloud_page_rule.test", "cache_level", "bypass"),
-					resource.TestCheckResourceAttr("vergecloud_page_rule.test", "cache_max_age", "3600"),
+					resource.TestCheckResourceAttr("vergecloud_page_rule.test", "cache_level", "uri"),
+					resource.TestCheckResourceAttr("vergecloud_page_rule.test", "cache_max_age", "1h"),
 					resource.TestCheckResourceAttr("vergecloud_page_rule.test", "waf_status", "true"),
 				),
 			},
@@ -49,7 +49,7 @@ func TestAccPageRuleResource(t *testing.T) {
 }
 
 func TestAccPageRuleResource_CacheLevels(t *testing.T) {
-	cacheLevels := []string{"bypass", "basic", "simplified", "aggressive", "cache_everything"}
+	cacheLevels := []string{"off", "uri", "query_string"}
 
 	for _, level := range cacheLevels {
 		t.Run(fmt.Sprintf("cache_level_%s", level), func(t *testing.T) {
@@ -115,7 +115,7 @@ func testAccPageRuleResourceConfigWithRewrite(domainName string) string {
 resource "vergecloud_page_rule" "test" {
   domain_name    = %[1]q
   url            = "/old-path/(.*)"
-  cache_level    = "basic"
+  cache_level    = "query_string"
   status         = true
   rewrite_url    = "/new-path/$1"
   cors_header    = "*"

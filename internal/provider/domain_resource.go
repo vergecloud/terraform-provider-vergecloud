@@ -20,8 +20,8 @@ var (
 	_ resource.ResourceWithImportState = &DomainResource{}
 )
 
-// NewDomainResource creates a new domain resource.
-func NewDomainResource() resource.Resource {
+// DomainResourceFactory creates a domain resource.
+func DomainResourceFactory() resource.Resource {
 	return &DomainResource{}
 }
 

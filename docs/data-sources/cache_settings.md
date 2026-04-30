@@ -2,12 +2,12 @@
 page_title: "vergecloud_cache_settings Data Source - terraform-provider-vergecloud"
 subcategory: ""
 description: |-
-  Fetch cache settings for a domain.
+  Fetch cache settings for a domain (CDN caching API).
 ---
 
 # vergecloud_cache_settings (Data Source)
 
-Fetch cache settings for a domain.
+Fetch cache settings for a domain (CDN caching API).
 
 
 
@@ -20,15 +20,15 @@ Fetch cache settings for a domain.
 
 ### Read-Only
 
-- `cache_arg` (String) Cache argument configuration.
-- `cache_args` (Boolean) Whether to cache arguments.
-- `cache_browser` (String) Browser cache configuration.
-- `cache_bypass_on_cookie` (Boolean) Whether to bypass cache on cookie.
-- `cache_consistent_uptime` (Boolean) Whether cache consistent uptime is enabled.
-- `cache_cookie` (String) Cache cookie configuration.
-- `cache_developer_mode` (Boolean) Whether cache developer mode is enabled.
-- `cache_max_age` (String) Cache max age configuration.
-- `cache_max_size` (Number) Maximum cache size in bytes.
-- `cache_page_any` (String) Cache page any configuration.
-- `cache_status` (String) Cache status configuration.
+- `cache_arg` (String) Query parameter names when `cache_args` is true (`&`-separated, e.g. `filter&sort`).
+- `cache_args` (Boolean) Whether query string arguments are considered for caching.
+- `cache_browser` (String) Browser cache TTL (`default` or a duration token such as `1h`).
+- `cache_bypass_on_cookie` (Boolean) Bypass cache when matching cookies are present.
+- `cache_consistent_uptime` (Boolean) Serve stale content when the origin is unreachable.
+- `cache_cookie` (String) Cookie names considered for the cache key (comma-separated).
+- `cache_developer_mode` (Boolean) When true, disables edge caching so changes are visible immediately.
+- `cache_max_age` (String) Edge cache TTL (duration token such as `0s`, `1h`).
+- `cache_max_size` (Number) Maximum size of cacheable content in bytes.
+- `cache_page_any` (String) Edge cache TTL for non-2xx cacheable responses.
+- `cache_status` (String) Cache key granularity: `off`, `uri`, or `query_string`.
 

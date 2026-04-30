@@ -35,8 +35,8 @@ type LoadBalancerModel struct {
 	Origins     types.List   `tfsdk:"origins"`
 }
 
-// NewLoadBalancersDataSource creates a new load balancers data source.
-func NewLoadBalancersDataSource() datasource.DataSource {
+// LoadBalancersDataSourceFactory creates a load balancers data source.
+func LoadBalancersDataSourceFactory() datasource.DataSource {
 	return &LoadBalancersDataSource{}
 }
 

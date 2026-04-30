@@ -37,8 +37,8 @@ type SSLCertificateModel struct {
 	ExpiryDate  types.String `tfsdk:"expiry_date"`
 }
 
-// NewSSLCertificatesDataSource creates a new SSL certificates data source.
-func NewSSLCertificatesDataSource() datasource.DataSource {
+// SSLCertificatesDataSourceFactory creates a SSL certificates data source.
+func SSLCertificatesDataSourceFactory() datasource.DataSource {
 	return &SSLCertificatesDataSource{}
 }
 

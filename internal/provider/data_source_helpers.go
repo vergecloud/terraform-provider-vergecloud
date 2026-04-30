@@ -48,8 +48,8 @@ type BasicDataSourceImplementation struct {
 	description string
 }
 
-// NewBasicDataSourceImplementation creates a new basic data source implementation.
-func NewBasicDataSourceImplementation(typeName, description string) *BasicDataSourceImplementation {
+// BasicDataSourceImplementationFactory creates a basic data source implementation.
+func BasicDataSourceImplementationFactory(typeName, description string) *BasicDataSourceImplementation {
 	return &BasicDataSourceImplementation{
 		typeName:    typeName,
 		description: description,
@@ -117,5 +117,5 @@ func NotImplementedRead(resourceType string, resp *datasource.ReadResponse) {
 // CreateGenericDataSource creates a generic data source with the specified type name and description.
 // This function eliminates code duplication by providing a standard implementation for simple data sources.
 func CreateGenericDataSource(typeName, description string) datasource.DataSource {
-	return NewBasicDataSourceImplementation(typeName, description)
+	return BasicDataSourceImplementationFactory(typeName, description)
 }

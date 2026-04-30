@@ -35,8 +35,8 @@ type WAFPackageModel struct {
 	ParamsSchema     types.Map    `tfsdk:"params_schema"`
 }
 
-// NewWAFPackagesDataSource creates a new WAF packages data source.
-func NewWAFPackagesDataSource() datasource.DataSource {
+// WAFPackagesDataSourceFactory creates a WAF packages data source.
+func WAFPackagesDataSourceFactory() datasource.DataSource {
 	return &WAFPackagesDataSource{}
 }
 

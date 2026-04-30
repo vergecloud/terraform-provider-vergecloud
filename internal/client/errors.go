@@ -32,6 +32,10 @@ func DecodeAPIErrorResponse(body []byte, statusCode int) APIError {
 		Detail  string              `json:"detail"`
 		Details []string            `json:"details"`
 		Errors  map[string][]string `json:"errors"`
+		Error   struct {
+			Message string `json:"message"`
+			Code    int    `json:"code"`
+		} `json:"error"`
 	}
 
 	_ = json.Unmarshal(body, &wire)
@@ -40,6 +44,10 @@ func DecodeAPIErrorResponse(body []byte, statusCode int) APIError {
 		StatusCode: statusCode,
 		Message:    wire.Message,
 		Detail:     wire.Detail,
+	}
+
+	if apiErr.Message == "" && wire.Error.Message != "" {
+		apiErr.Message = wire.Error.Message
 	}
 
 	if apiErr.Message == "" {
@@ -65,6 +73,11 @@ func DecodeAPIErrorResponse(body []byte, statusCode int) APIError {
 	}
 
 	apiErr.Detail = strings.Join(parts, "; ")
+
+	// If it's a 422, always include the raw body for debugging
+	if statusCode == 422 {
+		apiErr.Detail = fmt.Sprintf("%s; Raw Response: %s", apiErr.Detail, string(body))
+	}
 
 	return apiErr
 }

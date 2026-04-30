@@ -23,8 +23,8 @@ var (
 	_ resource.ResourceWithImportState = &WAFRuleResource{}
 )
 
-// NewWAFRuleResource creates a new WAF rule resource.
-func NewWAFRuleResource() resource.Resource {
+// WAFRuleResourceFactory creates a WAF rule resource.
+func WAFRuleResourceFactory() resource.Resource {
 	return &WAFRuleResource{}
 }
 

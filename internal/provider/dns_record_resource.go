@@ -3,18 +3,28 @@ package provider
 import (
 	"context"
 	"fmt"
+	"strings"
 
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64default"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/client"
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/models"
 )
+
+var ipFilterModeAttrTypes = map[string]attr.Type{
+	"count":      types.StringType,
+	"geo_filter": types.StringType,
+	"order":      types.StringType,
+}
 
 // DNS record configuration constants.
 const (
@@ -24,34 +34,43 @@ const (
 
 // Ensure provider defined types fully satisfy framework interfaces.
 var (
-	_ resource.Resource                = &DNSRecordResource{}
-	_ resource.ResourceWithImportState = &DNSRecordResource{}
+	_ resource.Resource                = &dnsRecordResource{}
+	_ resource.ResourceWithImportState = &dnsRecordResource{}
 )
 
-// NewDNSRecordResource creates a new DNS record resource.
-func NewDNSRecordResource() resource.Resource {
-	return &DNSRecordResource{}
+func DNSRecordResource() resource.Resource {
+	return &dnsRecordResource{}
 }
 
-// DNSRecordResource defines the resource implementation.
-type DNSRecordResource struct {
+type dnsRecordResource struct {
 	client *client.Client
 }
 
 // DNSRecordResourceModel describes the resource data model.
 type DNSRecordResourceModel struct {
-	ID         types.String `tfsdk:"id"`
-	DomainName types.String `tfsdk:"domain_name"`
-	Name       types.String `tfsdk:"name"`
-	Type       types.String `tfsdk:"type"`
-	Content    types.String `tfsdk:"content"`
-	TTL        types.Int64  `tfsdk:"ttl"`
-	Priority   types.Int64  `tfsdk:"priority"`
-	Proxied    types.Bool   `tfsdk:"proxied"`
+	ID            types.String `tfsdk:"id"`
+	DomainName    types.String `tfsdk:"domain_name"`
+	Name          types.String `tfsdk:"name"`
+	Type          types.String `tfsdk:"type"`
+	Content       types.String `tfsdk:"content"`
+	TTL           types.Int64  `tfsdk:"ttl"`
+	Priority      types.Int64  `tfsdk:"priority"`
+	Port          types.Int64  `tfsdk:"port"`
+	Weight        types.Int64  `tfsdk:"weight"`
+	Country       types.String `tfsdk:"country"`
+	Cloud         types.Bool   `tfsdk:"cloud"`
+	UpstreamHTTPS types.String `tfsdk:"upstream_https"`
+	IPFilterMode  types.Object `tfsdk:"ip_filter_mode"`
+}
+
+type IPFilterModeModel struct {
+	Count     types.String `tfsdk:"count"`
+	GeoFilter types.String `tfsdk:"geo_filter"`
+	Order     types.String `tfsdk:"order"`
 }
 
 // Metadata sets the resource type name.
-func (r *DNSRecordResource) Metadata(
+func (r *dnsRecordResource) Metadata(
 	_ context.Context,
 	req resource.MetadataRequest,
 	resp *resource.MetadataResponse,
@@ -60,7 +79,7 @@ func (r *DNSRecordResource) Metadata(
 }
 
 // Schema defines the schema for the DNS record resource.
-func (r *DNSRecordResource) Schema(
+func (r *dnsRecordResource) Schema(
 	_ context.Context,
 	_ resource.SchemaRequest,
 	resp *resource.SchemaResponse,
@@ -107,18 +126,67 @@ func (r *DNSRecordResource) Schema(
 				Computed:            true,
 				Default:             int64default.StaticInt64(0),
 			},
-			"proxied": schema.BoolAttribute{
-				MarkdownDescription: "Whether the record is proxied through VergeCloud",
+			"port": schema.Int64Attribute{
+				MarkdownDescription: "Port for the record (relevant for A, AAAA, SRV)",
+				Optional:            true,
+				Computed:            true,
+				Default:             int64default.StaticInt64(1),
+			},
+			"weight": schema.Int64Attribute{
+				MarkdownDescription: "Weight for the record",
+				Optional:            true,
+				Computed:            true,
+				Default:             int64default.StaticInt64(0),
+			},
+			"country": schema.StringAttribute{
+				MarkdownDescription: "Country code for the record",
+				Optional:            true,
+				Computed:            true,
+				Default:             stringdefault.StaticString("US"),
+			},
+			"cloud": schema.BoolAttribute{
+				MarkdownDescription: "Whether the record is cloud proxied",
 				Optional:            true,
 				Computed:            true,
 				Default:             booldefault.StaticBool(false),
+			},
+			"upstream_https": schema.StringAttribute{
+				MarkdownDescription: "Upstream HTTPS setting (default, auto, http, https)",
+				Optional:            true,
+				Computed:            true,
+				Default:             stringdefault.StaticString("default"),
+			},
+			"ip_filter_mode": schema.SingleNestedAttribute{
+				MarkdownDescription: "IP filter mode configuration",
+				Optional:            true,
+				Computed:            true,
+				Attributes: map[string]schema.Attribute{
+					"count": schema.StringAttribute{
+						MarkdownDescription: "Filter count (single, multi)",
+						Optional:            true,
+						Computed:            true,
+						Default:             stringdefault.StaticString("single"),
+					},
+					"geo_filter": schema.StringAttribute{
+						MarkdownDescription: "Geographic filter (none, location, country)",
+						Optional:            true,
+						Computed:            true,
+						Default:             stringdefault.StaticString("none"),
+					},
+					"order": schema.StringAttribute{
+						MarkdownDescription: "Filter order (none, weighted, rr)",
+						Optional:            true,
+						Computed:            true,
+						Default:             stringdefault.StaticString("none"),
+					},
+				},
 			},
 		},
 	}
 }
 
 // Configure sets up the DNS record resource with the provider client.
-func (r *DNSRecordResource) Configure(_ context.Context, req resource.ConfigureRequest,
+func (r *dnsRecordResource) Configure(_ context.Context, req resource.ConfigureRequest,
 	resp *resource.ConfigureResponse,
 ) {
 	if req.ProviderData == nil {
@@ -139,7 +207,7 @@ func (r *DNSRecordResource) Configure(_ context.Context, req resource.ConfigureR
 }
 
 // Create creates a new DNS record resource.
-func (r *DNSRecordResource) Create(
+func (r *dnsRecordResource) Create(
 	ctx context.Context,
 	req resource.CreateRequest,
 	resp *resource.CreateResponse,
@@ -152,13 +220,70 @@ func (r *DNSRecordResource) Create(
 		return
 	}
 
+	recordType := strings.ToLower(data.Type.ValueString())
+	var value any
+
+	switch recordType {
+	case "a", "aaaa":
+		value = []map[string]any{
+			{
+				"ip":      data.Content.ValueString(),
+				"port":    int(data.Port.ValueInt64()),
+				"weight":  int(data.Weight.ValueInt64()),
+				"country": data.Country.ValueString(),
+			},
+		}
+	case "cname", "aname", "ns":
+		value = map[string]any{
+			"host":        data.Content.ValueString(),
+			"host_header": "source", // Default from OpenAPI if needed
+		}
+	case "txt", "spf", "dkim":
+		value = map[string]any{
+			"text": data.Content.ValueString(),
+		}
+	case "mx":
+		value = map[string]any{
+			"host":     data.Content.ValueString(),
+			"priority": int(data.Priority.ValueInt64()),
+		}
+	default:
+		resp.Diagnostics.AddError(
+			"Unsupported Record Type",
+			fmt.Sprintf("Record type %s is not currently supported for creation.", recordType),
+		)
+		return
+	}
+
+	var ipFilterMode models.DNSRecordIPFilterMode
+	if !data.IPFilterMode.IsNull() && !data.IPFilterMode.IsUnknown() {
+		var ipFilterModel IPFilterModeModel
+		resp.Diagnostics.Append(data.IPFilterMode.As(ctx, &ipFilterModel, basetypes.ObjectAsOptions{})...)
+		if resp.Diagnostics.HasError() {
+			return
+		}
+		ipFilterMode = models.DNSRecordIPFilterMode{
+			Count:     ipFilterModel.Count.ValueString(),
+			GeoFilter: ipFilterModel.GeoFilter.ValueString(),
+			Order:     ipFilterModel.Order.ValueString(),
+		}
+	} else {
+		// Defaults matching the curl example
+		ipFilterMode = models.DNSRecordIPFilterMode{
+			Count:     "single",
+			GeoFilter: "none",
+			Order:     "none",
+		}
+	}
+
 	createReq := models.CreateDNSRecordRequest{
-		Name:     data.Name.ValueString(),
-		Type:     data.Type.ValueString(),
-		Content:  data.Content.ValueString(),
-		TTL:      int(data.TTL.ValueInt64()),
-		Priority: int(data.Priority.ValueInt64()),
-		Proxied:  data.Proxied.ValueBool(),
+		Name:          data.Name.ValueString(),
+		Type:          recordType,
+		Ttl:           int(data.TTL.ValueInt64()),
+		Value:         value,
+		Cloud:         data.Cloud.ValueBool(),
+		UpstreamHTTPS: data.UpstreamHTTPS.ValueString(),
+		IPFilterMode:  ipFilterMode,
 	}
 
 	var record models.DNSRecord
@@ -184,14 +309,28 @@ func (r *DNSRecordResource) Create(
 	data.Name = types.StringValue(record.Name)
 	data.Type = types.StringValue(record.Type)
 	data.Content = types.StringValue(record.Content)
-	data.TTL = types.Int64Value(int64(record.TTL))
+	data.TTL = types.Int64Value(int64(record.Ttl))
 	data.Priority = types.Int64Value(int64(record.Priority))
-	data.Proxied = types.BoolValue(record.Proxied)
+	data.Port = types.Int64Value(int64(record.Port))
+	data.Weight = types.Int64Value(int64(record.Weight))
+	data.Country = types.StringValue(record.Country)
+	data.Cloud = types.BoolValue(record.Cloud)
+	data.UpstreamHTTPS = types.StringValue(record.UpstreamHTTPS)
+
+	if record.IPFilterMode.Count != "" {
+		data.IPFilterMode, _ = types.ObjectValue(ipFilterModeAttrTypes, map[string]attr.Value{
+			"count":      types.StringValue(record.IPFilterMode.Count),
+			"geo_filter": types.StringValue(record.IPFilterMode.GeoFilter),
+			"order":      types.StringValue(record.IPFilterMode.Order),
+		})
+	} else {
+		data.IPFilterMode = types.ObjectNull(ipFilterModeAttrTypes)
+	}
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
-func (r *DNSRecordResource) Read(
+func (r *dnsRecordResource) Read(
 	ctx context.Context,
 	req resource.ReadRequest,
 	resp *resource.ReadResponse,
@@ -232,15 +371,29 @@ func (r *DNSRecordResource) Read(
 	data.Name = types.StringValue(record.Name)
 	data.Type = types.StringValue(record.Type)
 	data.Content = types.StringValue(record.Content)
-	data.TTL = types.Int64Value(int64(record.TTL))
+	data.TTL = types.Int64Value(int64(record.Ttl))
 	data.Priority = types.Int64Value(int64(record.Priority))
-	data.Proxied = types.BoolValue(record.Proxied)
+	data.Port = types.Int64Value(int64(record.Port))
+	data.Weight = types.Int64Value(int64(record.Weight))
+	data.Country = types.StringValue(record.Country)
+	data.Cloud = types.BoolValue(record.Cloud)
+	data.UpstreamHTTPS = types.StringValue(record.UpstreamHTTPS)
+
+	if record.IPFilterMode.Count != "" {
+		data.IPFilterMode, _ = types.ObjectValue(ipFilterModeAttrTypes, map[string]attr.Value{
+			"count":      types.StringValue(record.IPFilterMode.Count),
+			"geo_filter": types.StringValue(record.IPFilterMode.GeoFilter),
+			"order":      types.StringValue(record.IPFilterMode.Order),
+		})
+	} else {
+		data.IPFilterMode = types.ObjectNull(ipFilterModeAttrTypes)
+	}
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
 // Update updates an existing DNS record resource.
-func (r *DNSRecordResource) Update(
+func (r *dnsRecordResource) Update(
 	ctx context.Context,
 	req resource.UpdateRequest,
 	resp *resource.UpdateResponse,
@@ -253,13 +406,70 @@ func (r *DNSRecordResource) Update(
 		return
 	}
 
+	recordType := strings.ToLower(data.Type.ValueString())
+	var value any
+
+	switch recordType {
+	case "a", "aaaa":
+		value = []map[string]any{
+			{
+				"ip":      data.Content.ValueString(),
+				"port":    int(data.Port.ValueInt64()),
+				"weight":  int(data.Weight.ValueInt64()),
+				"country": data.Country.ValueString(),
+			},
+		}
+	case "cname", "aname", "ns":
+		value = map[string]any{
+			"host":        data.Content.ValueString(),
+			"host_header": "source", // Default from OpenAPI if needed
+		}
+	case "txt", "spf", "dkim":
+		value = map[string]any{
+			"text": data.Content.ValueString(),
+		}
+	case "mx":
+		value = map[string]any{
+			"host":     data.Content.ValueString(),
+			"priority": int(data.Priority.ValueInt64()),
+		}
+	default:
+		resp.Diagnostics.AddError(
+			"Unsupported Record Type",
+			fmt.Sprintf("Record type %s is not currently supported for update.", recordType),
+		)
+		return
+	}
+
+	var ipFilterMode models.DNSRecordIPFilterMode
+	if !data.IPFilterMode.IsNull() && !data.IPFilterMode.IsUnknown() {
+		var ipFilterModel IPFilterModeModel
+		resp.Diagnostics.Append(data.IPFilterMode.As(ctx, &ipFilterModel, basetypes.ObjectAsOptions{})...)
+		if resp.Diagnostics.HasError() {
+			return
+		}
+		ipFilterMode = models.DNSRecordIPFilterMode{
+			Count:     ipFilterModel.Count.ValueString(),
+			GeoFilter: ipFilterModel.GeoFilter.ValueString(),
+			Order:     ipFilterModel.Order.ValueString(),
+		}
+	} else {
+		// Defaults matching the curl example
+		ipFilterMode = models.DNSRecordIPFilterMode{
+			Count:     "single",
+			GeoFilter: "none",
+			Order:     "none",
+		}
+	}
+
 	updateReq := models.UpdateDNSRecordRequest{
-		Name:     data.Name.ValueString(),
-		Type:     data.Type.ValueString(),
-		Content:  data.Content.ValueString(),
-		TTL:      int(data.TTL.ValueInt64()),
-		Priority: int(data.Priority.ValueInt64()),
-		Proxied:  data.Proxied.ValueBool(),
+		Name:          data.Name.ValueString(),
+		Type:          recordType,
+		Ttl:           int(data.TTL.ValueInt64()),
+		Value:         value,
+		Cloud:         data.Cloud.ValueBool(),
+		UpstreamHTTPS: data.UpstreamHTTPS.ValueString(),
+		IPFilterMode:  ipFilterMode,
 	}
 
 	var record models.DNSRecord
@@ -285,15 +495,29 @@ func (r *DNSRecordResource) Update(
 	data.Name = types.StringValue(record.Name)
 	data.Type = types.StringValue(record.Type)
 	data.Content = types.StringValue(record.Content)
-	data.TTL = types.Int64Value(int64(record.TTL))
+	data.TTL = types.Int64Value(int64(record.Ttl))
 	data.Priority = types.Int64Value(int64(record.Priority))
-	data.Proxied = types.BoolValue(record.Proxied)
+	data.Port = types.Int64Value(int64(record.Port))
+	data.Weight = types.Int64Value(int64(record.Weight))
+	data.Country = types.StringValue(record.Country)
+	data.Cloud = types.BoolValue(record.Cloud)
+	data.UpstreamHTTPS = types.StringValue(record.UpstreamHTTPS)
+
+	if record.IPFilterMode.Count != "" {
+		data.IPFilterMode, _ = types.ObjectValue(ipFilterModeAttrTypes, map[string]attr.Value{
+			"count":      types.StringValue(record.IPFilterMode.Count),
+			"geo_filter": types.StringValue(record.IPFilterMode.GeoFilter),
+			"order":      types.StringValue(record.IPFilterMode.Order),
+		})
+	} else {
+		data.IPFilterMode = types.ObjectNull(ipFilterModeAttrTypes)
+	}
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
 // Delete deletes a DNS record resource.
-func (r *DNSRecordResource) Delete(
+func (r *dnsRecordResource) Delete(
 	ctx context.Context,
 	req resource.DeleteRequest,
 	resp *resource.DeleteResponse,
@@ -325,7 +549,7 @@ func (r *DNSRecordResource) Delete(
 }
 
 // ImportState imports an existing DNS record resource.
-func (r *DNSRecordResource) ImportState(ctx context.Context, req resource.ImportStateRequest,
+func (r *dnsRecordResource) ImportState(ctx context.Context, req resource.ImportStateRequest,
 	resp *resource.ImportStateResponse,
 ) {
 	resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)

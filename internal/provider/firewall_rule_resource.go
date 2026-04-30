@@ -21,8 +21,8 @@ var (
 	_ resource.ResourceWithImportState = &FirewallRuleResource{}
 )
 
-// NewFirewallRuleResource creates a new firewall rule resource.
-func NewFirewallRuleResource() resource.Resource {
+// FirewallRuleResourceFactory creates a firewall rule resource.
+func FirewallRuleResourceFactory() resource.Resource {
 	return &FirewallRuleResource{}
 }
 

@@ -30,8 +30,8 @@ type LoadBalancerRegionModel struct {
 	Region types.String `tfsdk:"region"`
 }
 
-// NewLoadBalancerRegionsDataSource creates a new load balancer regions data source.
-func NewLoadBalancerRegionsDataSource() datasource.DataSource {
+// LoadBalancerRegionsDataSourceFactory creates a load balancer regions data source.
+func LoadBalancerRegionsDataSourceFactory() datasource.DataSource {
 	return &LoadBalancerRegionsDataSource{}
 }
 

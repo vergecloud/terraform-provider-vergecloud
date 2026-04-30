@@ -35,8 +35,8 @@ func (d *WAFPackageDetailsDataSource) SetClient(client *client.Client) {
 	d.client = client
 }
 
-// NewWAFPackageDetailsDataSource creates a new WAF package details data source.
-func NewWAFPackageDetailsDataSource() datasource.DataSource {
+// WAFPackageDetailsDataSourceFactory creates a WAF package details data source.
+func WAFPackageDetailsDataSourceFactory() datasource.DataSource {
 	return &WAFPackageDetailsDataSource{}
 }
 

@@ -22,8 +22,8 @@ var (
 	_ resource.ResourceWithImportState = &DdosRuleResource{}
 )
 
-// NewDdosRuleResource creates a new DDoS rule resource.
-func NewDdosRuleResource() resource.Resource {
+// DdosRuleResourceFactory creates a DDoS rule resource.
+func DdosRuleResourceFactory() resource.Resource {
 	return &DdosRuleResource{}
 }
 

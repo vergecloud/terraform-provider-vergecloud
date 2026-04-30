@@ -29,8 +29,8 @@ type SSLSettingsDataSourceModel struct {
 	HSTSPreload           types.Bool   `tfsdk:"hsts_preload"`
 }
 
-// NewSSLSettingsDataSource creates a new SSL settings data source.
-func NewSSLSettingsDataSource() datasource.DataSource {
+// SSLSettingsDataSourceFactory creates a SSL settings data source.
+func SSLSettingsDataSourceFactory() datasource.DataSource {
 	return &SSLSettingsDataSource{}
 }
 

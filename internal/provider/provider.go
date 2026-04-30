@@ -95,43 +95,18 @@ func (p *VergeCloudProvider) Configure(ctx context.Context, req provider.Configu
 // Resources returns the list of resources supported by this provider.
 func (p *VergeCloudProvider) Resources(_ context.Context) []func() resource.Resource {
 	return []func() resource.Resource{
-		NewDomainResource,
-		NewDNSRecordResource,
-		NewFirewallRuleResource,
-		NewWAFPackageResource,
-		NewWAFRuleResource,
-		NewSSLCertificateResource,
-		NewLoadBalancerResource,
-		NewPageRuleResource,
-		NewRateLimitRuleResource,
-		NewHealthCheckResource,
-		NewLogForwarderResource,
-		NewDdosSettingsResource,
-		NewDdosRuleResource,
-		NewCustomPagesResource,
-		NewCachePurgeResource,
+		DNSRecordResource,
+		CacheSettingsResource,
+		PageRuleResource,
 	}
 }
 
 // DataSources returns the list of data sources supported by this provider.
 func (p *VergeCloudProvider) DataSources(_ context.Context) []func() datasource.DataSource {
 	return []func() datasource.DataSource{
-		NewDomainDataSource,
-		NewDomainsDataSource,
-		NewDNSRecordsDataSource,
-		NewFirewallRulesDataSource,
-		NewWAFPackagesDataSource,
-		NewSSLCertificatesDataSource,
-		NewLoadBalancersDataSource,
-		NewFirewallSettingsDataSource,
-		NewWAFSettingsDataSource,
-		NewRateLimitSettingsDataSource,
-		NewSSLSettingsDataSource,
-		NewCacheSettingsDataSource,
-		NewAccelerationSettingsDataSource,
-		NewHealthCheckZonesDataSource,
-		NewLoadBalancerRegionsDataSource,
-		NewWAFPackageDetailsDataSource,
+		DNSRecordsDataSource,
+		CacheSettingsDataSource,
+		PageRulesDataSource,
 	}
 }
 

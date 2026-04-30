@@ -12,8 +12,7 @@ import (
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/models"
 )
 
-// DNSRecordsDataSource provides access to DNS records for a domain.
-type DNSRecordsDataSource struct {
+type dnsRecordsDataSource struct {
 	client *client.Client
 }
 
@@ -31,23 +30,21 @@ type DNSRecordModel struct {
 	Content  types.String `tfsdk:"content"`
 	TTL      types.Int64  `tfsdk:"ttl"`
 	Priority types.Int64  `tfsdk:"priority"`
-	Proxied  types.Bool   `tfsdk:"proxied"`
 }
 
-// NewDNSRecordsDataSource creates a new DNS records data source.
-func NewDNSRecordsDataSource() datasource.DataSource {
-	return &DNSRecordsDataSource{}
+func DNSRecordsDataSource() datasource.DataSource {
+	return &dnsRecordsDataSource{}
 }
 
 // Metadata sets the data source type name.
-func (d *DNSRecordsDataSource) Metadata(_ context.Context, req datasource.MetadataRequest,
+func (d *dnsRecordsDataSource) Metadata(_ context.Context, req datasource.MetadataRequest,
 	resp *datasource.MetadataResponse,
 ) {
 	resp.TypeName = req.ProviderTypeName + "_dns_records"
 }
 
 // Schema defines the schema for the DNS records data source.
-func (d *DNSRecordsDataSource) Schema(
+func (d *dnsRecordsDataSource) Schema(
 	_ context.Context,
 	_ datasource.SchemaRequest,
 	resp *datasource.SchemaResponse,
@@ -92,7 +89,7 @@ func (d *DNSRecordsDataSource) Schema(
 }
 
 // Configure sets up the data source with the provider client.
-func (d *DNSRecordsDataSource) Configure(_ context.Context, req datasource.ConfigureRequest,
+func (d *dnsRecordsDataSource) Configure(_ context.Context, req datasource.ConfigureRequest,
 	resp *datasource.ConfigureResponse,
 ) {
 	if req.ProviderData == nil {
@@ -113,7 +110,7 @@ func (d *DNSRecordsDataSource) Configure(_ context.Context, req datasource.Confi
 }
 
 // Read fetches DNS records data.
-func (d *DNSRecordsDataSource) Read(
+func (d *dnsRecordsDataSource) Read(
 	ctx context.Context,
 	req datasource.ReadRequest,
 	resp *datasource.ReadResponse,
@@ -153,9 +150,8 @@ func (d *DNSRecordsDataSource) Read(
 			Name:     types.StringValue(record.Name),
 			Type:     types.StringValue(record.Type),
 			Content:  types.StringValue(record.Content),
-			TTL:      types.Int64Value(int64(record.TTL)),
+			TTL:      types.Int64Value(int64(record.Ttl)),
 			Priority: types.Int64Value(int64(record.Priority)),
-			Proxied:  types.BoolValue(record.Proxied),
 		}
 	}
 

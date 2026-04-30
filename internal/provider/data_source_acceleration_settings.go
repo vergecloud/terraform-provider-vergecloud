@@ -24,8 +24,8 @@ type AccelerationSettingsDataSourceModel struct {
 	Extensions types.List   `tfsdk:"extensions"`
 }
 
-// NewAccelerationSettingsDataSource creates a new acceleration settings data source.
-func NewAccelerationSettingsDataSource() datasource.DataSource {
+// AccelerationSettingsDataSourceFactory creates an acceleration settings data source.
+func AccelerationSettingsDataSourceFactory() datasource.DataSource {
 	return &AccelerationSettingsDataSource{}
 }
 

@@ -61,37 +61,6 @@ type CreateDomainRequest struct {
 	PlanLevel *int `json:"plan_level,omitempty"`
 }
 
-// DNSRecord represents a DNS record.
-type DNSRecord struct {
-	ID       string `json:"id,omitempty"`
-	Name     string `json:"name"`
-	Type     string `json:"type"`
-	Content  string `json:"content"`
-	TTL      int    `json:"ttl,omitempty"`
-	Priority int    `json:"priority,omitempty"`
-	Proxied  bool   `json:"proxied,omitempty"`
-}
-
-// CreateDNSRecordRequest represents the request to create a DNS record.
-type CreateDNSRecordRequest struct {
-	Name     string `json:"name"`
-	Type     string `json:"type"`
-	Content  string `json:"content"`
-	TTL      int    `json:"ttl,omitempty"`
-	Priority int    `json:"priority,omitempty"`
-	Proxied  bool   `json:"proxied,omitempty"`
-}
-
-// UpdateDNSRecordRequest represents the request to update a DNS record.
-type UpdateDNSRecordRequest struct {
-	Name     string `json:"name,omitempty"`
-	Type     string `json:"type,omitempty"`
-	Content  string `json:"content,omitempty"`
-	TTL      int    `json:"ttl,omitempty"`
-	Priority int    `json:"priority,omitempty"`
-	Proxied  bool   `json:"proxied,omitempty"`
-}
-
 // FirewallRule represents a firewall rule.
 type FirewallRule struct {
 	ActionDetails map[string]any `json:"action_details,omitempty"`
@@ -241,21 +210,6 @@ type SSLSettings struct {
 	HSTS                  bool   `json:"hsts"`
 	HSTSIncludeSubdomains bool   `json:"hsts_include_subdomains"`
 	HSTSPreload           bool   `json:"hsts_preload"`
-}
-
-// CacheSettings represents cache settings for a domain.
-type CacheSettings struct {
-	CacheStatus           string `json:"cache_status"`
-	CacheBrowser          string `json:"cache_browser"`
-	CacheMaxAge           string `json:"cache_max_age"`
-	CachePageAny          string `json:"cache_page_any"`
-	CacheArg              string `json:"cache_arg"`
-	CacheCookie           string `json:"cache_cookie"`
-	CacheMaxSize          int    `json:"cache_max_size"`
-	CacheArgs             bool   `json:"cache_args"`
-	CacheBypassOnCookie   bool   `json:"cache_bypass_on_cookie"`
-	CacheConsistentUptime bool   `json:"cache_consistent_uptime"`
-	CacheDeveloperMode    bool   `json:"cache_developer_mode"`
 }
 
 // LoadBalancerHealthCheck represents health check configuration.

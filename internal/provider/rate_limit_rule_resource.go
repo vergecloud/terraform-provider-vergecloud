@@ -30,8 +30,8 @@ var (
 	_ resource.ResourceWithImportState = &RateLimitRuleResource{}
 )
 
-// NewRateLimitRuleResource creates a new rate limit rule resource.
-func NewRateLimitRuleResource() resource.Resource {
+// RateLimitRuleResourceFactory creates a rate limit rule resource.
+func RateLimitRuleResourceFactory() resource.Resource {
 	return &RateLimitRuleResource{}
 }
 

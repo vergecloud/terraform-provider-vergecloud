@@ -14,8 +14,8 @@ import (
 // Ensure provider defined types fully satisfy framework interfaces.
 var _ datasource.DataSource = &DomainDataSource{}
 
-// NewDomainDataSource creates a new domain data source.
-func NewDomainDataSource() datasource.DataSource {
+// DomainDataSourceFactory creates a domain data source.
+func DomainDataSourceFactory() datasource.DataSource {
 	return &DomainDataSource{}
 }
 
@@ -179,8 +179,8 @@ func (d *DomainDataSource) Read(
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
-// NewDomainsDataSource creates a new domains list data source.
-func NewDomainsDataSource() datasource.DataSource {
+// DomainsDataSourceFactory creates a domains list data source.
+func DomainsDataSourceFactory() datasource.DataSource {
 	return &DomainsDataSource{}
 }
 
