@@ -29,14 +29,14 @@ examples/
 ### Prerequisites
 
 1. **VergeCloud Account**: [Sign up](https://vergecloud.com) for a VergeCloud account
-2. **API Token**: Generate an API token from your dashboard
+2. **API key**: Create an API key in your VergeCloud dashboard (used as `X-API-Key`)
 3. **Terraform**: Install [Terraform](https://terraform.io/downloads) >= 1.0
 
 ### Basic Setup
 
 1. **Set Environment Variables**:
    ```bash
-   export VERGECLOUD_TOKEN="your-api-token"
+   export VERGECLOUD_API_KEY="your-api-key"
    export VERGECLOUD_ENDPOINT="https://api.vergecloud.com"
    ```
 
@@ -94,12 +94,12 @@ All examples support multiple authentication methods:
 ```hcl
 # Method 1: Environment Variables (Recommended)
 provider "vergecloud" {
-  # Uses VERGECLOUD_TOKEN and VERGECLOUD_ENDPOINT
+  # Uses VERGECLOUD_API_KEY and VERGECLOUD_ENDPOINT
 }
 
 # Method 2: Direct Configuration
 provider "vergecloud" {
-  token    = var.vergecloud_token
+  api_key  = var.vergecloud_api_key
   endpoint = "https://api.vergecloud.com"
 }
 ```
@@ -179,12 +179,12 @@ output "domain_id" {
 
 ### Security
 
-- ✅ Use environment variables for API tokens
+- ✅ Use environment variables for API keys
 - ✅ Never commit sensitive data to version control
 - ✅ Use Terraform state encryption
 - ✅ Implement least-privilege access
 
-### Organization
+### Layout
 
 - ✅ Use consistent naming conventions
 - ✅ Group related resources in modules
@@ -203,9 +203,9 @@ output "domain_id" {
 ### Common Issues
 
 1. **Authentication Errors**
-   - Verify API token is correct
+   - Verify the API key is correct
    - Check environment variables are set
-   - Ensure token has required permissions
+   - Ensure the key has required permissions
 
 2. **Domain Not Found**
    - Verify domain spelling

@@ -16,7 +16,7 @@ terraform {
 # Provider configuration
 provider "vergecloud" {
   # Configuration via environment variables:
-  # VERGECLOUD_TOKEN
+  # VERGECLOUD_API_KEY
   # VERGECLOUD_ENDPOINT
 }
 

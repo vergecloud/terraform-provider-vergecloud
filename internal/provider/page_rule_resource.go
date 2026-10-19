@@ -102,14 +102,17 @@ func (r *pageRuleResource) Create(
 	}
 
 	// Create API request
+	originCacheControl := data.OriginCacheControl.ValueBool()
+	wafStatus := data.WAFStatus.ValueBool()
+
 	createReq := models.CreatePageRuleRequest{
 		URL:                data.URL.ValueString(),
 		Status:             data.Status.ValueBool(),
 		CacheLevel:         data.CacheLevel.ValueString(),
 		CacheMaxAge:        data.CacheMaxAge.ValueString(),
 		CacheBrowser:       data.CacheBrowser.ValueString(),
-		OriginCacheControl: data.OriginCacheControl.ValueBool(),
-		WAFStatus:          data.WAFStatus.ValueBool(),
+		OriginCacheControl: &originCacheControl,
+		WAFStatus:          &wafStatus,
 		CorsHeader:         data.CorsHeader.ValueString(),
 		RewriteURL:         data.RewriteURL.ValueString(),
 		LoadBalancer:       pageRuleOptionalStringPtr(data.LoadBalancer.ValueString()),
@@ -320,9 +323,16 @@ func (r *pageRuleResource) mapPageRuleToModel(
 	data.CacheBrowser = types.StringValue(pr.CacheBrowser)
 	data.OriginCacheControl = types.BoolValue(pr.OriginCacheControl)
 	data.WAFStatus = types.BoolValue(pr.WAFStatus)
-	data.CorsHeader = types.StringValue(pr.CorsHeader)
-	data.RewriteURL = types.StringValue(pr.RewriteURL)
+	data.CorsHeader = types.StringValue(pageRuleNormalizeString(pr.CorsHeader))
+	data.RewriteURL = types.StringValue(pageRuleNormalizeString(pr.RewriteURL))
 	data.LoadBalancer = pageRuleTypesStringFromOptionalPtr(pr.LoadBalancer)
+}
+
+func pageRuleNormalizeString(s string) string {
+	if s == "-" {
+		return ""
+	}
+	return s
 }
 
 func pageRuleOptionalStringPtr(s string) *string {

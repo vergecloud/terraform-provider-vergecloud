@@ -72,13 +72,13 @@ type CreatePageRuleRequest struct {
 	CacheMaxAge                     string               `json:"cache_max_age,omitempty"`
 	CacheAny                        string               `json:"cache_any,omitempty"`
 	CacheCookie                     string               `json:"cache_cookie,omitempty"`
-	CacheDeviceType                 bool                 `json:"cache_device_type,omitempty"`
-	CacheArgs                       bool                 `json:"cache_args,omitempty"`
+	CacheDeviceType                 *bool                `json:"cache_device_type,omitempty"`
+	CacheArgs                       *bool                `json:"cache_args,omitempty"`
 	CacheArg                        string               `json:"cache_arg,omitempty"`
 	CacheBrowser                    string               `json:"cache_browser,omitempty"`
-	CacheBypassOnCookie             bool                 `json:"cache_bypass_on_cookie,omitempty"`
-	CacheIgnoreVary                 bool                 `json:"cache_ignore_vary,omitempty"`
-	OriginCacheControl              bool                 `json:"origin_cache_control,omitempty"`
+	CacheBypassOnCookie             *bool                `json:"cache_bypass_on_cookie,omitempty"`
+	CacheIgnoreVary                 *bool                `json:"cache_ignore_vary,omitempty"`
+	OriginCacheControl              *bool                `json:"origin_cache_control,omitempty"`
 	CorsHeader                      string               `json:"cors_header,omitempty"`
 	RewriteURL                      string               `json:"rewrite_url,omitempty"`
 	SlinkSecret                     string               `json:"slink_secret,omitempty"`
@@ -97,9 +97,9 @@ type CreatePageRuleRequest struct {
 	Seq                             int                  `json:"seq,omitempty"`
 	URL                             string               `json:"url"`
 	CacheLevel                      string               `json:"cache_level,omitempty"`
-	WAFStatus                       bool                 `json:"waf_status,omitempty"`
+	WAFStatus                       *bool                `json:"waf_status,omitempty"`
 	Acceleration                    *Acceleration        `json:"acceleration,omitempty"`
-	SlinkStatus                     bool                 `json:"slink_status,omitempty"`
+	SlinkStatus                     *bool                `json:"slink_status,omitempty"`
 	Status                          bool                 `json:"status"`
 }
 
