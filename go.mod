@@ -9,9 +9,12 @@ require (
 	github.com/hashicorp/terraform-plugin-go v0.29.0
 	github.com/hashicorp/terraform-plugin-log v0.9.0
 	github.com/hashicorp/terraform-plugin-testing v1.13.3
-	github.com/stretchr/testify v1.10.0
+	github.com/stretchr/testify v1.11.1
+	github.com/vergecloud/cdn-go-sdk v1.51.1
 	golang.org/x/time v0.12.0
 )
+
+require gopkg.in/validator.v2 v2.0.1 // indirect
 
 require (
 	github.com/ProtonMail/go-crypto v1.1.6 // indirect
@@ -69,3 +72,7 @@ require (
 	google.golang.org/protobuf v1.36.9 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 )
+
+// Local workspace checkout. CI drops this replace and uses the tagged public module.
+replace github.com/vergecloud/cdn-go-sdk => ../cdn-go-sdk
+

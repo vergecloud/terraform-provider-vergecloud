@@ -25,6 +25,9 @@ updates:
       - "go"
     # Group related updates together
     groups:
+      cdn-go-sdk:
+        patterns:
+          - "github.com/vergecloud/cdn-go-sdk"
       terraform-plugin-framework:
         patterns:
           - "github.com/hashicorp/terraform-plugin-framework*"
@@ -38,6 +41,8 @@ updates:
           - "golang.org/x/sys*"
     # Ignore specific dependencies that require manual updates
     ignore:
+      - dependency-name: "github.com/vergecloud/cdn-go-sdk"
+        versions: ["*-beta*"]
       - dependency-name: "github.com/hashicorp/terraform-plugin-framework"
         update-types: ["version-update:semver-major"]
       - dependency-name: "github.com/hashicorp/terraform-plugin-go"

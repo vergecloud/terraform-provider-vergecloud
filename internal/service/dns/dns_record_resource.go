@@ -286,15 +286,7 @@ func (r *dnsRecordResource) Create(
 		IPFilterMode:  ipFilterMode,
 	}
 
-	var record models.DNSRecord
-
-	path := r.client.BuildPath(
-		"/cdn/v1/dns/{domain}/records", map[string]string{
-			"domain": data.DomainName.ValueString(),
-		},
-	)
-
-	err := r.client.Post(ctx, path, createReq, &record)
+	record, err := r.client.CreateDNSRecord(ctx, data.DomainName.ValueString(), createReq)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Client Error",
@@ -305,27 +297,7 @@ func (r *dnsRecordResource) Create(
 	}
 
 	// Map response back to schema
-	data.ID = types.StringValue(record.ID)
-	data.Name = types.StringValue(record.Name)
-	data.Type = types.StringValue(record.Type)
-	data.Content = types.StringValue(record.Content)
-	data.TTL = types.Int64Value(int64(record.Ttl))
-	data.Priority = types.Int64Value(int64(record.Priority))
-	data.Port = types.Int64Value(int64(record.Port))
-	data.Weight = types.Int64Value(int64(record.Weight))
-	data.Country = types.StringValue(record.Country)
-	data.Cloud = types.BoolValue(record.Cloud)
-	data.UpstreamHTTPS = types.StringValue(record.UpstreamHTTPS)
-
-	if record.IPFilterMode.Count != "" {
-		data.IPFilterMode, _ = types.ObjectValue(ipFilterModeAttrTypes, map[string]attr.Value{
-			"count":      types.StringValue(record.IPFilterMode.Count),
-			"geo_filter": types.StringValue(record.IPFilterMode.GeoFilter),
-			"order":      types.StringValue(record.IPFilterMode.Order),
-		})
-	} else {
-		data.IPFilterMode = types.ObjectNull(ipFilterModeAttrTypes)
-	}
+	applyDNSRecord(&data, record)
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -343,16 +315,7 @@ func (r *dnsRecordResource) Read(
 		return
 	}
 
-	var record models.DNSRecord
-
-	path := r.client.BuildPath(
-		"/cdn/v1/dns/{domain}/records/{id}", map[string]string{
-			"domain": data.DomainName.ValueString(),
-			"id":     data.ID.ValueString(),
-		},
-	)
-
-	err := r.client.Get(ctx, path, &record)
+	record, err := r.client.GetDNSRecord(ctx, data.DomainName.ValueString(), data.ID.ValueString())
 	if err != nil {
 		if client.IsNotFoundError(err) {
 			resp.State.RemoveResource(ctx)
@@ -367,27 +330,7 @@ func (r *dnsRecordResource) Read(
 		return
 	}
 
-	// Map response back to schema
-	data.Name = types.StringValue(record.Name)
-	data.Type = types.StringValue(record.Type)
-	data.Content = types.StringValue(record.Content)
-	data.TTL = types.Int64Value(int64(record.Ttl))
-	data.Priority = types.Int64Value(int64(record.Priority))
-	data.Port = types.Int64Value(int64(record.Port))
-	data.Weight = types.Int64Value(int64(record.Weight))
-	data.Country = types.StringValue(record.Country)
-	data.Cloud = types.BoolValue(record.Cloud)
-	data.UpstreamHTTPS = types.StringValue(record.UpstreamHTTPS)
-
-	if record.IPFilterMode.Count != "" {
-		data.IPFilterMode, _ = types.ObjectValue(ipFilterModeAttrTypes, map[string]attr.Value{
-			"count":      types.StringValue(record.IPFilterMode.Count),
-			"geo_filter": types.StringValue(record.IPFilterMode.GeoFilter),
-			"order":      types.StringValue(record.IPFilterMode.Order),
-		})
-	} else {
-		data.IPFilterMode = types.ObjectNull(ipFilterModeAttrTypes)
-	}
+	applyDNSRecord(&data, record)
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -472,16 +415,7 @@ func (r *dnsRecordResource) Update(
 		IPFilterMode:  ipFilterMode,
 	}
 
-	var record models.DNSRecord
-
-	path := r.client.BuildPath(
-		"/cdn/v1/dns/{domain}/records/{id}", map[string]string{
-			"domain": data.DomainName.ValueString(),
-			"id":     data.ID.ValueString(),
-		},
-	)
-
-	err := r.client.Put(ctx, path, updateReq, &record)
+	record, err := r.client.UpdateDNSRecord(ctx, data.DomainName.ValueString(), data.ID.ValueString(), updateReq)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Client Error",
@@ -491,27 +425,7 @@ func (r *dnsRecordResource) Update(
 		return
 	}
 
-	// Map response back to schema
-	data.Name = types.StringValue(record.Name)
-	data.Type = types.StringValue(record.Type)
-	data.Content = types.StringValue(record.Content)
-	data.TTL = types.Int64Value(int64(record.Ttl))
-	data.Priority = types.Int64Value(int64(record.Priority))
-	data.Port = types.Int64Value(int64(record.Port))
-	data.Weight = types.Int64Value(int64(record.Weight))
-	data.Country = types.StringValue(record.Country)
-	data.Cloud = types.BoolValue(record.Cloud)
-	data.UpstreamHTTPS = types.StringValue(record.UpstreamHTTPS)
-
-	if record.IPFilterMode.Count != "" {
-		data.IPFilterMode, _ = types.ObjectValue(ipFilterModeAttrTypes, map[string]attr.Value{
-			"count":      types.StringValue(record.IPFilterMode.Count),
-			"geo_filter": types.StringValue(record.IPFilterMode.GeoFilter),
-			"order":      types.StringValue(record.IPFilterMode.Order),
-		})
-	} else {
-		data.IPFilterMode = types.ObjectNull(ipFilterModeAttrTypes)
-	}
+	applyDNSRecord(&data, record)
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -530,14 +444,7 @@ func (r *dnsRecordResource) Delete(
 		return
 	}
 
-	path := r.client.BuildPath(
-		"/cdn/v1/dns/{domain}/records/{id}", map[string]string{
-			"domain": data.DomainName.ValueString(),
-			"id":     data.ID.ValueString(),
-		},
-	)
-
-	err := r.client.Delete(ctx, path)
+	err := r.client.DeleteDNSRecord(ctx, data.DomainName.ValueString(), data.ID.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Client Error",
@@ -546,6 +453,31 @@ func (r *dnsRecordResource) Delete(
 
 		return
 	}
+}
+
+func applyDNSRecord(data *DNSRecordResourceModel, record *models.DNSRecord) {
+	data.ID = types.StringValue(record.ID)
+	data.Name = types.StringValue(record.Name)
+	data.Type = types.StringValue(record.Type)
+	data.Content = types.StringValue(record.Content)
+	data.TTL = types.Int64Value(int64(record.Ttl))
+	data.Priority = types.Int64Value(int64(record.Priority))
+	data.Port = types.Int64Value(int64(record.Port))
+	data.Weight = types.Int64Value(int64(record.Weight))
+	data.Country = types.StringValue(record.Country)
+	data.Cloud = types.BoolValue(record.Cloud)
+	data.UpstreamHTTPS = types.StringValue(record.UpstreamHTTPS)
+
+	if record.IPFilterMode.Count != "" {
+		data.IPFilterMode, _ = types.ObjectValue(ipFilterModeAttrTypes, map[string]attr.Value{
+			"count":      types.StringValue(record.IPFilterMode.Count),
+			"geo_filter": types.StringValue(record.IPFilterMode.GeoFilter),
+			"order":      types.StringValue(record.IPFilterMode.Order),
+		})
+		return
+	}
+
+	data.IPFilterMode = types.ObjectNull(ipFilterModeAttrTypes)
 }
 
 // ImportState imports an existing DNS record resource.

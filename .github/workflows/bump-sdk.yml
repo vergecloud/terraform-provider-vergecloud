@@ -1,0 +1,97 @@
+name: Bump CDN Go SDK
+
+# Stable cdn-go-sdk releases (main, X.Y.Z) open a pull request against provider main.
+# The pull request pins that SDK tag and upgrades provider modules to the latest
+# compatible versions required by the new SDK.
+
+on:
+  repository_dispatch:
+    types: [sdk-released]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Stable SDK version without the leading v, such as 1.68.5
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: bump-cdn-go-sdk-stable
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    name: Open stable SDK bump pull request
+    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
+    timeout-minutes: 20
+    steps:
+      - name: Checkout provider
+        uses: actions/checkout@v5
+        with:
+          ref: main
+
+      - name: Resolve stable SDK version
+        id: sdk
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            version="${{ inputs.version }}"
+            channel="stable"
+          else
+            version="${{ github.event.client_payload.version }}"
+            channel="${{ github.event.client_payload.channel }}"
+          fi
+          version="${version#v}"
+          stable='^[0-9]+\.[0-9]+\.[0-9]+$'
+          if [[ "${channel}" != "stable" && "${{ github.event_name }}" != "workflow_dispatch" ]]; then
+            echo "Skipping ${channel} SDK ${version}. Provider main tracks stable releases only."
+            echo "skip=true" >> "${GITHUB_OUTPUT}"
+            exit 0
+          fi
+          if [[ ! "${version}" =~ ${stable} ]]; then
+            echo "::error::Provider main accepts only stable versions such as 1.68.5; got '${version}'."
+            exit 1
+          fi
+          echo "skip=false" >> "${GITHUB_OUTPUT}"
+          echo "version=${version}" >> "${GITHUB_OUTPUT}"
+
+      - uses: ./.github/actions/setup-go-private
+        if: steps.sdk.outputs.skip != 'true'
+        with:
+          go-version: "1.24"
+          fetch-sdk: "false"
+
+      - name: Bump SDK and required modules
+        if: steps.sdk.outputs.skip != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          go mod edit -dropreplace=github.com/vergecloud/cdn-go-sdk
+          # Public module: pin the stable tag, then refresh provider deps.
+          go get "github.com/vergecloud/cdn-go-sdk@v${{ steps.sdk.outputs.version }}"
+          go get -u ./internal/...
+          go mod tidy
+
+      - name: Open pull request
+        if: steps.sdk.outputs.skip != 'true'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          base: main
+          branch: automation/bump-cdn-go-sdk-${{ steps.sdk.outputs.version }}
+          delete-branch: true
+          commit-message: "deps: bump cdn-go-sdk to v${{ steps.sdk.outputs.version }}"
+          title: "deps: bump cdn-go-sdk to v${{ steps.sdk.outputs.version }}"
+          body: |
+            Stable SDK update from `cdn-go-sdk` `main`.
+
+            - Pins `github.com/vergecloud/cdn-go-sdk` to `v${{ steps.sdk.outputs.version }}`
+            - Upgrades provider modules under `./internal/...` to the latest compatible versions
+
+            Unit tests run on this pull request. Run acceptance tests before a provider release.
+          committer: VergeCloud <tools@vergecloud.com>
+          author: VergeCloud <tools@vergecloud.com>

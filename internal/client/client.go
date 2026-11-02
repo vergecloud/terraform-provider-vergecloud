@@ -17,6 +17,8 @@ import (
 	"sync"
 	"time"
 
+	cdn "github.com/vergecloud/cdn-go-sdk"
+
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 	"golang.org/x/time/rate"
 )
@@ -105,6 +107,7 @@ type Client struct {
 	RateLimiter    *rate.Limiter
 	CircuitBreaker *CircuitBreaker
 	RequestID      func() string
+	sdk            *cdn.APIClient
 }
 
 // generateRequestID generates a unique request ID for correlation.
@@ -133,16 +136,51 @@ func NewClient(endpoint, apiKey string) (*Client, error) {
 		return nil, fmt.Errorf("invalid endpoint URL: %w", err)
 	}
 
+	httpClient := &http.Client{
+		Timeout: DefaultHTTPTimeout,
+	}
+
 	return &Client{
-		BaseURL: baseURL,
-		APIKey:  apiKey,
-		HTTPClient: &http.Client{
-			Timeout: DefaultHTTPTimeout,
-		},
+		BaseURL:        baseURL,
+		APIKey:         apiKey,
+		HTTPClient:     httpClient,
 		RateLimiter:    rate.NewLimiter(rate.Limit(DefaultRateLimit), DefaultBurst),
 		CircuitBreaker: NewCircuitBreaker(CircuitBreakerFailureThreshold, CircuitBreakerTimeout),
 		RequestID:      generateRequestID,
+		sdk:            newSDKClient(baseURL, apiKey, httpClient),
 	}, nil
+}
+
+// SDK returns the generated CDN API client.
+func (c *Client) SDK() *cdn.APIClient {
+	return c.sdk
+}
+
+func newSDKClient(baseURL *url.URL, apiKey string, httpClient *http.Client) *cdn.APIClient {
+	cfg := cdn.NewConfiguration()
+	cfg.HTTPClient = httpClient
+	cfg.Servers = cdn.ServerConfigurations{{
+		URL:         sdkServerURL(baseURL),
+		Description: "Configured VergeCloud CDN API",
+	}}
+	cfg.AddDefaultHeader("X-API-Key", apiKey)
+
+	return cdn.NewAPIClient(cfg)
+}
+
+func sdkServerURL(baseURL *url.URL) string {
+	serverURL := strings.TrimRight(baseURL.String(), "/")
+	if strings.HasSuffix(serverURL, "/cdn/v1") {
+		return serverURL
+	}
+
+	return serverURL + "/cdn/v1"
+}
+
+func (c *Client) authContext(ctx context.Context) context.Context {
+	return context.WithValue(ctx, cdn.ContextAPIKeys, map[string]cdn.APIKey{
+		"ApiKey": {Key: c.APIKey},
+	})
 }
 
 // Get performs a GET request.

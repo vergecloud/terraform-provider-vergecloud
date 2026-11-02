@@ -45,10 +45,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - uses: actions/setup-go@v5
+      - uses: ./.github/actions/setup-go-private
         with:
           go-version: ${{ env.GO_VERSION }}
-          cache: false
 
       - name: Download dependencies
         run: go mod download
@@ -75,10 +74,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - uses: actions/setup-go@v5
+      - uses: ./.github/actions/setup-go-private
         with:
           go-version: ${{ env.GO_VERSION }}
-          cache: false
 
       - name: Run Gosec Security Scanner
         run: |
@@ -103,10 +101,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - uses: actions/setup-go@v5
+      - uses: ./.github/actions/setup-go-private
         with:
           go-version: ${{ env.GO_VERSION }}
-          cache: false
 
       - name: Install go-licenses
         run: go install github.com/google/go-licenses@latest

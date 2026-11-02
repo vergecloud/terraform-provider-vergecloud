@@ -93,10 +93,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - uses: actions/setup-go@v5
+      - uses: ./.github/actions/setup-go-private
         with:
           go-version: ${{ env.GO_VERSION }}
-          cache: false
 
       - uses: hashicorp/setup-terraform@v3
         with:
@@ -147,10 +146,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - uses: actions/setup-go@v5
+      - uses: ./.github/actions/setup-go-private
         with:
           go-version: ${{ env.GO_VERSION }}
-          cache: false
 
       - uses: hashicorp/setup-terraform@v3
         with:
@@ -192,10 +190,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - uses: actions/setup-go@v5
+      - uses: ./.github/actions/setup-go-private
         with:
           go-version: ${{ env.GO_VERSION }}
-          cache: false
 
       - uses: hashicorp/setup-terraform@v3
         with:

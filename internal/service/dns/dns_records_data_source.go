@@ -9,7 +9,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/client"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/models"
 )
 
 type dnsRecordsDataSource struct {
@@ -124,16 +123,7 @@ func (d *dnsRecordsDataSource) Read(
 		return
 	}
 
-	// Build the API path with domain parameter
-	path := d.client.BuildPath(
-		"/cdn/v1/dns/{domain}/records", map[string]string{
-			"domain": data.DomainName.ValueString(),
-		},
-	)
-
-	var apiRecords []models.DNSRecord
-
-	err := d.client.Get(ctx, path, &apiRecords)
+	apiRecords, err := d.client.ListDNSRecords(ctx, data.DomainName.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Client Error",
