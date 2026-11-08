@@ -8,6 +8,6 @@ terraform {
 }
 
 provider "vergecloud" {
-  endpoint  = var.vergecloud_endpoint
-  api_key   = var.vergecloud_api_key
+  endpoint = var.vergecloud_endpoint
+  api_key  = var.vergecloud_api_key
 }
