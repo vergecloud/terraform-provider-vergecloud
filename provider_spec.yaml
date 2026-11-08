@@ -1,0 +1,507 @@
+# Terraform surface contract for the VergeCloud provider.
+# Services mirror the OpenAPI tags of github.com/vergecloud/cdn-go-sdk.
+# Run `make spec-check` to verify every SDK operation is covered or explicitly ignored.
+sdk_version: v1.51.1
+services:
+  - tag: 'Domain'
+    package: domain
+    types:
+      - name: vergecloud_domain
+        kind: data-source
+        operations: [domains.show]
+      - name: vergecloud_domains
+        kind: data-source
+        operations: [domains.index]
+    ignored:
+      - operation: domains.store
+        reason: domain registration requires plan selection, handled outside Terraform
+      - operation: domains.destroy
+        reason: domain registration requires plan selection, handled outside Terraform
+      - operation: domains.clone
+        reason: imperative action, not declarative state
+      - operation: domains.nameservers.reset
+        reason: imperative action, not declarative state
+      - operation: domains.nameservers.check
+        reason: imperative action, not declarative state
+      - operation: domains.nameservers.deprecated-check
+        reason: imperative action, not declarative state
+      - operation: domains.cname-setup.reset
+        reason: imperative action, not declarative state
+      - operation: domains.cname-setup.check
+        reason: imperative action, not declarative state
+      - operation: domains.glue-ips.show
+        reason: not implemented yet
+      - operation: domains.nameservers.set
+        reason: not implemented yet
+      - operation: domains.nameservers.optional
+        reason: not implemented yet
+      - operation: domains.nameservers.default
+        reason: not implemented yet
+      - operation: domains.cname-setup.set
+        reason: not implemented yet
+      - operation: domains.cname-setup.default
+        reason: not implemented yet
+      - operation: redirect.show
+        reason: not implemented yet
+      - operation: redirect.update
+        reason: not implemented yet
+  - tag: 'Customer Domain'
+    package: null
+    ignored:
+      - operation: customer_domains.index
+        reason: not implemented yet
+      - operation: customer_domains.store
+        reason: not implemented yet
+      - operation: customer_domains.delete
+        reason: not implemented yet
+      - operation: customer_domains.show
+        reason: not implemented yet
+      - operation: customer_domains.update
+        reason: not implemented yet
+  - tag: 'DNS Management'
+    package: dns
+    types:
+      - name: vergecloud_dns_record
+        kind: resource
+        operations: [dns-records.store, dns-records.show, dns-records.update, dns-records.destroy]
+      - name: vergecloud_dns_records
+        kind: data-source
+        operations: [dns-records.index]
+    ignored:
+      - operation: dns-records.cloud
+        reason: not implemented yet
+      - operation: dns-records.dns-sec.show
+        reason: not implemented yet
+      - operation: dns-records.dns-sec.update
+        reason: not implemented yet
+      - operation: dns-records.import
+        reason: imperative action, not declarative state
+      - operation: dns-records.export
+        reason: imperative action, not declarative state
+  - tag: 'Secondary DNS'
+    package: null
+    ignored:
+      - operation: domains.secondary_dns.remove
+        reason: not implemented yet
+      - operation: domains.secondary_dns.show
+        reason: not implemented yet
+      - operation: domains.secondary_dns.store
+        reason: not implemented yet
+  - tag: 'Host Header Whitelist'
+    package: null
+    ignored:
+      - operation: domains.host_header_whitelists.index
+        reason: not implemented yet
+      - operation: domains.host_header_whitelists.store
+        reason: not implemented yet
+      - operation: domains.host_header_whitelists.settings
+        reason: not implemented yet
+      - operation: domains.host_header_whitelists.remove
+        reason: not implemented yet
+  - tag: 'Caching'
+    package: delivery
+    types:
+      - name: vergecloud_cache_settings
+        kind: resource
+        operations: [caching.index, caching.update]
+      - name: vergecloud_cache_settings
+        kind: data-source
+        operations: [caching.index]
+    ignored:
+      - operation: caching.deprecated_purge
+        reason: imperative action, not declarative state
+      - operation: caching.purge
+        reason: imperative action, not declarative state
+      - operation: purge_tags.destroy
+        reason: imperative action, not declarative state
+      - operation: purge_tags.index
+        reason: imperative action, not declarative state
+  - tag: 'Load Balancing'
+    package: loadbalancer
+    types:
+      - name: vergecloud_load_balancer
+        kind: resource
+        operations: [load-balancers.store, load-balancers.show, load-balancers.update, load-balancers.destroy]
+      - name: vergecloud_load_balancer
+        kind: data-source
+        operations: [load-balancers.show]
+      - name: vergecloud_load_balancers
+        kind: data-source
+        operations: [load-balancers.index]
+      - name: vergecloud_load_balancer_pool
+        kind: resource
+        operations: [load-balancers.pools.store, load-balancers.pools.show, load-balancers.pools.updatePool, load-balancers.pools.destroy]
+      - name: vergecloud_load_balancer_pool
+        kind: data-source
+        operations: [load-balancers.pools.show]
+      - name: vergecloud_load_balancer_pools
+        kind: data-source
+        operations: [load-balancers.pools.index]
+      - name: vergecloud_load_balancer_origin
+        kind: resource
+        operations: [load-balancers.pools.origins.store, load-balancers.pools.origins.show, load-balancers.pools.origins.update, load-balancers.pools.origins.destroy]
+      - name: vergecloud_load_balancer_origin
+        kind: data-source
+        operations: [load-balancers.pools.origins.show]
+      - name: vergecloud_load_balancer_origins
+        kind: data-source
+        operations: [load-balancers.pools.origins.index]
+      - name: vergecloud_load_balancer_settings
+        kind: resource
+        operations: [load-balancers.settings.show, load-balancers.settings.update]
+      - name: vergecloud_load_balancer_settings
+        kind: data-source
+        operations: [load-balancers.settings.show]
+      - name: vergecloud_load_balancer_regions
+        kind: data-source
+        operations: [load-balancers.regions.index]
+    ignored:
+      - operation: load-balancers.regions
+        reason: not implemented yet
+      - operation: load-balancers.pools.update
+        reason: not implemented yet
+      - operation: load-balancers.prioritize_pool
+        reason: ordering action, not declarative state
+  - tag: 'Advanced Load Balancing'
+    package: advancedlb
+    types:
+      - name: vergecloud_advanced_load_balancer
+        kind: resource
+        operations: [advanced-load-balancers.store, advanced-load-balancers.show, advanced-load-balancers.update, advanced-load-balancers.destroy]
+      - name: vergecloud_advanced_load_balancer
+        kind: data-source
+        operations: [advanced-load-balancers.show]
+      - name: vergecloud_advanced_load_balancers
+        kind: data-source
+        operations: [advanced-load-balancers.index]
+      - name: vergecloud_advanced_load_balancer_health_check
+        kind: resource
+        operations: [advanced-load-balancers.health-check.store, advanced-load-balancers.health-check.show, advanced-load-balancers.health-check.update, advanced-load-balancers.health-check.destroy]
+      - name: vergecloud_advanced_load_balancer_health_check_reports
+        kind: data-source
+        operations: [advanced-load-balancers.health-check.reports]
+      - name: vergecloud_advanced_load_balancer_health_status_history
+        kind: data-source
+        operations: [advanced-load-balancers.health-status-history]
+  - tag: 'Page Rule'
+    package: delivery
+    types:
+      - name: vergecloud_page_rule
+        kind: resource
+        operations: [page-rules.store, page-rules.show, page-rules.update, page-rules.destroy]
+      - name: vergecloud_page_rules
+        kind: data-source
+        operations: [page-rules.index]
+    ignored:
+      - operation: page-rules.status.update
+        reason: not implemented yet
+      - operation: page-rules.diff.show
+        reason: not implemented yet
+      - operation: page-rules.diff.update
+        reason: not implemented yet
+      - operation: page-rules.purge
+        reason: imperative action, not declarative state
+  - tag: 'Acceleration'
+    package: delivery
+    ignored:
+      - operation: image-resize.show
+        reason: not implemented yet
+      - operation: image-resize.update
+        reason: not implemented yet
+      - operation: acceleration.show
+        reason: not implemented yet
+      - operation: acceleration.update
+        reason: not implemented yet
+  - tag: 'Custom Pages'
+    package: null
+    ignored:
+      - operation: custom-pages.show
+        reason: not implemented yet
+      - operation: custom-pages.update
+        reason: not implemented yet
+      - operation: custom-pages.file.delete
+        reason: not implemented yet
+      - operation: custom-pages.file.show
+        reason: not implemented yet
+      - operation: custom-pages.file.update
+        reason: not implemented yet
+  - tag: 'Log Forwarders'
+    package: null
+    ignored:
+      - operation: log-forwarders.index
+        reason: not implemented yet
+      - operation: log-forwarders.store
+        reason: not implemented yet
+      - operation: log-forwarders.destroy
+        reason: not implemented yet
+      - operation: log-forwarders.show
+        reason: not implemented yet
+      - operation: log-forwarders.update
+        reason: not implemented yet
+      - operation: log-forwarders.update.status
+        reason: not implemented yet
+  - tag: 'Transport Layer Proxy'
+    package: null
+    ignored:
+      - operation: transport-layer-proxies.index
+        reason: not implemented yet
+      - operation: transport-layer-proxies.store
+        reason: not implemented yet
+      - operation: transport-layer-proxies.destroy
+        reason: not implemented yet
+      - operation: transport-layer-proxies.show
+        reason: not implemented yet
+      - operation: transport-layer-proxies.update
+        reason: not implemented yet
+  - tag: 'Response Transforms'
+    package: null
+    ignored:
+      - operation: response_transforms.index
+        reason: not implemented yet
+      - operation: response_transforms.store
+        reason: not implemented yet
+      - operation: response_transforms.destroy
+        reason: not implemented yet
+      - operation: response_transforms.show
+        reason: not implemented yet
+      - operation: response_transforms.update
+        reason: not implemented yet
+  - tag: 'Smart Checker'
+    package: null
+    ignored:
+      - operation: troubleshoots.index
+        reason: not implemented yet
+      - operation: troubleshoots.store
+        reason: not implemented yet
+      - operation: troubleshoots.latest
+        reason: imperative action, not declarative state
+  - tag: 'Reports'
+    package: null
+    ignored:
+      - operation: reports.traffics.total
+        reason: reporting endpoint, not Terraform-managed state
+      - operation: reports.traffics.saved
+        reason: reporting endpoint, not Terraform-managed state
+      - operation: reports.traffics.map
+        reason: reporting endpoint, not Terraform-managed state
+      - operation: reports.visitors.index
+        reason: reporting endpoint, not Terraform-managed state
+      - operation: reports.visitors.high-request-ips
+        reason: reporting endpoint, not Terraform-managed state
+      - operation: reports.response-time.index
+        reason: reporting endpoint, not Terraform-managed state
+      - operation: reports.status.index
+        reason: reporting endpoint, not Terraform-managed state
+      - operation: reports.status.summary
+        reason: reporting endpoint, not Terraform-managed state
+      - operation: reports.error-logs
+        reason: reporting endpoint, not Terraform-managed state
+      - operation: reports.error-logs.chart
+        reason: reporting endpoint, not Terraform-managed state
+      - operation: reports.error-log-details
+        reason: reporting endpoint, not Terraform-managed state
+      - operation: reports.dns.requests
+        reason: reporting endpoint, not Terraform-managed state
+      - operation: reports.dns.geo
+        reason: reporting endpoint, not Terraform-managed state
+      - operation: reports.attacks.show
+        reason: reporting endpoint, not Terraform-managed state
+      - operation: reports.attacks.index
+        reason: reporting endpoint, not Terraform-managed state
+      - operation: reports.attacks.attackers
+        reason: reporting endpoint, not Terraform-managed state
+      - operation: reports.attacks.map
+        reason: reporting endpoint, not Terraform-managed state
+      - operation: reports.attacks.uri
+        reason: reporting endpoint, not Terraform-managed state
+      - operation: reports.transport_layer_proxies.traffics
+        reason: reporting endpoint, not Terraform-managed state
+      - operation: domains.reports.download
+        reason: reporting endpoint, not Terraform-managed state
+  - tag: 'Firewall'
+    package: security
+    types:
+      - name: vergecloud_firewall_rule
+        kind: resource
+        operations: [firewall.rules.store, firewall.rules.show, firewall.rules.update, firewall.rules.destroy]
+      - name: vergecloud_firewall_rule
+        kind: data-source
+        operations: [firewall.rules.show]
+      - name: vergecloud_firewall_rules
+        kind: data-source
+        operations: [firewall.rules.index]
+      - name: vergecloud_firewall_settings
+        kind: resource
+        operations: [firewall.settings.index, firewall.settings.update]
+      - name: vergecloud_firewall_settings
+        kind: data-source
+        operations: [firewall.settings.index]
+      - name: vergecloud_firewall_templates
+        kind: data-source
+        operations: [firewall_templates.index, firewall_templates.show]
+    ignored:
+      - operation: firewall.reprioritize
+        reason: ordering action, not declarative state
+  - tag: 'Organization-level Firewall'
+    package: null
+    ignored:
+      - operation: account.firewall_rules.valid_domains
+        reason: not implemented yet
+      - operation: account.firewall_rules.index
+        reason: not implemented yet
+      - operation: account.firewall_rules.store
+        reason: not implemented yet
+      - operation: account.firewall_rules.destroy
+        reason: not implemented yet
+      - operation: account.firewall_rules.show
+        reason: not implemented yet
+      - operation: account.firewall_rules.update
+        reason: not implemented yet
+      - operation: account.firewall_rules.remove_domains
+        reason: imperative action, not declarative state
+      - operation: account.firewall_rules.add_domains
+        reason: imperative action, not declarative state
+      - operation: account.firewall_rules.reprioritize
+        reason: ordering action, not declarative state
+  - tag: 'WAF'
+    package: waf
+    types:
+      - name: vergecloud_waf_rule
+        kind: resource
+        operations: [waf.rules.store, waf.rules.show, waf.rules.update, waf.rules.destroy]
+      - name: vergecloud_waf_rules
+        kind: data-source
+        operations: [waf.rules.index]
+      - name: vergecloud_waf_package
+        kind: resource
+        operations: [waf.packages.store, waf.packages.show, waf.packages.update, waf.packages.destroy]
+      - name: vergecloud_waf_package
+        kind: data-source
+        operations: [waf.packages.show]
+      - name: vergecloud_waf_packages
+        kind: data-source
+        operations: [waf.packages.index]
+      - name: vergecloud_waf_settings
+        kind: resource
+        operations: [waf.settings.index, waf.settings.update]
+      - name: vergecloud_waf_settings
+        kind: data-source
+        operations: [waf.settings.index]
+      - name: vergecloud_waf_presets
+        kind: data-source
+        operations: [global.waf.index, global.waf.show_package, global.waf.show_package_rules]
+    ignored:
+      - operation: waf.reprioritize
+        reason: ordering action, not declarative state
+      - operation: waf.package.reprioritize
+        reason: ordering action, not declarative state
+      - operation: waf.packages.rulesets.reset
+        reason: imperative action, not declarative state
+  - tag: 'DDoS'
+    package: traffic
+    types:
+      - name: vergecloud_ddos_rule
+        kind: resource
+        operations: [ddos.rules.store, ddos.rules.show, ddos.rules.update, ddos.rules.destroy]
+      - name: vergecloud_ddos_rules
+        kind: data-source
+        operations: [ddos.rules.index]
+      - name: vergecloud_ddos_settings
+        kind: resource
+        operations: [ddos.settings.index, ddos.settings.update]
+      - name: vergecloud_ddos_settings
+        kind: data-source
+        operations: [ddos.settings.index]
+    ignored:
+      - operation: ddos.reprioritize
+        reason: ordering action, not declarative state
+  - tag: 'Rate Limiting'
+    package: traffic
+    types:
+      - name: vergecloud_rate_limit_rule
+        kind: resource
+        operations: [rate-limiting.rules.store, rate-limiting.rules.show, rate-limiting.rules.update, rate-limiting.rules.destroy]
+      - name: vergecloud_rate_limit_rules
+        kind: data-source
+        operations: [rate-limiting.rules.index]
+      - name: vergecloud_rate_limit_settings
+        kind: resource
+        operations: [rate-limiting.settings.index, rate-limiting.settings.update]
+      - name: vergecloud_rate_limit_settings
+        kind: data-source
+        operations: [rate-limiting.settings.index]
+    ignored:
+      - operation: rate-limiting.actions.reprioritize
+        reason: ordering action, not declarative state
+  - tag: 'SSL/TLS'
+    package: null
+    ignored:
+      - operation: ssl.index
+        reason: not implemented yet
+      - operation: ssl.update
+        reason: not implemented yet
+      - operation: ssl.cert.index
+        reason: not implemented yet
+      - operation: ssl.cert.store
+        reason: not implemented yet
+      - operation: ssl.cert.destroy
+        reason: not implemented yet
+      - operation: ssl.cert.get
+        reason: not implemented yet
+      - operation: ssl.cert.order.index
+        reason: not implemented yet
+      - operation: ssl.cert.revoke
+        reason: imperative action, not declarative state
+      - operation: ssl.cert.issue
+        reason: imperative action, not declarative state
+      - operation: ssl.cert.order.retry
+        reason: imperative action, not declarative state
+  - tag: 'Active Health Check'
+    package: traffic
+    types:
+      - name: vergecloud_health_check
+        kind: resource
+        operations: [active-health-check.store, active-health-check.show, active-health-check.update, active-health-check.destroy]
+      - name: vergecloud_health_check
+        kind: data-source
+        operations: [active-health-check.show]
+      - name: vergecloud_health_checks
+        kind: data-source
+        operations: [active-health-check.index]
+      - name: vergecloud_health_check_regions
+        kind: data-source
+        operations: [health-checks.regions.index]
+      - name: vergecloud_health_check_zones
+        kind: data-source
+        operations: [health-checks.zones.index]
+    ignored:
+      - operation: active-health-check.reports.summary
+        reason: reporting endpoint, not Terraform-managed state
+      - operation: active-health-check.reports.details
+        reason: reporting endpoint, not Terraform-managed state
+  - tag: 'List'
+    package: null
+    ignored:
+      - operation: lists.index
+        reason: not implemented yet
+      - operation: lists.store
+        reason: not implemented yet
+      - operation: lists.destroy
+        reason: not implemented yet
+      - operation: lists.show
+        reason: not implemented yet
+      - operation: lists.update
+        reason: not implemented yet
+      - operation: lists.items.store
+        reason: not implemented yet
+      - operation: lists.items.destroy
+        reason: not implemented yet
+  - tag: 'Aggregated Reports'
+    package: null
+    ignored:
+      - operation: reports.aggregated.details
+        reason: reporting endpoint, not Terraform-managed state
+      - operation: reports.aggregated.charts
+        reason: reporting endpoint, not Terraform-managed state
+      - operation: reports.aggregated.filters
+        reason: reporting endpoint, not Terraform-managed state

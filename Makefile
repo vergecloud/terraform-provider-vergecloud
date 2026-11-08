@@ -2,7 +2,7 @@ default: build
 
 # Variables
 BINARY_NAME=terraform-provider-vergecloud
-VERSION?=0.1.0
+VERSION?=1.0.0
 GOOS?=$(shell go env GOOS)
 GOARCH?=$(shell go env GOARCH)
 TERRAFORM_PLUGINS_DIR=~/.terraform.d/plugins
@@ -30,6 +30,17 @@ test:
 .PHONY: testacc
 testacc:
 	TF_ACC=1 go test ./... -v $(TESTARGS) -timeout 120m
+
+# Report SDK operations not yet covered by provider_spec.yaml
+.PHONY: spec-check
+spec-check:
+	@go run ./tools/specgen check -spec provider_spec.yaml -root .
+
+# Scaffold service, example and import files for every uncovered operation
+# into the service package that matches its SDK tag. Existing files are kept.
+.PHONY: spec-scaffold
+spec-scaffold:
+	@go run ./tools/specgen scaffold -spec provider_spec.yaml -root .
 
 # Generate documentation
 .PHONY: docs
@@ -92,9 +103,9 @@ deps:
 	go mod download
 	go mod tidy
 
-# Run all checks
+# Run all checks (including spec coverage)
 .PHONY: check
-check: fmt lint test
+check: fmt lint test spec-check
 
 # Development setup
 .PHONY: dev-setup
@@ -113,18 +124,34 @@ release:
 .PHONY: help
 help:
 	@echo "Available targets:"
+	@echo ""
+	@echo "Build & Test:"
 	@echo "  build             - Build the provider binary"
 	@echo "  install           - Install the provider locally"
 	@echo "  test              - Run unit tests"
-	@echo "  testacc           - Run acceptance tests"
+	@echo "  testacc           - Run acceptance tests (requires VERGECLOUD_API_KEY)"
+	@echo "  check             - Run fmt, lint, test, and spec-check"
+	@echo ""
+	@echo "Documentation:"
 	@echo "  docs              - Generate documentation"
 	@echo "  docs-validate     - Validate documentation"
 	@echo "  examples-validate - Validate example configurations"
+	@echo ""
+	@echo "Code Quality:"
 	@echo "  fmt               - Format Go code"
 	@echo "  lint              - Run linter"
+	@echo "  sec               - Run security scan (gosec)"
+	@echo "  vuln              - Check for vulnerabilities (govulncheck)"
+	@echo ""
+	@echo "Specification & Code Generation:"
+	@echo "  spec-check        - Audit SDK coverage vs provider_spec.yaml"
+	@echo "  spec-scaffold     - Generate stubs for uncovered SDK operations"
+	@echo ""
+	@echo "Maintenance:"
 	@echo "  clean             - Clean build artifacts"
 	@echo "  deps              - Download and tidy dependencies"
-	@echo "  check             - Run fmt, lint, and test"
 	@echo "  dev-setup         - Set up development environment"
 	@echo "  release           - Build cross-platform binaries"
 	@echo "  help              - Show this help message"
+	@echo ""
+	@echo "See SPECGEN_GUIDE.md for detailed workflow documentation."
