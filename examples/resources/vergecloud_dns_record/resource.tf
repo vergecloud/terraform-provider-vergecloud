@@ -4,5 +4,5 @@ resource "vergecloud_dns_record" "example_dns_record" {
   type        = "A"
   content     = "192.0.2.1"
   ttl         = 300
-  proxied     = true
+  cloud       = true
 }

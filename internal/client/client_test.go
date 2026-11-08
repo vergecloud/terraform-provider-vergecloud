@@ -341,7 +341,11 @@ func TestClient_DeleteError(t *testing.T) {
 	}
 
 	if apiErr.StatusCode != http.StatusInternalServerError {
-		t.Errorf("expected status code %d, got %d", http.StatusInternalServerError, apiErr.StatusCode)
+		t.Errorf(
+			"expected status code %d, got %d",
+			http.StatusInternalServerError,
+			apiErr.StatusCode,
+		)
 	}
 }
 

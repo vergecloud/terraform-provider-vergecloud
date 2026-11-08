@@ -9,36 +9,25 @@ The official Terraform provider for [VergeCloud](https://vergecloud.com), a comp
 
 ## 🚀 Features
 
-The VergeCloud Terraform provider supports managing the following resources:
+The VergeCloud Terraform provider supports managing the following types:
 
 ### 📦 Resources
-- **🌐 Domains** - Manage CDN domains and domain settings
 - **🔗 DNS Records** - Full DNS management (A, AAAA, CNAME, MX, TXT, etc.)
-- **🛡️ Firewall Rules** - Configure security rules and access controls
-- **🔒 WAF Packages** - Manage Web Application Firewall packages
-- **⚡ WAF Rules** - Configure custom WAF rules
-- **🔐 SSL Certificates** - Automated SSL/TLS certificate management
-- **⚖️ Load Balancers** - Configure load balancing and failover
 - **📄 Page Rules** - Set up caching and performance rules
-- **🚦 Rate Limit Rules** - Configure rate limiting and DDoS protection
-- **💓 Health Checks** - Set up health monitoring and alerts
-- **📊 Log Forwarders** - Configure log forwarding and analytics
+- **⚙️ Cache Settings** - Configure cache behaviour for a domain
 
 ### 📋 Data Sources
-- **🌐 Domain** - Retrieve domain information
+- **🌐 Domains** - Read domains already added to your account
 - **🔗 DNS Records** - Query DNS records
-- **🛡️ Firewall Rules** - List security rules
-- **🔒 WAF Packages** - Query WAF configurations
-- **🔐 SSL Certificates** - List SSL certificates
-- **⚖️ Load Balancers** - Query load balancer configurations
-- **🔧 Settings** - Query firewall, WAF, SSL, cache, acceleration, and rate limit settings
-- **🏥 Health Check Zones** - Get available monitoring zones
-- **🌎 Load Balancer Regions** - Get available regions
+- **📄 Page Rules** - Query page rules
+- **⚙️ Cache Settings** - Query cache settings
+
+Domains are added outside Terraform (in the dashboard), so the provider only offers read-only domain data sources.
 
 ## 📋 Requirements
 
 - [Terraform](https://www.terraform.io/downloads.html) >= 1.0
-- [Go](https://golang.org/doc/install) >= 1.21 (for development)
+- [Go](https://golang.org/doc/install) >= 1.24 (for development)
 - VergeCloud account with API access
 
 ## 📦 Installation
@@ -120,25 +109,18 @@ provider "vergecloud" {
   # Configuration options
 }
 
-# Create a domain
-resource "vergecloud_domain" "example" {
-  name        = "example.com"
-  domain_type = "full"
+# Look up a domain already added to the account
+data "vergecloud_domain" "example" {
+  name = "example.com"
 }
 
 # Create a DNS record
 resource "vergecloud_dns_record" "www" {
-  domain_name = vergecloud_domain.example.name
+  domain_name = data.vergecloud_domain.example.name
   name        = "www"
   type        = "A"
   content     = "192.0.2.1"
   ttl         = 300
-  proxied     = true
-}
-
-# Get domain information
-data "vergecloud_domain" "example" {
-  name = "example.com"
 }
 ```
 
@@ -146,7 +128,7 @@ data "vergecloud_domain" "example" {
 
 ### Prerequisites
 
-- [Go](https://golang.org/doc/install) 1.21+
+- [Go](https://golang.org/doc/install) 1.24+
 - [Terraform](https://www.terraform.io/downloads.html) 1.0+
 
 ### Building

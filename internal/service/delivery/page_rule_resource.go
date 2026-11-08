@@ -1,4 +1,4 @@
-package provider
+package delivery
 
 import (
 	"context"
@@ -153,46 +153,39 @@ func (r *pageRuleResource) Read(
 	req resource.ReadRequest,
 	resp *resource.ReadResponse,
 ) {
-	var (
-		data     PageRuleResourceModel
-		pageRule models.PageRule
-	)
+	var data PageRuleResourceModel
 
-	config := ResourceReadConfig{
-		APIPath: "/cdn/v1/page-rules/{domain}/{id}",
-		PathParams: func(data any) map[string]string {
-			d, ok := data.(*PageRuleResourceModel)
-			if !ok {
-				return map[string]string{}
-			}
-			return map[string]string{
-				"domain": d.DomainName.ValueString(),
-				"id":     d.ID.ValueString(),
-			}
-		},
-		ResourceName: "page rule",
-		MapToModel: func(ctx context.Context, apiResponse, data any, diags *diag.Diagnostics) {
-			pageRule, ok := apiResponse.(*models.PageRule)
-			if !ok {
-				diags.AddError(
-					"Type Assertion Error",
-					"Failed to convert API response to PageRule model",
-				)
-				return
-			}
-			model, ok := data.(*PageRuleResourceModel)
-			if !ok {
-				diags.AddError(
-					"Type Assertion Error",
-					"Failed to convert data to PageRuleResourceModel",
-				)
-				return
-			}
-			r.mapPageRuleToModel(ctx, pageRule, model, diags)
-		},
+	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
+	if resp.Diagnostics.HasError() {
+		return
 	}
 
-	GenericResourceRead(ctx, req, resp, r.client, config, &data, &pageRule)
+	var pageRule models.PageRule
+
+	path := r.client.BuildPath(
+		"/cdn/v1/page-rules/{domain}/{id}", map[string]string{
+			"domain": data.DomainName.ValueString(),
+			"id":     data.ID.ValueString(),
+		},
+	)
+
+	if err := r.client.Get(ctx, path, &pageRule); err != nil {
+		if client.IsNotFoundError(err) {
+			resp.State.RemoveResource(ctx)
+			return
+		}
+
+		resp.Diagnostics.AddError(
+			"Client Error",
+			fmt.Sprintf("Unable to read page rule, got error: %s", err),
+		)
+
+		return
+	}
+
+	r.mapPageRuleToModel(ctx, &pageRule, &data, &resp.Diagnostics)
+
+	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
 func (r *pageRuleResource) Update(
@@ -296,7 +289,7 @@ func (r *pageRuleResource) ImportState(ctx context.Context, req resource.ImportS
 ) {
 	// Import format: domain_name:page_rule_id
 	parts := strings.Split(req.ID, ":")
-	if len(parts) != ImportIDPartsCount {
+	if len(parts) != 2 {
 		resp.Diagnostics.AddError(
 			"Invalid Import ID",
 			"Import ID must be in the format: domain_name:page_rule_id",

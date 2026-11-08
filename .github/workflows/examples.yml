@@ -51,8 +51,7 @@ jobs:
           mkdir -p "${RUNNER_TEMP}/providers"
           go build -o "${RUNNER_TEMP}/providers/terraform-provider-vergecloud"
 
-      - name: Validate DNS example
-        working-directory: examples/dns
+      - name: Validate examples
         env:
           TF_CLI_CONFIG_FILE: ${{ runner.temp }}/terraform.rc
         run: |
@@ -65,5 +64,7 @@ jobs:
             direct {}
           }
           EOF
-          terraform init -backend=false
-          terraform validate
+          find examples -name '*.tf' -exec dirname {} \; | sort -u | while read -r dir; do
+            echo "Validating ${dir}"
+            (cd "${dir}" && terraform init -backend=false -input=false && terraform validate)
+          done

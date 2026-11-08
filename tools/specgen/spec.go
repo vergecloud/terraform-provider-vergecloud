@@ -3,7 +3,6 @@ package main
 import (
 	"fmt"
 	"os"
-	"sort"
 
 	"gopkg.in/yaml.v3"
 )
@@ -59,7 +58,11 @@ func loadSpec(path string) (*Spec, error) {
 			}
 
 			if svc.Package == "" {
-				return nil, fmt.Errorf("service %q declares type %q but has no package", svc.Tag, t.Name)
+				return nil, fmt.Errorf(
+					"service %q declares type %q but has no package",
+					svc.Tag,
+					t.Name,
+				)
 			}
 		}
 	}
@@ -91,21 +94,4 @@ func (svc *Service) coveredOperations() map[string]bool {
 	}
 
 	return covered
-}
-
-// typeNames returns the sorted Terraform type names of the given kind.
-func (s *Spec) typeNames(kind string) []string {
-	var names []string
-
-	for _, svc := range s.Services {
-		for _, t := range svc.Types {
-			if t.Kind == kind {
-				names = append(names, t.Name)
-			}
-		}
-	}
-
-	sort.Strings(names)
-
-	return names
 }

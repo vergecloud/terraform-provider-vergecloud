@@ -38,6 +38,7 @@ func DecodeAPIErrorResponse(body []byte, statusCode int) APIError {
 		} `json:"error"`
 	}
 
+	//nolint:errcheck // best-effort parse; malformed bodies fall back to the status code
 	_ = json.Unmarshal(body, &wire)
 
 	apiErr := APIError{

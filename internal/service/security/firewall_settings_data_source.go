@@ -1,5 +1,4 @@
-// Package provider implements the VergeCloud Terraform provider.
-package provider
+package security
 
 import (
 	"context"
@@ -7,144 +6,81 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/client"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/models"
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/tfhelper"
 )
 
-// FirewallSettingsDataSource provides access to firewall settings for a domain.
-type FirewallSettingsDataSource struct {
+var _ datasource.DataSource = &firewallSettingsDataSource{}
+
+// FirewallSettingsDataSource reads domain-level firewall settings.
+func FirewallSettingsDataSource() datasource.DataSource {
+	return &firewallSettingsDataSource{}
+}
+
+type firewallSettingsDataSource struct {
 	client *client.Client
 }
 
-// FirewallSettingsDataSourceModel describes the data source data model.
-type FirewallSettingsDataSourceModel struct {
-	DomainName            types.String `tfsdk:"domain_name"`
-	SecurityLevel         types.String `tfsdk:"security_level"`
-	ChallengePassage      types.Int64  `tfsdk:"challenge_passage"`
-	BrowserIntegrityCheck types.Bool   `tfsdk:"browser_integrity_check"`
-	HotlinkProtection     types.Bool   `tfsdk:"hotlink_protection"`
-	EmailObfuscation      types.Bool   `tfsdk:"email_obfuscation"`
-	ServerSideExcludes    types.Bool   `tfsdk:"server_side_excludes"`
-}
-
-// FirewallSettingsDataSourceFactory creates a firewall settings data source.
-func FirewallSettingsDataSourceFactory() datasource.DataSource {
-	return &FirewallSettingsDataSource{}
-}
-
-// SetClient sets the client for the data source.
-func (d *FirewallSettingsDataSource) SetClient(client *client.Client) {
-	d.client = client
-}
-
-// Metadata sets the data source type name.
-func (d *FirewallSettingsDataSource) Metadata(_ context.Context, req datasource.MetadataRequest,
+func (d *firewallSettingsDataSource) Metadata(_ context.Context, req datasource.MetadataRequest,
 	resp *datasource.MetadataResponse,
 ) {
 	resp.TypeName = req.ProviderTypeName + "_firewall_settings"
 }
 
-// Schema defines the schema for the firewall settings data source.
-func (d *FirewallSettingsDataSource) Schema(_ context.Context, _ datasource.SchemaRequest,
+func (d *firewallSettingsDataSource) Schema(_ context.Context, _ datasource.SchemaRequest,
 	resp *datasource.SchemaResponse,
 ) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "Fetch firewall settings for a domain.",
+		MarkdownDescription: "Read domain-level firewall settings.",
 		Attributes: map[string]schema.Attribute{
-			"domain_name": schema.StringAttribute{
-				MarkdownDescription: "The domain name to fetch firewall settings for.",
-				Required:            true,
-			},
-			"security_level": schema.StringAttribute{
-				MarkdownDescription: "Security level (off, essentially_off, low, medium, high, under_attack).",
+			"domain_name":           schema.StringAttribute{Required: true},
+			"id":                    schema.StringAttribute{Computed: true},
+			"is_enabled":            schema.BoolAttribute{Computed: true},
+			"default_action":        schema.StringAttribute{Computed: true},
+			"verify_sni":            schema.BoolAttribute{Computed: true},
+			"skip_global_whitelist": schema.BoolAttribute{Computed: true},
+			"skip_global_firewall":  schema.BoolAttribute{Computed: true},
+			"default_action_details": schema.StringAttribute{
 				Computed:            true,
-			},
-			"challenge_passage": schema.Int64Attribute{
-				MarkdownDescription: "Challenge passage time in seconds.",
-				Computed:            true,
-			},
-			"browser_integrity_check": schema.BoolAttribute{
-				MarkdownDescription: "Whether browser integrity check is enabled.",
-				Computed:            true,
-			},
-			"hotlink_protection": schema.BoolAttribute{
-				MarkdownDescription: "Whether hotlink protection is enabled.",
-				Computed:            true,
-			},
-			"email_obfuscation": schema.BoolAttribute{
-				MarkdownDescription: "Whether email obfuscation is enabled.",
-				Computed:            true,
-			},
-			"server_side_excludes": schema.BoolAttribute{
-				MarkdownDescription: "Whether server side excludes are enabled.",
-				Computed:            true,
+				MarkdownDescription: "Default action details (JSON).",
 			},
 		},
 	}
 }
 
-// Configure sets up the data source with the provider client.
-func (d *FirewallSettingsDataSource) Configure(_ context.Context, req datasource.ConfigureRequest,
+func (d *firewallSettingsDataSource) Configure(_ context.Context, req datasource.ConfigureRequest,
 	resp *datasource.ConfigureResponse,
 ) {
-	if req.ProviderData == nil {
+	apiClient, err := tfhelper.ClientFromProviderData(req.ProviderData)
+	if err != nil {
+		resp.Diagnostics.AddError("Unexpected Data Source Configure Type", err.Error())
 		return
 	}
 
-	client, ok := req.ProviderData.(*client.Client)
-	if !ok {
-		resp.Diagnostics.AddError(
-			"Unexpected Data Source Configure Type",
-			fmt.Sprintf("Expected *client.Client, got: %T", req.ProviderData),
-		)
-		return
-	}
-
-	d.client = client
+	d.client = apiClient
 }
 
-// Read fetches firewall settings data.
-func (d *FirewallSettingsDataSource) Read(
-	ctx context.Context,
-	req datasource.ReadRequest,
+func (d *firewallSettingsDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 	resp *datasource.ReadResponse,
 ) {
-	var data FirewallSettingsDataSourceModel
-
-	// Read Terraform configuration data into the model
+	var data firewallSettingsModel
 	resp.Diagnostics.Append(req.Config.Get(ctx, &data)...)
-
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
-	// Build the API path with domain parameter
-	path := d.client.BuildPath(
-		"/cdn/v1/firewall/{domain}/settings", map[string]string{
-			"domain": data.DomainName.ValueString(),
-		},
-	)
-
-	var settings models.FirewallSettings
-
-	err := d.client.Get(ctx, path, &settings)
+	result, httpResp, err := d.client.SDK().FirewallAPI.
+		FirewallSettingsIndex(d.client.AuthContext(ctx), data.DomainName.ValueString()).
+		Execute()
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Client Error",
-			fmt.Sprintf("Unable to read firewall settings, got error: %s", err),
+			fmt.Sprintf("Unable to read firewall settings: %s", client.SDKError(err, httpResp)),
 		)
 		return
 	}
 
-	// Map API response to data source model
-	data.SecurityLevel = types.StringValue(settings.SecurityLevel)
-	data.ChallengePassage = types.Int64Value(int64(settings.ChallengePassage))
-	data.BrowserIntegrityCheck = types.BoolValue(settings.BrowserIntegrityCheck)
-	data.HotlinkProtection = types.BoolValue(settings.HotlinkProtection)
-	data.EmailObfuscation = types.BoolValue(settings.EmailObfuscation)
-	data.ServerSideExcludes = types.BoolValue(settings.ServerSideExcludes)
-
-	// Save data into Terraform state
+	settings := result.GetData()
+	flattenFirewallSettings(&settings, &data)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }

@@ -1,4 +1,4 @@
-package provider
+package domain
 
 import (
 	"context"
@@ -9,6 +9,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/client"
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/models"
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/tfhelper"
 )
 
 // Ensure provider defined types fully satisfy framework interfaces.
@@ -102,7 +103,7 @@ func (d *DomainDataSource) Configure(_ context.Context, req datasource.Configure
 	if !ok {
 		resp.Diagnostics.AddError(
 			"Unexpected Data Source Configure Type",
-			CreateClientTypeErrorMessage(req.ProviderData),
+			tfhelper.CreateClientTypeErrorMessage(req.ProviderData),
 		)
 
 		return
@@ -266,7 +267,7 @@ func (d *DomainsDataSource) Configure(_ context.Context, req datasource.Configur
 	if !ok {
 		resp.Diagnostics.AddError(
 			"Unexpected Data Source Configure Type",
-			CreateClientTypeErrorMessage(req.ProviderData),
+			tfhelper.CreateClientTypeErrorMessage(req.ProviderData),
 		)
 
 		return

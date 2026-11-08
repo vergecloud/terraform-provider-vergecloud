@@ -29,6 +29,8 @@ type DNSRecord struct {
 }
 
 // UnmarshalJSON handles mapping the complex API value to flat fields for Terraform if needed.
+//
+//nolint:cyclop // flat wire decoding branches per record type
 func (r *DNSRecord) UnmarshalJSON(b []byte) error {
 	type alias DNSRecord
 	aux := &struct {

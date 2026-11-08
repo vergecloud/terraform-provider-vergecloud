@@ -1,4 +1,4 @@
-package provider
+package dns
 
 import (
 	"context"
@@ -18,6 +18,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/client"
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/models"
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/tfhelper"
 )
 
 var ipFilterModeAttrTypes = map[string]attr.Type{
@@ -197,7 +198,7 @@ func (r *dnsRecordResource) Configure(_ context.Context, req resource.ConfigureR
 	if !ok {
 		resp.Diagnostics.AddError(
 			"Unexpected Resource Configure Type",
-			CreateClientTypeErrorMessage(req.ProviderData),
+			tfhelper.CreateClientTypeErrorMessage(req.ProviderData),
 		)
 
 		return
@@ -258,7 +259,8 @@ func (r *dnsRecordResource) Create(
 	var ipFilterMode models.DNSRecordIPFilterMode
 	if !data.IPFilterMode.IsNull() && !data.IPFilterMode.IsUnknown() {
 		var ipFilterModel IPFilterModeModel
-		resp.Diagnostics.Append(data.IPFilterMode.As(ctx, &ipFilterModel, basetypes.ObjectAsOptions{})...)
+		resp.Diagnostics.Append(
+			data.IPFilterMode.As(ctx, &ipFilterModel, basetypes.ObjectAsOptions{})...)
 		if resp.Diagnostics.HasError() {
 			return
 		}
@@ -387,7 +389,8 @@ func (r *dnsRecordResource) Update(
 	var ipFilterMode models.DNSRecordIPFilterMode
 	if !data.IPFilterMode.IsNull() && !data.IPFilterMode.IsUnknown() {
 		var ipFilterModel IPFilterModeModel
-		resp.Diagnostics.Append(data.IPFilterMode.As(ctx, &ipFilterModel, basetypes.ObjectAsOptions{})...)
+		resp.Diagnostics.Append(
+			data.IPFilterMode.As(ctx, &ipFilterModel, basetypes.ObjectAsOptions{})...)
 		if resp.Diagnostics.HasError() {
 			return
 		}
@@ -415,7 +418,12 @@ func (r *dnsRecordResource) Update(
 		IPFilterMode:  ipFilterMode,
 	}
 
-	record, err := r.client.UpdateDNSRecord(ctx, data.DomainName.ValueString(), data.ID.ValueString(), updateReq)
+	record, err := r.client.UpdateDNSRecord(
+		ctx,
+		data.DomainName.ValueString(),
+		data.ID.ValueString(),
+		updateReq,
+	)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Client Error",

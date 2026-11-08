@@ -40,7 +40,7 @@ resource "vergecloud_cache_settings" "example" {
 
 - `cache_arg` (String) When `cache_args` is true, query parameters to include (`&`-separated, e.g. `filter&sort`).
 - `cache_args` (Boolean) Whether query parameters affect the cache key.
-- `cache_browser` (String) Browser cache TTL: `default` or a duration token (`1h`, `0s`, …). Not the same as `cache_status` — do not use `uri` here (that value belongs on `cache_status`).
+- `cache_browser` (String) Browser cache TTL (`default` or a duration token).
 - `cache_bypass_on_cookie` (Boolean) Bypass cache when matching cookies are present.
 - `cache_consistent_uptime` (Boolean) Serve stale cache when the origin is unavailable.
 - `cache_cookie` (String) Cookie names that affect the cache key (comma-separated).
@@ -59,12 +59,5 @@ resource "vergecloud_cache_settings" "example" {
 Import is supported using the following syntax:
 
 ```shell
-#!/usr/bin/env sh
-# terraform import vergecloud_cache_settings.example <domain_name>
-set -e
-if [ -z "${1:-}" ]; then
-  echo "usage: $0 <domain_name>" >&2
-  exit 1
-fi
-terraform import vergecloud_cache_settings.example "$1"
+terraform import vergecloud_cache_settings.example example.com
 ```

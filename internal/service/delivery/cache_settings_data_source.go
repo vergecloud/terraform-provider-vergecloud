@@ -1,5 +1,5 @@
-// Package provider implements the VergeCloud Terraform provider.
-package provider
+// Package delivery implements VergeCloud delivery Terraform types.
+package delivery
 
 import (
 	"context"

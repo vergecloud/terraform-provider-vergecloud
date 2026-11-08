@@ -5,11 +5,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/http"
+	"math"
 	"strings"
 
 	cdn "github.com/vergecloud/cdn-go-sdk"
-
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/models"
 )
 
@@ -25,11 +24,11 @@ func (c *Client) CreateDNSRecord(
 	}
 
 	response, httpResponse, err := c.sdk.DNSManagementAPI.
-		DnsRecordsStore(c.authContext(ctx), domain).
+		DnsRecordsStore(c.withAuth(ctx), domain).
 		DnsRecord(body).
 		Execute()
 	if err != nil {
-		return nil, wrapSDKError(err, httpResponse)
+		return nil, SDKError(err, httpResponse)
 	}
 
 	if response == nil || response.Data == nil {
@@ -42,10 +41,10 @@ func (c *Client) CreateDNSRecord(
 // GetDNSRecord reads a DNS record through the generated SDK.
 func (c *Client) GetDNSRecord(ctx context.Context, domain, id string) (*models.DNSRecord, error) {
 	response, httpResponse, err := c.sdk.DNSManagementAPI.
-		DnsRecordsShow(c.authContext(ctx), domain, id).
+		DnsRecordsShow(c.withAuth(ctx), domain, id).
 		Execute()
 	if err != nil {
-		return nil, wrapSDKError(err, httpResponse)
+		return nil, SDKError(err, httpResponse)
 	}
 
 	if response == nil || response.Data == nil {
@@ -61,25 +60,17 @@ func (c *Client) UpdateDNSRecord(
 	domain, id string,
 	request models.UpdateDNSRecordRequest,
 ) (*models.DNSRecord, error) {
-	body, err := dnsRecordFromRequest(models.CreateDNSRecordRequest{
-		Cloud:         request.Cloud,
-		Name:          request.Name,
-		Type:          request.Type,
-		Ttl:           request.Ttl,
-		Value:         request.Value,
-		IPFilterMode:  request.IPFilterMode,
-		UpstreamHTTPS: request.UpstreamHTTPS,
-	})
+	body, err := dnsRecordFromRequest(models.CreateDNSRecordRequest(request))
 	if err != nil {
 		return nil, err
 	}
 
 	response, httpResponse, err := c.sdk.DNSManagementAPI.
-		DnsRecordsUpdate(c.authContext(ctx), domain, id).
+		DnsRecordsUpdate(c.withAuth(ctx), domain, id).
 		DnsRecord(body).
 		Execute()
 	if err != nil {
-		return nil, wrapSDKError(err, httpResponse)
+		return nil, SDKError(err, httpResponse)
 	}
 
 	if response == nil || response.Data == nil {
@@ -92,10 +83,10 @@ func (c *Client) UpdateDNSRecord(
 // DeleteDNSRecord deletes a DNS record through the generated SDK.
 func (c *Client) DeleteDNSRecord(ctx context.Context, domain, id string) error {
 	_, httpResponse, err := c.sdk.DNSManagementAPI.
-		DnsRecordsDestroy(c.authContext(ctx), domain, id).
+		DnsRecordsDestroy(c.withAuth(ctx), domain, id).
 		Execute()
 	if err != nil {
-		return wrapSDKError(err, httpResponse)
+		return SDKError(err, httpResponse)
 	}
 
 	return nil
@@ -104,10 +95,10 @@ func (c *Client) DeleteDNSRecord(ctx context.Context, domain, id string) error {
 // ListDNSRecords lists DNS records through the generated SDK.
 func (c *Client) ListDNSRecords(ctx context.Context, domain string) ([]models.DNSRecord, error) {
 	response, httpResponse, err := c.sdk.DNSManagementAPI.
-		DnsRecordsIndex(c.authContext(ctx), domain).
+		DnsRecordsIndex(c.withAuth(ctx), domain).
 		Execute()
 	if err != nil {
-		return nil, wrapSDKError(err, httpResponse)
+		return nil, SDKError(err, httpResponse)
 	}
 
 	if response == nil {
@@ -130,7 +121,7 @@ func (c *Client) ListDNSRecords(ctx context.Context, domain string) ([]models.DN
 func dnsRecordFromRequest(request models.CreateDNSRecordRequest) (cdn.DnsRecord, error) {
 	recordType := strings.ToLower(request.Type)
 	name := request.Name
-	ttl := int32(request.Ttl)
+	ttl := clampInt32(request.Ttl)
 	cloud := request.Cloud
 	upstream := request.UpstreamHTTPS
 	filter := &cdn.DnsRecordIpFilterMode{
@@ -175,7 +166,10 @@ func dnsRecordFromRequest(request models.CreateDNSRecordRequest) (cdn.DnsRecord,
 
 		return cdn.AAAARecordAsDnsRecord(record), nil
 	case "cname", "ns":
-		recordValue := cdn.NewCNAMERecordValue(contentString(request.Value, "host"), nullableString("source"))
+		recordValue := cdn.NewCNAMERecordValue(
+			contentString(request.Value, "host"),
+			nullableString("source"),
+		)
 		if recordType == "ns" {
 			nsRecord := cdn.NewNSRecord()
 			nsRecord.Name = &name
@@ -207,7 +201,10 @@ func dnsRecordFromRequest(request models.CreateDNSRecordRequest) (cdn.DnsRecord,
 		record.UpstreamHttps = &upstream
 		record.IpFilterMode = filter
 		record.Type = &recordType
-		record.Value = cdn.NewANAMERecordValue(contentString(request.Value, "host"), nullableString("source"))
+		record.Value = cdn.NewANAMERecordValue(
+			contentString(request.Value, "host"),
+			nullableString("source"),
+		)
 
 		return cdn.ANAMERecordAsDnsRecord(record), nil
 	case "txt", "spf", "dkim":
@@ -279,33 +276,8 @@ func dnsRecordFromGeneric(record *cdn.DnsRecordGeneric) (*models.DNSRecord, erro
 	return &decoded, nil
 }
 
-func wrapSDKError(err error, response *http.Response) error {
-	if err == nil {
-		return nil
-	}
-
-	statusCode := 0
-	if response != nil {
-		statusCode = response.StatusCode
-	}
-
-	var openAPIError cdn.GenericOpenAPIError
-	if errors.As(err, &openAPIError) || statusCode >= http.StatusBadRequest {
-		message := err.Error()
-		if statusCode == 0 {
-			statusCode = http.StatusBadGateway
-		}
-
-		return &APIError{
-			StatusCode: statusCode,
-			Message:    message,
-		}
-	}
-
-	return err
-}
-
-func addressValue(value any) (string, int, int, string) {
+//nolint:revive // four scalar address parts share one decode call
+func addressValue(value any) (ip string, port, weight int, country string) {
 	items, ok := value.([]map[string]any)
 	if !ok || len(items) == 0 {
 		return "", 0, 0, ""
@@ -313,7 +285,19 @@ func addressValue(value any) (string, int, int, string) {
 
 	item := items[0]
 
-	return stringField(item, "ip"), intField(item, "port"), intField(item, "weight"), stringField(item, "country")
+	return stringField(
+			item,
+			"ip",
+		), intField(
+			item,
+			"port",
+		), intField(
+			item,
+			"weight",
+		), stringField(
+			item,
+			"country",
+		)
 }
 
 func mxValue(value any) (string, int) {
@@ -335,7 +319,10 @@ func contentString(value any, key string) string {
 }
 
 func stringField(item map[string]any, key string) string {
-	field, _ := item[key].(string)
+	field, ok := item[key].(string)
+	if !ok {
+		return ""
+	}
 
 	return field
 }
@@ -364,7 +351,19 @@ func nullableString(value string) cdn.NullableString {
 }
 
 func nullableInt32(value int) cdn.NullableInt32 {
-	converted := int32(value)
+	converted := clampInt32(value)
 
 	return *cdn.NewNullableInt32(&converted)
+}
+
+// clampInt32 saturates an int at the int32 range instead of wrapping.
+func clampInt32(v int) int32 {
+	switch {
+	case v > math.MaxInt32:
+		return math.MaxInt32
+	case v < math.MinInt32:
+		return math.MinInt32
+	default:
+		return int32(v)
+	}
 }

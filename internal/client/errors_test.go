@@ -448,9 +448,12 @@ func TestIsAuthenticationError(t *testing.T) {
 }
 
 func TestDecodeAPIErrorResponse_LaravelErrors(t *testing.T) {
-	body := []byte(`{"message":"The given data was invalid.","errors":{"domain":["The domain has already been taken."]}}`)
+	body := []byte(
+		`{"message":"The given data was invalid.","errors":{"domain":["The domain has already been taken."]}}`,
+	)
 	e := client.DecodeAPIErrorResponse(body, 422)
-	if !strings.Contains(e.Error(), "domain:") || !strings.Contains(e.Error(), "already been taken") {
+	if !strings.Contains(e.Error(), "domain:") ||
+		!strings.Contains(e.Error(), "already been taken") {
 		t.Fatalf("unexpected error string: %s", e.Error())
 	}
 }

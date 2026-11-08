@@ -18,7 +18,7 @@ resource "vergecloud_dns_record" "example_dns_record" {
   type        = "A"
   content     = "192.0.2.1"
   ttl         = 300
-  proxied     = true
+  cloud       = true
 }
 ```
 
@@ -61,5 +61,5 @@ Optional:
 Import is supported using the following syntax:
 
 ```shell
-$ terraform import vergecloud_dns_record.example_dns_record example.com/record_id
+terraform import vergecloud_dns_record.example_dns_record record_id
 ```

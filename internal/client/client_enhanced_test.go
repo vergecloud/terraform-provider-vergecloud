@@ -33,7 +33,7 @@ func TestClient_RateLimiting(t *testing.T) {
 
 	// Make multiple requests quickly
 	for i := 0; i < 3; i++ {
-		var result map[string]interface{}
+		var result map[string]any
 		err := client.Get(ctx, "/test", &result)
 		assert.NoError(t, err)
 	}
@@ -44,8 +44,12 @@ func TestClient_RateLimiting(t *testing.T) {
 	// The third request should be delayed due to rate limiting
 	if len(requestTimes) >= 3 {
 		timeBetween2nd3rd := requestTimes[2].Sub(requestTimes[1])
-		assert.True(t, timeBetween2nd3rd >= 400*time.Millisecond,
-			"Expected delay between 2nd and 3rd request due to rate limiting, got %v", timeBetween2nd3rd)
+		assert.True(
+			t,
+			timeBetween2nd3rd >= 400*time.Millisecond,
+			"Expected delay between 2nd and 3rd request due to rate limiting, got %v",
+			timeBetween2nd3rd,
+		)
 	}
 }
 
@@ -77,7 +81,7 @@ func TestClient_CircuitBreaker(t *testing.T) {
 	var lastErr error
 	requestCount := 0
 	for i := 0; i < 6; i++ {
-		var result map[string]interface{}
+		var result map[string]any
 		lastErr = client.Get(ctx, "/test", &result)
 		requestCount++
 
@@ -89,7 +93,7 @@ func TestClient_CircuitBreaker(t *testing.T) {
 	}
 
 	// Verify circuit breaker is open by making another request
-	var result map[string]interface{}
+	var result map[string]any
 	err = client.Get(ctx, "/test", &result)
 	if err != nil && err.Error() == "circuit breaker is open" {
 		t.Logf("Circuit breaker is correctly open")
@@ -102,7 +106,7 @@ func TestClient_CircuitBreaker(t *testing.T) {
 
 	// Now requests should work again (circuit breaker should be half-open, then closed)
 	// The server should now succeed since we've had 3 failures already
-	var result2 map[string]interface{}
+	var result2 map[string]any
 	err = client.Get(ctx, "/test", &result2)
 	assert.NoError(t, err, "Request should succeed after circuit breaker timeout")
 }
@@ -120,7 +124,7 @@ func TestClient_RequestCorrelation(t *testing.T) {
 	require.NoError(t, err)
 
 	ctx := context.Background()
-	var result map[string]interface{}
+	var result map[string]any
 	err = client.Get(ctx, "/test", &result)
 
 	assert.NoError(t, err)
@@ -153,14 +157,18 @@ func TestClient_RateLimitRetry(t *testing.T) {
 	// Use retry with rate limit handling
 	startTime := time.Now()
 	err = client.WithRetry(ctx, "test-operation", func() error {
-		var result map[string]interface{}
+		var result map[string]any
 		return client.Get(ctx, "/test", &result)
 	})
 	duration := time.Since(startTime)
 
 	assert.NoError(t, err)
 	assert.Equal(t, 2, requestCount, "Should have made 2 requests (1 failed, 1 succeeded)")
-	assert.True(t, duration >= 1*time.Second, "Should have waited at least 1 second due to Retry-After header")
+	assert.True(
+		t,
+		duration >= 1*time.Second,
+		"Should have waited at least 1 second due to Retry-After header",
+	)
 }
 
 func TestClient_BuildPathWithQuery(t *testing.T) {

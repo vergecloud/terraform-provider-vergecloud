@@ -1,5 +1,5 @@
-// Package provider implements the VergeCloud Terraform provider.
-package provider
+// Package delivery implements VergeCloud delivery Terraform types.
+package delivery
 
 import (
 	"context"
@@ -37,12 +37,20 @@ func PageRulesDataSource() datasource.DataSource {
 }
 
 // Metadata sets the data source type name.
-func (d *pageRulesDataSource) Metadata(_ context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
+func (d *pageRulesDataSource) Metadata(
+	_ context.Context,
+	req datasource.MetadataRequest,
+	resp *datasource.MetadataResponse,
+) {
 	resp.TypeName = req.ProviderTypeName + "_page_rules"
 }
 
 // Schema defines the schema for the page rules data source.
-func (d *pageRulesDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
+func (d *pageRulesDataSource) Schema(
+	_ context.Context,
+	_ datasource.SchemaRequest,
+	resp *datasource.SchemaResponse,
+) {
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Fetch page rules for a domain.",
 		Attributes: map[string]schema.Attribute{
@@ -87,7 +95,11 @@ func (d *pageRulesDataSource) Schema(_ context.Context, _ datasource.SchemaReque
 }
 
 // Configure sets up the data source with the provider client.
-func (d *pageRulesDataSource) Configure(_ context.Context, req datasource.ConfigureRequest, resp *datasource.ConfigureResponse) {
+func (d *pageRulesDataSource) Configure(
+	_ context.Context,
+	req datasource.ConfigureRequest,
+	resp *datasource.ConfigureResponse,
+) {
 	if req.ProviderData == nil {
 		return
 	}
@@ -105,7 +117,11 @@ func (d *pageRulesDataSource) Configure(_ context.Context, req datasource.Config
 }
 
 // Read fetches page rules data.
-func (d *pageRulesDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
+func (d *pageRulesDataSource) Read(
+	ctx context.Context,
+	req datasource.ReadRequest,
+	resp *datasource.ReadResponse,
+) {
 	var data PageRulesDataSourceModel
 
 	resp.Diagnostics.Append(req.Config.Get(ctx, &data)...)

@@ -1,5 +1,4 @@
-// Package provider implements the VergeCloud Terraform provider.
-package provider
+package traffic
 
 import (
 	"context"
@@ -9,133 +8,90 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/client"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/models"
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/tfhelper"
 )
 
-// HealthCheckZonesDataSource provides access to available health check zones.
-type HealthCheckZonesDataSource struct {
+var _ datasource.DataSource = &healthCheckZonesDataSource{}
+
+// HealthCheckZonesDataSource lists the health check zones available globally.
+func HealthCheckZonesDataSource() datasource.DataSource {
+	return &healthCheckZonesDataSource{}
+}
+
+type healthCheckZonesDataSource struct {
 	client *client.Client
 }
 
-// HealthCheckZonesDataSourceModel describes the data source data model.
-type HealthCheckZonesDataSourceModel struct {
-	DomainName types.String           `tfsdk:"domain_name"`
-	Zones      []HealthCheckZoneModel `tfsdk:"zones"`
+type healthCheckZonesModel struct {
+	IDs   []types.String `tfsdk:"ids"`
+	Items types.String   `tfsdk:"items"`
 }
 
-// HealthCheckZoneModel describes a health check zone in the data source.
-type HealthCheckZoneModel struct {
-	ID   types.String `tfsdk:"id"`
-	Name types.String `tfsdk:"name"`
-}
-
-// HealthCheckZonesDataSourceFactory creates a health check zones data source.
-func HealthCheckZonesDataSourceFactory() datasource.DataSource {
-	return &HealthCheckZonesDataSource{}
-}
-
-// Metadata sets the data source type name.
-func (d *HealthCheckZonesDataSource) Metadata(_ context.Context, req datasource.MetadataRequest,
+func (d *healthCheckZonesDataSource) Metadata(_ context.Context, req datasource.MetadataRequest,
 	resp *datasource.MetadataResponse,
 ) {
 	resp.TypeName = req.ProviderTypeName + "_health_check_zones"
 }
 
-// Schema defines the schema for the health check zones data source.
-func (d *HealthCheckZonesDataSource) Schema(
-	_ context.Context,
-	_ datasource.SchemaRequest,
+func (d *healthCheckZonesDataSource) Schema(_ context.Context, _ datasource.SchemaRequest,
 	resp *datasource.SchemaResponse,
 ) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "Fetch available health check regions for a domain (GET /health-checks/{domain}/zones).",
+		MarkdownDescription: "List health check zones available globally.",
 		Attributes: map[string]schema.Attribute{
-			"domain_name": schema.StringAttribute{
-				Required:            true,
-				MarkdownDescription: "CDN domain / zone name.",
-			},
-			"zones": schema.ListNestedAttribute{
-				MarkdownDescription: "List of available health check zones.",
+			"ids": schema.ListAttribute{
+				ElementType:         types.StringType,
 				Computed:            true,
-				NestedObject: schema.NestedAttributeObject{
-					Attributes: map[string]schema.Attribute{
-						"id": schema.StringAttribute{
-							MarkdownDescription: "Zone identifier.",
-							Computed:            true,
-						},
-						"name": schema.StringAttribute{
-							MarkdownDescription: "Zone name.",
-							Computed:            true,
-						},
-					},
-				},
+				MarkdownDescription: "Health check zone IDs.",
+			},
+			"items": schema.StringAttribute{
+				Computed:            true,
+				MarkdownDescription: "Zones as a JSON array.",
 			},
 		},
 	}
 }
 
-// Configure sets up the data source with the provider client.
-func (d *HealthCheckZonesDataSource) Configure(_ context.Context, req datasource.ConfigureRequest,
+func (d *healthCheckZonesDataSource) Configure(_ context.Context, req datasource.ConfigureRequest,
 	resp *datasource.ConfigureResponse,
 ) {
-	if req.ProviderData == nil {
+	apiClient, err := tfhelper.ClientFromProviderData(req.ProviderData)
+	if err != nil {
+		resp.Diagnostics.AddError("Unexpected Data Source Configure Type", err.Error())
 		return
 	}
 
-	client, ok := req.ProviderData.(*client.Client)
-	if !ok {
-		resp.Diagnostics.AddError(
-			"Unexpected Data Source Configure Type",
-			fmt.Sprintf("Expected *client.Client, got: %T", req.ProviderData),
-		)
-
-		return
-	}
-
-	d.client = client
+	d.client = apiClient
 }
 
-// Read fetches health check zones data.
-func (d *HealthCheckZonesDataSource) Read(
-	ctx context.Context,
-	req datasource.ReadRequest,
+func (d *healthCheckZonesDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 	resp *datasource.ReadResponse,
 ) {
-	var data HealthCheckZonesDataSourceModel
-
+	var data healthCheckZonesModel
 	resp.Diagnostics.Append(req.Config.Get(ctx, &data)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
-	path := d.client.BuildPath(
-		"/cdn/v1/health-checks/{domain}/zones", map[string]string{
-			"domain": data.DomainName.ValueString(),
-		},
-	)
-
-	var raw []models.HealthCheckZone
-
-	err := d.client.Get(ctx, path, &raw)
+	result, httpResp, err := d.client.SDK().ActiveHealthCheckAPI.
+		HealthChecksZonesIndex(d.client.AuthContext(ctx)).
+		Execute()
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Client Error",
-			fmt.Sprintf("Unable to read health check zones, got error: %s", err),
+			fmt.Sprintf("Unable to list health check zones: %s", client.SDKError(err, httpResp)),
 		)
 		return
 	}
 
-	// Map API response to data source model
-	zones := make([]HealthCheckZoneModel, len(raw))
-	for i, zone := range raw {
-		zones[i] = HealthCheckZoneModel{
-			ID:   types.StringValue(zone.ID),
-			Name: types.StringValue(zone.Name),
+	ids := make([]types.String, 0, len(result.GetData()))
+	for _, zone := range result.GetData() {
+		if zone.Id != nil {
+			ids = append(ids, types.StringValue(*zone.Id))
 		}
 	}
 
-	data.Zones = zones
-
-	// Save data into Terraform state
+	data.IDs = ids
+	data.Items = tfhelper.JSONStringOrNull(result.GetData())
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }

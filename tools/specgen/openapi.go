@@ -23,7 +23,7 @@ type Operation struct {
 // openAPIDoc is the minimal subset of the OpenAPI document we need.
 type openAPIDoc struct {
 	Paths map[string]map[string]struct {
-		OperationID string   `yaml:"operationId"`
+		OperationID string   `yaml:"operationId"` //nolint:tagliatelle // matches the OpenAPI spec key
 		Summary     string   `yaml:"summary"`
 		Tags        []string `yaml:"tags"`
 	} `yaml:"paths"`

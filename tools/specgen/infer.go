@@ -99,8 +99,14 @@ func inferCandidates(svc *Service, ops []Operation) (candidates []Candidate, unm
 			candidates = append(candidates, Candidate{
 				Tag: svc.Tag, Package: svc.Package,
 				Name: "vergecloud_" + singular(base), Kind: kindResource,
-				Resource:   singular(base),
-				Operations: operationIDs(group, actionStore, actionShow, actionUpdate, actionDestroy),
+				Resource: singular(base),
+				Operations: operationIDs(
+					group,
+					actionStore,
+					actionShow,
+					actionUpdate,
+					actionDestroy,
+				),
 				SDKService: sdkService,
 				SDKMethods: sdkMethods(actions),
 			})

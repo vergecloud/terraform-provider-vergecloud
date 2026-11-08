@@ -1,4 +1,4 @@
-package provider
+package delivery
 
 import (
 	"context"
@@ -15,6 +15,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/client"
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/models"
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/tfhelper"
 )
 
 const (
@@ -161,7 +162,7 @@ func (r *cacheSettingsResource) Configure(_ context.Context, req resource.Config
 	if !ok {
 		resp.Diagnostics.AddError(
 			"Unexpected Resource Configure Type",
-			CreateClientTypeErrorMessage(req.ProviderData),
+			tfhelper.CreateClientTypeErrorMessage(req.ProviderData),
 		)
 		return
 	}
@@ -239,7 +240,10 @@ func (r *cacheSettingsResource) ImportState(ctx context.Context, req resource.Im
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), req.ID)...)
 }
 
-func (r *cacheSettingsResource) patchAndRefresh(ctx context.Context, data *CacheSettingsResourceModel) error {
+func (r *cacheSettingsResource) patchAndRefresh(
+	ctx context.Context,
+	data *CacheSettingsResourceModel,
+) error {
 	path := r.client.BuildPath("/cdn/v1/caching/{domain}", map[string]string{
 		"domain": data.DomainName.ValueString(),
 	})
@@ -252,7 +256,10 @@ func (r *cacheSettingsResource) patchAndRefresh(ctx context.Context, data *Cache
 	return r.refreshFromAPI(ctx, data)
 }
 
-func (r *cacheSettingsResource) refreshFromAPI(ctx context.Context, data *CacheSettingsResourceModel) error {
+func (r *cacheSettingsResource) refreshFromAPI(
+	ctx context.Context,
+	data *CacheSettingsResourceModel,
+) error {
 	path := r.client.BuildPath("/cdn/v1/caching/{domain}", map[string]string{
 		"domain": data.DomainName.ValueString(),
 	})

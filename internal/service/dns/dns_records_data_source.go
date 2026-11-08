@@ -1,5 +1,5 @@
-// Package provider implements the VergeCloud Terraform provider.
-package provider
+// Package dns implements VergeCloud dns Terraform types.
+package dns
 
 import (
 	"context"

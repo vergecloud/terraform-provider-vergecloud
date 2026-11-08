@@ -18,55 +18,69 @@ import (
 // (`scaffold`). The categorization mirrors the SDK: one OpenAPI tag per
 // internal/service/<package> directory.
 func main() {
+	os.Exit(run())
+}
+
+// run executes the requested command and returns the process exit code.
+func run() int {
 	fs := flag.NewFlagSet("specgen", flag.ExitOnError)
 	specPath := fs.String("spec", "provider_spec.yaml", "path to provider_spec.yaml")
-	openapiPath := fs.String("openapi", "", "path to SDK openapi.yaml (defaults to the module pinned in go.mod)")
+	openapiPath := fs.String(
+		"openapi",
+		"",
+		"path to SDK openapi.yaml (defaults to the module pinned in go.mod)",
+	)
 	root := fs.String("root", ".", "repository root used to resolve generated file paths")
 	fs.Usage = func() {
-		fmt.Fprintln(os.Stderr, "usage: specgen [flags] <check|scaffold>")
+		fmt.Fprintln(os.Stderr, "usage: specgen [flags] <check|scaffold|list>")
 		fs.PrintDefaults()
 	}
 
 	if len(os.Args) < 2 {
 		fs.Usage()
-		os.Exit(2)
+
+		return 2
 	}
 
 	if err := fs.Parse(os.Args[2:]); err != nil {
-		os.Exit(2)
+		return 2
 	}
 
 	cmd := os.Args[1]
 
 	spec, err := loadSpec(*specPath)
 	if err != nil {
-		fail(err)
+		fmt.Fprintln(os.Stderr, "specgen:", err)
+		return 1
 	}
 
 	resolved := *openapiPath
 	if resolved == "" {
 		resolved, err = sdkSpecPath()
 		if err != nil {
-			fail(err)
+			fmt.Fprintln(os.Stderr, "specgen:", err)
+			return 1
 		}
 	}
 
 	ops, err := loadOperations(resolved)
 	if err != nil {
-		fail(err)
+		fmt.Fprintln(os.Stderr, "specgen:", err)
+		return 1
 	}
 
 	switch cmd {
 	case "check":
-		os.Exit(runCheck(spec, ops))
+		return runCheck(spec, ops)
 	case "scaffold":
-		os.Exit(runScaffold(spec, ops, *root))
+		return runScaffold(spec, ops, *root)
 	case "list":
 		runList(ops)
-		os.Exit(0)
+		return 0
 	default:
 		fs.Usage()
-		os.Exit(2)
+
+		return 2
 	}
 }
 
@@ -75,7 +89,12 @@ func main() {
 func runCheck(spec *Spec, ops []Operation) int {
 	sdkVersion, err := goModVersion(sdkModule)
 	if err == nil && sdkVersion != "" && sdkVersion != spec.SDKVersion {
-		fmt.Fprintf(os.Stderr, "warn: spec sdk_version=%s but go.mod pins %s\n", spec.SDKVersion, sdkVersion)
+		fmt.Fprintf(
+			os.Stderr,
+			"warn: spec sdk_version=%s but go.mod pins %s\n",
+			spec.SDKVersion,
+			sdkVersion,
+		)
 	}
 
 	byTag := operationsByTag(ops)
@@ -86,7 +105,12 @@ func runCheck(spec *Spec, ops []Operation) int {
 	for tag, svcOps := range byTag {
 		svc, ok := services[tag]
 		if !ok {
-			fmt.Fprintf(os.Stderr, "gap: tag %q has %d operations but no service entry\n", tag, len(svcOps))
+			fmt.Fprintf(
+				os.Stderr,
+				"gap: tag %q has %d operations but no service entry\n",
+				tag,
+				len(svcOps),
+			)
 			gaps += len(svcOps)
 
 			continue
@@ -114,7 +138,11 @@ func runCheck(spec *Spec, ops []Operation) int {
 		return 0
 	}
 
-	fmt.Fprintf(os.Stderr, "\nspec-check: %d uncovered operation(s); run `make spec-scaffold` to generate stubs\n", gaps)
+	fmt.Fprintf(
+		os.Stderr,
+		"\nspec-check: %d uncovered operation(s); run `make spec-scaffold` to generate stubs\n",
+		gaps,
+	)
 
 	return 1
 }
@@ -137,7 +165,11 @@ func runScaffold(spec *Spec, ops []Operation, root string) int {
 	for tag, svcOps := range byTag {
 		svc, ok := services[tag]
 		if !ok {
-			fmt.Fprintf(os.Stderr, "skip: tag %q has no service entry; add it to provider_spec.yaml first\n", tag)
+			fmt.Fprintf(
+				os.Stderr,
+				"skip: tag %q has no service entry; add it to provider_spec.yaml first\n",
+				tag,
+			)
 			continue
 		}
 
@@ -160,7 +192,8 @@ func runScaffold(spec *Spec, ops []Operation, root string) int {
 		for _, c := range candidates {
 			paths, err := writeCandidate(root, c)
 			if err != nil {
-				fail(err)
+				fmt.Fprintln(os.Stderr, "specgen:", err)
+				return 1
 			}
 
 			written = append(written, paths.written...)
@@ -259,13 +292,18 @@ func writeCandidate(root string, c Candidate) (scaffoldPaths, error) {
 
 // renderFile writes a template to disk, creating parent directories but never
 // overwriting an existing file.
-func renderFile(path string, tmpl *template.Template, data scaffoldData, paths *scaffoldPaths) error {
+func renderFile(
+	path string,
+	tmpl *template.Template,
+	data scaffoldData,
+	paths *scaffoldPaths,
+) error {
 	if _, err := os.Stat(path); err == nil {
 		paths.skipped = append(paths.skipped, path)
 		return nil
 	}
 
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
 		return fmt.Errorf("mkdir %s: %w", filepath.Dir(path), err)
 	}
 
@@ -274,7 +312,7 @@ func renderFile(path string, tmpl *template.Template, data scaffoldData, paths *
 		return fmt.Errorf("render %s: %w", path, err)
 	}
 
-	if err := os.WriteFile(path, buf.Bytes(), 0o644); err != nil {
+	if err := os.WriteFile(path, buf.Bytes(), 0o600); err != nil {
 		return fmt.Errorf("write %s: %w", path, err)
 	}
 
@@ -286,7 +324,11 @@ func renderFile(path string, tmpl *template.Template, data scaffoldData, paths *
 // printFollowUps prints the manual steps a human must take after scaffolding:
 // append to provider_spec.yaml, register in provider.go, and address any
 // operation whose shape did not fit a CRUD mapping.
-func printFollowUps(specPatch map[string][]Candidate, resources, dataSources []Candidate, unmapped []Operation) {
+func printFollowUps(
+	specPatch map[string][]Candidate,
+	resources, dataSources []Candidate,
+	unmapped []Operation,
+) {
 	if len(specPatch) > 0 {
 		fmt.Println("\n# Append to provider_spec.yaml under the matching service:")
 
@@ -358,9 +400,4 @@ func runList(ops []Operation) {
 
 		fmt.Println()
 	}
-}
-
-func fail(err error) {
-	fmt.Fprintln(os.Stderr, "specgen:", err)
-	os.Exit(1)
 }

@@ -9,7 +9,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"math/big"
 	"net/http"
 	"net/http/httputil"
 	"net/url"
@@ -17,9 +16,8 @@ import (
 	"sync"
 	"time"
 
-	cdn "github.com/vergecloud/cdn-go-sdk"
-
 	"github.com/hashicorp/terraform-plugin-log/tflog"
+	cdn "github.com/vergecloud/cdn-go-sdk"
 	"golang.org/x/time/rate"
 )
 
@@ -76,11 +74,11 @@ func (cb *CircuitBreaker) Call(fn func() error) error {
 	defer cb.mu.Unlock()
 
 	if cb.state == CircuitBreakerOpen {
-		if time.Since(cb.lastFailTime) > cb.timeout {
-			cb.state = CircuitBreakerHalfOpen
-		} else {
+		if time.Since(cb.lastFailTime) <= cb.timeout {
 			return errors.New("circuit breaker is open")
 		}
+
+		cb.state = CircuitBreakerHalfOpen
 	}
 
 	err := fn()
@@ -113,11 +111,16 @@ type Client struct {
 // generateRequestID generates a unique request ID for correlation.
 func generateRequestID() string {
 	const charset = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+
 	b := make([]byte, 16)
-	for i := range b {
-		n, _ := rand.Int(rand.Reader, big.NewInt(int64(len(charset))))
-		b[i] = charset[n.Int64()]
+	if _, err := rand.Read(b); err != nil {
+		return ""
 	}
+
+	for i := range b {
+		b[i] = charset[int(b[i])%len(charset)]
+	}
+
 	return string(b)
 }
 
@@ -177,7 +180,7 @@ func sdkServerURL(baseURL *url.URL) string {
 	return serverURL + "/cdn/v1"
 }
 
-func (c *Client) authContext(ctx context.Context) context.Context {
+func (c *Client) withAuth(ctx context.Context) context.Context {
 	return context.WithValue(ctx, cdn.ContextAPIKeys, map[string]cdn.APIKey{
 		"ApiKey": {Key: c.APIKey},
 	})
@@ -450,9 +453,6 @@ func (c *Client) createRequest(
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("X-Request-ID", requestID)
-
-	// Add request ID to context for logging
-	ctx = tflog.SetField(ctx, "request_id", requestID)
 
 	return req, nil
 }

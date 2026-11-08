@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
-
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/models"
 )
 

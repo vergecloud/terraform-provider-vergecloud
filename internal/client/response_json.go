@@ -39,7 +39,7 @@ func UnmarshalAPIResponse(body []byte, result any) error {
 
 	if err := json.Unmarshal(raw, result); err != nil {
 		if err2 := json.Unmarshal(b, result); err2 != nil {
-			return fmt.Errorf("%w (full body fallback: %v)", err, err2)
+			return fmt.Errorf("%w (full body fallback: %w)", err, err2)
 		}
 	}
 

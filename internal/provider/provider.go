@@ -11,6 +11,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/client"
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/service/delivery"
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/service/dns"
 )
 
 // Ensure VergeCloudProvider satisfies various provider interfaces.
@@ -47,6 +49,9 @@ func (p *VergeCloudProvider) Schema(
 	resp *provider.SchemaResponse,
 ) {
 	resp.Schema = schema.Schema{
+		MarkdownDescription: "The VergeCloud provider manages VergeCloud CDN resources: " +
+			"DNS records, page rules and cache settings. Domains are added outside Terraform " +
+			"and exposed through read-only data sources.",
 		Attributes: map[string]schema.Attribute{
 			"endpoint": schema.StringAttribute{
 				MarkdownDescription: "VergeCloud API base URL (scheme and host, without the `/cdn/v1` path). " +
@@ -95,18 +100,23 @@ func (p *VergeCloudProvider) Configure(ctx context.Context, req provider.Configu
 // Resources returns the list of resources supported by this provider.
 func (p *VergeCloudProvider) Resources(_ context.Context) []func() resource.Resource {
 	return []func() resource.Resource{
-		DNSRecordResource,
-		CacheSettingsResource,
-		PageRuleResource,
+		// DNS
+		dns.DNSRecordResource,
+		// Page Rules
+		delivery.PageRuleResource,
+		// Cache Settings
+		delivery.CacheSettingsResource,
 	}
 }
 
 // DataSources returns the list of data sources supported by this provider.
 func (p *VergeCloudProvider) DataSources(_ context.Context) []func() datasource.DataSource {
 	return []func() datasource.DataSource{
-		DNSRecordsDataSource,
-		CacheSettingsDataSource,
-		PageRulesDataSource,
+		// DNS
+		dns.DNSRecordsDataSource,
+		// Page Rules
+		delivery.PageRulesDataSource,
+		delivery.CacheSettingsDataSource,
 	}
 }
 

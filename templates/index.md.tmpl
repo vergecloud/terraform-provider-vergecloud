@@ -13,7 +13,34 @@ Use the navigation to the left to read about the available resources.
 
 ## Example Usage
 
-{{ tffile "examples/provider/provider.tf" }}
+```terraform
+terraform {
+  required_providers {
+    vergecloud = {
+      source  = "vergecloud/vergecloud"
+      version = "~> 1.0"
+    }
+  }
+}
+
+provider "vergecloud" {
+  # Uses VERGECLOUD_ENDPOINT and VERGECLOUD_API_KEY
+}
+
+# Look up a domain already added to the account
+data "vergecloud_domain" "example" {
+  name = "example.com"
+}
+
+# Create a DNS record
+resource "vergecloud_dns_record" "www" {
+  domain_name = data.vergecloud_domain.example.name
+  name        = "www"
+  type        = "A"
+  content     = "192.0.2.1"
+  ttl         = 300
+}
+```
 
 {{ .SchemaMarkdown | trimspace }}
 
