@@ -77,13 +77,18 @@ func (d *dnsRecordsDataSource) Schema(
 							Computed:            true,
 						},
 						"ttl": schema.Int64Attribute{
-							MarkdownDescription: "The TTL of the DNS record.",
-							Computed:            true,
-						},
+						MarkdownDescription: "The TTL of the DNS record.",
+						Computed:            true,
+					},
+					"priority": schema.Int64Attribute{
+						MarkdownDescription: "The priority of the DNS record (for MX/SRV records).",
+						Computed:            true,
 					},
 				},
 			},
 		},
+	}
+},
 	}
 }
 

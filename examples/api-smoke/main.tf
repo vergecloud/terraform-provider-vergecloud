@@ -370,10 +370,10 @@ data "vergecloud_health_check_regions" "all" {
   domain_name = var.domain_name
 }
 
-# NOTE: Health check zones endpoint does not exist on dev. Disable on dev.
-data "vergecloud_health_check_zones" "all" {
-  count = var.query_health_check_zones ? 1 : 0
-}
+# Note: health_check_zones endpoint may not exist on all API versions
+# data "vergecloud_health_check_zones" "all" {
+#   count = var.query_health_check_zones ? 1 : 0
+# }
 
 data "vergecloud_rate_limit_rules" "all" {
   domain_name = var.domain_name

@@ -6,12 +6,10 @@ Domain: `sajad.run.place` (change in `terraform.tfvars` if needed).
 
 ## Quick Start (3 minutes)
 
+### Option A: Production API
 ```bash
-# 1. Build provider
 cd /Users/sajad/Documents/vergecloud/terraform-provider-vergecloud
 make build
-
-# 2. Enable dev override
 export TF_CLI_CONFIG_FILE=$HOME/.terraform.d/dev-overrides.tfrc
 cat > $TF_CLI_CONFIG_FILE <<'EOF'
 dev_overrides {
@@ -20,25 +18,48 @@ dev_overrides {
 disable_checkpoint = true
 EOF
 
-# 3. Set credentials
-export VERGECLOUD_API_KEY="your-api-key"
-export VERGECLOUD_ENDPOINT="https://api.vergecloud.com"
+export VERGECLOUD_API_KEY="your-prod-api-key"
+export VERGECLOUD_ENDPOINT="https://api.vergecloud.com"  # or your custom endpoint
 
-# 4. Validate config
 cd examples/api-smoke
 terraform validate
-
-# 5. Plan
 terraform plan -out=tfplan
+terraform apply tfplan
+terraform output
+terraform destroy
+```
 
-# 6. Apply (creates 18 resources on sajad.run.place)
+### Option B: Development SDK + Dev API (Recommended for testing new SDK versions)
+```bash
+cd /Users/sajad/Documents/vergecloud/terraform-provider-vergecloud
+
+# Use local/dev SDK version (if different from v1.51.1)
+export CDN_GO_SDK_PATH="/path/to/local/cdn-go-sdk"  # Or v1.52.0-dev branch
+go mod edit -replace github.com/vergecloud/cdn-go-sdk=$CDN_GO_SDK_PATH
+go mod tidy
+
+# Build with dev SDK
+make build
+
+# Set up dev override
+export TF_CLI_CONFIG_FILE=$HOME/.terraform.d/dev-overrides.tfrc
+cat > $TF_CLI_CONFIG_FILE <<'EOF'
+dev_overrides {
+  "vergecloud/vergecloud" = "/Users/sajad/Documents/vergecloud/terraform-provider-vergecloud"
+}
+disable_checkpoint = true
+EOF
+
+export VERGECLOUD_API_KEY="your-dev-api-key"
+export VERGECLOUD_ENDPOINT="https://api.vergecloud.dev"
+
+cd examples/api-smoke
+terraform validate
+terraform plan -out=tfplan
 terraform apply tfplan
 
-# 7. View outputs
-terraform output
-
-# 8. Clean up
-terraform destroy
+# Note: Some data sources may have issues on dev endpoint (timeouts/schema mismatches)
+# See "Troubleshooting on Dev Endpoint" section below
 ```
 
 ## What's Tested
@@ -82,14 +103,28 @@ terraform destroy
 2. **Skim** [FEATURES.md](FEATURES.md) for what each resource does
 3. **Run** the quick start above
 
-## Troubleshooting
+## Troubleshooting on Dev Endpoint
 
-See [TUTORIAL.md § 11 Troubleshooting](TUTORIAL.md#step-11-troubleshooting) for:
-- "Provider not found" → dev override setup
-- "API auth error" → credential check
-- "Domain not found" → verify domain exists
-- "DNS conflict" → rename smoke subdomains
-- And more...
+If using `https://api.vergecloud.dev` and see errors like:
+- **"DNS records: Mismatch between struct and object type"** — Schema issue with `priority` field
+  - Fix: Already patched in provider code, rebuild with `make build`
+- **"Firewall templates: data matches more than one schema"** — SDK parsing ambiguity
+  - Workaround: Set `query_firewall_templates = false` in `terraform.tfvars`
+- **Timeout: context deadline exceeded** — Dev endpoint slow
+  - Workaround: Set `query_waf_presets = false`, `query_lb_regions = false` in `terraform.tfvars`
+- **"401 Unauthorized"** — Missing/wrong API key
+  - Fix: `export VERGECLOUD_API_KEY="your-actual-key"` before plan/apply
+
+**Data source query toggles** in `terraform.tfvars`:
+```hcl
+query_dns_records        = false  # Set to true only if using prod (fixed in latest)
+query_lb_regions         = false  # Set to true only on prod
+query_firewall_templates = false  # Set to true only if SDK fixes oneOf parsing
+query_waf_presets        = false  # Set to true only on prod
+query_domain             = false  # Set to true only on prod
+```
+
+See [TUTORIAL.md § 11 Troubleshooting](TUTORIAL.md#step-11-troubleshooting) for more help.
 
 ## Advanced Testing
 
@@ -115,5 +150,6 @@ See [TUTORIAL.md § 12 Advanced Testing](TUTORIAL.md#step-12-advanced-testing).
 ---
 
 **Provider Version**: ~> 1.0  
-**Go SDK**: cdn-go-sdk v1.51.1  
-**Tested Domain**: sajad.run.place
+**Go SDK**: cdn-go-sdk v1.51.1 (or dev via `CDN_GO_SDK_PATH` env var)  
+**Tested Domain**: sajad.run.place  
+**Last Updated**: 2025-11-09 (Priority field added to DNS records)

@@ -21,8 +21,7 @@ This tutorial guides you through testing the **complete VergeCloud Terraform pro
 
 ## Step 1: Build the Provider Locally
 
-Navigate to the repository root and build the provider binary:
-
+### 1a. Standard Build (v1.51.1 SDK)
 ```bash
 cd /Users/sajad/Documents/vergecloud/terraform-provider-vergecloud
 make build
@@ -35,6 +34,30 @@ BUILD_OK
 ```
 
 The binary is now at `./terraform-provider-vergecloud`.
+
+### 1b. Build with Development SDK (Optional)
+If testing a newer/development version of `cdn-go-sdk`:
+
+```bash
+cd /Users/sajad/Documents/vergecloud/terraform-provider-vergecloud
+
+# Option 1: Use local cloned SDK
+export CDN_GO_SDK_PATH="/path/to/local/cdn-go-sdk"
+go mod edit -replace github.com/vergecloud/cdn-go-sdk=$CDN_GO_SDK_PATH
+go mod tidy
+
+# Option 2: Use git branch/tag from GitHub
+go get github.com/vergecloud/cdn-go-sdk@main  # or @v1.52.0-dev
+go mod tidy
+
+# Build with the new SDK
+make build
+```
+
+**Verify SDK version in binary:**
+```bash
+grep cdn-go-sdk go.mod
+```
 
 ---
 

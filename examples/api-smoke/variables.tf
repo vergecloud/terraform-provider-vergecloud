@@ -85,11 +85,7 @@ variable "query_waf_presets" {
   default     = false
 }
 
-variable "query_health_check_zones" {
-  description = "When true, query health check zones (endpoint does not exist on dev)"
-  type        = bool
-  default     = false
-}
+
 
 variable "query_domain" {
   description = "When true, query domain lookup (may timeout on dev endpoint)"
