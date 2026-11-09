@@ -291,7 +291,6 @@ data "vergecloud_waf_packages" "all" {
 
 resource "vergecloud_waf_package" "smoke" {
   domain_name       = var.domain_name
-  name              = "new-default"
   disabled_rules    = []
   disabled_rulesets = []
 }

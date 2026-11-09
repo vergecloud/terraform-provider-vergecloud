@@ -108,12 +108,12 @@ func (r *dnsRecordResource) Schema(
 				Required:            true,
 			},
 			"type": schema.StringAttribute{
-			MarkdownDescription: "DNS record type (A, AAAA, CNAME, MX, TXT, etc.)",
-			Required:            true,
-			PlanModifiers: []planmodifier.String{
-				stringplanmodifier.UseStateForUnknown(),
+				MarkdownDescription: "DNS record type (A, AAAA, CNAME, MX, TXT, etc.)",
+				Required:            true,
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
 			},
-		},
 			"content": schema.StringAttribute{
 				MarkdownDescription: "DNS record content/value",
 				Required:            true,

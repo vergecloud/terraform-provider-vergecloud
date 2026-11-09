@@ -66,9 +66,13 @@ func (r *wafPackageResource) Schema(_ context.Context, _ resource.SchemaRequest,
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 			},
 			"name": schema.StringAttribute{
-				Required:            true,
-				MarkdownDescription: "Package identifier to add to the domain (for example `new-default`).",
+			Optional:            true,
+			Computed:            true,
+			MarkdownDescription: "Package identifier to add to the domain (for example `new-default`).",
+			PlanModifiers: []planmodifier.String{
+				stringplanmodifier.UseStateForUnknown(),
 			},
+		},
 			"waf_provider": tfhelper.JSONAttribute(
 				"Package provider object, see the VergeCloud API reference.",
 			),
@@ -114,7 +118,10 @@ func (r *wafPackageResource) Create(ctx context.Context, req resource.CreateRequ
 
 	applyOverrides := wafPackageHasOverrides(data)
 
-	store := cdn.DomainWafPackageStore{Id: data.Name.ValueString()}
+	store := cdn.DomainWafPackageStore{}
+	if !data.Name.IsNull() && !data.Name.IsUnknown() {
+		store.Id = data.Name.ValueString()
+	}
 	result, httpResp, err := r.client.SDK().WAFAPI.
 		WafPackagesStore(r.client.AuthContext(ctx), data.DomainName.ValueString()).
 		DomainWafPackageStore(store).
