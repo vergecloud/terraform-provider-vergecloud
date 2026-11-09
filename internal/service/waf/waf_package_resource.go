@@ -37,7 +37,7 @@ type wafPackageModel struct {
 	ID               types.String `tfsdk:"id"`
 	DomainName       types.String `tfsdk:"domain_name"`
 	Name             types.String `tfsdk:"name"`
-	Provider         types.String `tfsdk:"provider"`
+	Provider         types.String `tfsdk:"waf_provider"`
 	Params           types.String `tfsdk:"params"`
 	DisabledRules    types.List   `tfsdk:"disabled_rules"`
 	DisabledRulesets types.List   `tfsdk:"disabled_rulesets"`
@@ -69,7 +69,7 @@ func (r *wafPackageResource) Schema(_ context.Context, _ resource.SchemaRequest,
 				Required:            true,
 				MarkdownDescription: "Package identifier to add to the domain (for example `new-default`).",
 			},
-			"provider": tfhelper.JSONAttribute(
+			"waf_provider": tfhelper.JSONAttribute(
 				"Package provider object, see the VergeCloud API reference.",
 			),
 			"params": tfhelper.JSONAttribute(

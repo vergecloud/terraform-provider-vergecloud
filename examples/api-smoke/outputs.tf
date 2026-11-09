@@ -19,8 +19,8 @@ output "page_rule_id" {
 }
 
 output "existing_dns_record_count" {
-  description = "DNS records already present on the domain (only if query_dns_records=true)"
-  value       = var.query_dns_records ? length(data.vergecloud_dns_records.all[0].records) : null
+  description = "DNS records already present on the domain"
+  value       = length(data.vergecloud_dns_records.all.records)
 }
 
 output "existing_page_rule_count" {

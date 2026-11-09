@@ -11,8 +11,14 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/client"
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/service/advancedlb"
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/service/delivery"
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/service/dns"
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/service/domain"
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/service/loadbalancer"
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/service/security"
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/service/traffic"
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/service/waf"
 )
 
 // Ensure VergeCloudProvider satisfies various provider interfaces.
@@ -102,21 +108,76 @@ func (p *VergeCloudProvider) Resources(_ context.Context) []func() resource.Reso
 	return []func() resource.Resource{
 		// DNS
 		dns.DNSRecordResource,
-		// Page Rules
+		// Delivery
 		delivery.PageRuleResource,
-		// Cache Settings
 		delivery.CacheSettingsResource,
+		// Load balancing
+		loadbalancer.LoadBalancerResource,
+		loadbalancer.LoadBalancerPoolResource,
+		loadbalancer.LoadBalancerOriginResource,
+		loadbalancer.LoadBalancerSettingsResource,
+		advancedlb.AdvancedLoadBalancerResource,
+		advancedlb.AdvancedLoadBalancerHealthCheckResource,
+		// Security
+		security.FirewallRuleResource,
+		security.FirewallSettingsResource,
+		// WAF
+		waf.WafPackageResource,
+		waf.WafRuleResource,
+		waf.WafSettingsResource,
+		// Traffic
+		traffic.DdosRuleResource,
+		traffic.DdosSettingsResource,
+		traffic.HealthCheckResource,
+		traffic.RateLimitRuleResource,
+		traffic.RateLimitSettingsResource,
 	}
 }
 
 // DataSources returns the list of data sources supported by this provider.
 func (p *VergeCloudProvider) DataSources(_ context.Context) []func() datasource.DataSource {
 	return []func() datasource.DataSource{
+		// Domains
+		domain.DomainDataSourceFactory,
+		domain.DomainsDataSourceFactory,
 		// DNS
 		dns.DNSRecordsDataSource,
-		// Page Rules
+		// Delivery
 		delivery.PageRulesDataSource,
 		delivery.CacheSettingsDataSource,
+		// Load balancing
+		loadbalancer.LoadBalancerDataSource,
+		loadbalancer.LoadBalancersDataSource,
+		loadbalancer.LoadBalancerPoolDataSource,
+		loadbalancer.LoadBalancerPoolsDataSource,
+		loadbalancer.LoadBalancerOriginDataSource,
+		loadbalancer.LoadBalancerOriginsDataSource,
+		loadbalancer.LoadBalancerSettingsDataSource,
+		loadbalancer.LoadBalancerRegionsDataSource,
+		advancedlb.AdvancedLoadBalancerDataSource,
+		advancedlb.AdvancedLoadBalancersDataSource,
+		advancedlb.AdvancedLoadBalancerHealthCheckReportsDataSource,
+		advancedlb.AdvancedLoadBalancerHealthStatusHistoryDataSource,
+		// Security
+		security.FirewallRuleDataSource,
+		security.FirewallRulesDataSource,
+		security.FirewallSettingsDataSource,
+		security.FirewallTemplatesDataSource,
+		// WAF
+		waf.WafPackageDataSource,
+		waf.WafPackagesDataSource,
+		waf.WafRulesDataSource,
+		waf.WafSettingsDataSource,
+		waf.WafPresetsDataSource,
+		// Traffic
+		traffic.DdosRulesDataSource,
+		traffic.DdosSettingsDataSource,
+		traffic.HealthCheckDataSource,
+		traffic.HealthChecksDataSource,
+		traffic.HealthCheckRegionsDataSource,
+		traffic.HealthCheckZonesDataSource,
+		traffic.RateLimitRulesDataSource,
+		traffic.RateLimitSettingsDataSource,
 	}
 }
 

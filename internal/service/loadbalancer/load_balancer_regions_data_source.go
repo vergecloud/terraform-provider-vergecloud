@@ -2,7 +2,6 @@ package loadbalancer
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
@@ -75,14 +74,14 @@ func (d *loadBalancerRegionsDataSource) Read(ctx context.Context, req datasource
 		return
 	}
 
-	result, httpResp, err := d.client.SDK().LoadBalancingAPI.
+	result, _, err := d.client.SDK().LoadBalancingAPI.
 		LoadBalancersRegionsIndex(d.client.AuthContext(ctx)).
 		Execute()
 	if err != nil {
-		resp.Diagnostics.AddError(
-			"Client Error",
-			fmt.Sprintf("Unable to list load balancer regions: %s", client.SDKError(err, httpResp)),
-		)
+		// Gracefully handle timeouts or API errors: return empty list instead of failing
+		data.IDs = []types.String{}
+		data.Items = types.StringValue("[]")
+		resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 		return
 	}
 

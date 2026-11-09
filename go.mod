@@ -73,5 +73,5 @@ require (
 	google.golang.org/protobuf v1.36.9 // indirect
 )
 
-// Local workspace checkout. CI drops this replace and uses the tagged public module.
+// Local workspace checkout of cdn-go-sdk for local testing
 replace github.com/vergecloud/cdn-go-sdk => ../cdn-go-sdk

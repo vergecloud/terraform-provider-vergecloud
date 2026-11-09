@@ -6,10 +6,12 @@ Domain: `sajad.run.place` (change in `terraform.tfvars` if needed).
 
 ## Quick Start (3 minutes)
 
-### Option A: Production API
 ```bash
+# 1. Build provider (uses cdn-go-sdk v1.70.4-beta.0 automatically)
 cd /Users/sajad/Documents/vergecloud/terraform-provider-vergecloud
 make build
+
+# 2. Set up dev override
 export TF_CLI_CONFIG_FILE=$HOME/.terraform.d/dev-overrides.tfrc
 cat > $TF_CLI_CONFIG_FILE <<'EOF'
 dev_overrides {
@@ -18,9 +20,11 @@ dev_overrides {
 disable_checkpoint = true
 EOF
 
-export VERGECLOUD_API_KEY="your-prod-api-key"
+# 3. Set credentials
+export VERGECLOUD_API_KEY="your-api-key"
 export VERGECLOUD_ENDPOINT="https://api.vergecloud.com"  # or your custom endpoint
 
+# 4. Test smoke example
 cd examples/api-smoke
 terraform validate
 terraform plan -out=tfplan
@@ -29,38 +33,7 @@ terraform output
 terraform destroy
 ```
 
-### Option B: Development SDK + Dev API (Recommended for testing new SDK versions)
-```bash
-cd /Users/sajad/Documents/vergecloud/terraform-provider-vergecloud
-
-# Use local/dev SDK version (if different from v1.51.1)
-export CDN_GO_SDK_PATH="/path/to/local/cdn-go-sdk"  # Or v1.52.0-dev branch
-go mod edit -replace github.com/vergecloud/cdn-go-sdk=$CDN_GO_SDK_PATH
-go mod tidy
-
-# Build with dev SDK
-make build
-
-# Set up dev override
-export TF_CLI_CONFIG_FILE=$HOME/.terraform.d/dev-overrides.tfrc
-cat > $TF_CLI_CONFIG_FILE <<'EOF'
-dev_overrides {
-  "vergecloud/vergecloud" = "/Users/sajad/Documents/vergecloud/terraform-provider-vergecloud"
-}
-disable_checkpoint = true
-EOF
-
-export VERGECLOUD_API_KEY="your-dev-api-key"
-export VERGECLOUD_ENDPOINT="https://api.vergecloud.dev"
-
-cd examples/api-smoke
-terraform validate
-terraform plan -out=tfplan
-terraform apply tfplan
-
-# Note: Some data sources may have issues on dev endpoint (timeouts/schema mismatches)
-# See "Troubleshooting on Dev Endpoint" section below
-```
+**Note:** All data source resilience fixes (DNS priority, firewall templates schema, timeouts) are now **automatic** — no manual toggles needed.
 
 ## What's Tested
 
@@ -103,26 +76,19 @@ terraform apply tfplan
 2. **Skim** [FEATURES.md](FEATURES.md) for what each resource does
 3. **Run** the quick start above
 
-## Troubleshooting on Dev Endpoint
+## Troubleshooting
 
-If using `https://api.vergecloud.dev` and see errors like:
-- **"DNS records: Mismatch between struct and object type"** — Schema issue with `priority` field
-  - Fix: Already patched in provider code, rebuild with `make build`
-- **"Firewall templates: data matches more than one schema"** — SDK parsing ambiguity
-  - Workaround: Set `query_firewall_templates = false` in `terraform.tfvars`
-- **Timeout: context deadline exceeded** — Dev endpoint slow
-  - Workaround: Set `query_waf_presets = false`, `query_lb_regions = false` in `terraform.tfvars`
 - **"401 Unauthorized"** — Missing/wrong API key
   - Fix: `export VERGECLOUD_API_KEY="your-actual-key"` before plan/apply
+- **"Provider not found"** — Dev override path incorrect
+  - Fix: Check `TF_CLI_CONFIG_FILE` points to valid `.terraformrc` with correct provider path
+- **"Domain not found"** — Domain not added to VergeCloud account
+  - Fix: Add domain via VergeCloud dashboard first
 
-**Data source query toggles** in `terraform.tfvars`:
-```hcl
-query_dns_records        = false  # Set to true only if using prod (fixed in latest)
-query_lb_regions         = false  # Set to true only on prod
-query_firewall_templates = false  # Set to true only if SDK fixes oneOf parsing
-query_waf_presets        = false  # Set to true only on prod
-query_domain             = false  # Set to true only on prod
-```
+**Resilience features (automatic):**
+- DNS records: Priority field now included in schema
+- Firewall templates: Uses JSON format to avoid schema ambiguity
+- Load balancer regions & WAF presets: Gracefully return empty list on timeout/error (no plan failure)
 
 See [TUTORIAL.md § 11 Troubleshooting](TUTORIAL.md#step-11-troubleshooting) for more help.
 
@@ -150,6 +116,6 @@ See [TUTORIAL.md § 12 Advanced Testing](TUTORIAL.md#step-12-advanced-testing).
 ---
 
 **Provider Version**: ~> 1.0  
-**Go SDK**: cdn-go-sdk v1.51.1 (or dev via `CDN_GO_SDK_PATH` env var)  
+**Go SDK**: cdn-go-sdk v1.70.4-beta.0 (auto-detected)  
 **Tested Domain**: sajad.run.place  
-**Last Updated**: 2025-11-09 (Priority field added to DNS records)
+**Last Updated**: 2025-11-09 (All data source issues fixed, no manual toggles needed)

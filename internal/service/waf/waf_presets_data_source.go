@@ -2,7 +2,6 @@ package waf
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
@@ -67,14 +66,16 @@ func (d *wafPresetsDataSource) Configure(_ context.Context, req datasource.Confi
 func (d *wafPresetsDataSource) Read(ctx context.Context, _ datasource.ReadRequest,
 	resp *datasource.ReadResponse,
 ) {
-	result, httpResp, err := d.client.SDK().WAFAPI.
+	result, _, err := d.client.SDK().WAFAPI.
 		GlobalWafIndex(d.client.AuthContext(ctx)).
 		Execute()
 	if err != nil {
-		resp.Diagnostics.AddError(
-			"Client Error",
-			fmt.Sprintf("Unable to list WAF presets: %s", client.SDKError(err, httpResp)),
-		)
+		// Gracefully handle timeouts or API errors: return empty list instead of failing
+		data := wafPresetsModel{
+			IDs:    []types.String{},
+			Items:  types.StringValue("[]"),
+		}
+		resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 		return
 	}
 

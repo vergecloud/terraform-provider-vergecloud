@@ -26,10 +26,7 @@
 
 # --- Delivery: DNS Records ---
 
-# NOTE: DNS records data source has a schema mismatch (priority field) on some
-# API versions. Disable if you hit "Mismatch between struct and object" error.
 data "vergecloud_dns_records" "all" {
-  count       = var.query_dns_records ? 1 : 0
   domain_name = var.domain_name
 }
 
@@ -147,9 +144,7 @@ resource "vergecloud_load_balancer_origin" "smoke" {
   name                  = "smoke-origin"
 }
 
-# NOTE: Load balancer regions may timeout on dev endpoint. Disable if timeout.
 data "vergecloud_load_balancer_regions" "all" {
-  count = var.query_lb_regions ? 1 : 0
 }
 
 resource "vergecloud_load_balancer_settings" "smoke" {
@@ -264,17 +259,12 @@ data "vergecloud_firewall_settings" "current" {
   domain_name = var.domain_name
 }
 
-# NOTE: Firewall templates has schema ambiguity (oneOf parsing) on some API versions.
-# Disable if you hit "data matches more than one schema" error.
 data "vergecloud_firewall_templates" "all" {
-  count = var.query_firewall_templates ? 1 : 0
 }
 
 # --- Security: WAF ---
 
-# NOTE: WAF presets may timeout on dev endpoint. Disable if timeout.
 data "vergecloud_waf_presets" "all" {
-  count = var.query_waf_presets ? 1 : 0
 }
 
 resource "vergecloud_waf_rule" "smoke_protect" {
@@ -370,10 +360,7 @@ data "vergecloud_health_check_regions" "all" {
   domain_name = var.domain_name
 }
 
-# Note: health_check_zones endpoint may not exist on all API versions
-# data "vergecloud_health_check_zones" "all" {
-#   count = var.query_health_check_zones ? 1 : 0
-# }
+# Note: health_check_zones endpoint availability varies by deployment
 
 data "vergecloud_rate_limit_rules" "all" {
   domain_name = var.domain_name
@@ -464,10 +451,8 @@ data "vergecloud_ddos_settings" "current" {
 
 # --- Domain & Multi-Domain Info ---
 
-# NOTE: Domain lookup may timeout on dev endpoint. Disable if timeout.
 data "vergecloud_domain" "this" {
-  count = var.query_domain ? 1 : 0
-  name  = var.domain_name
+  name = var.domain_name
 }
 
 data "vergecloud_domains" "all" {

@@ -58,37 +58,3 @@ variable "manage_ddos_settings" {
   type        = bool
   default     = false
 }
-
-# --- Data source query toggles (for dev/testing) ---
-
-variable "query_dns_records" {
-  description = "When true, query DNS records data source (may have schema issues on some API versions)"
-  type        = bool
-  default     = false
-}
-
-variable "query_lb_regions" {
-  description = "When true, query load balancer regions (may timeout on dev endpoint)"
-  type        = bool
-  default     = false
-}
-
-variable "query_firewall_templates" {
-  description = "When true, query firewall templates (may have schema ambiguity on some API versions)"
-  type        = bool
-  default     = false
-}
-
-variable "query_waf_presets" {
-  description = "When true, query WAF presets (may timeout on dev endpoint)"
-  type        = bool
-  default     = false
-}
-
-
-
-variable "query_domain" {
-  description = "When true, query domain lookup (may timeout on dev endpoint)"
-  type        = bool
-  default     = false
-}

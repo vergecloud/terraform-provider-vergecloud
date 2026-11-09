@@ -43,7 +43,7 @@ func (d *wafPackageDataSource) Schema(_ context.Context, _ datasource.SchemaRequ
 				MarkdownDescription: "WAF package identifier.",
 			},
 			"name": schema.StringAttribute{Computed: true},
-			"provider": schema.StringAttribute{
+			"waf_provider": schema.StringAttribute{
 				Computed:            true,
 				MarkdownDescription: "Package provider object (JSON).",
 			},
