@@ -108,9 +108,12 @@ func (r *dnsRecordResource) Schema(
 				Required:            true,
 			},
 			"type": schema.StringAttribute{
-				MarkdownDescription: "DNS record type (A, AAAA, CNAME, MX, TXT, etc.)",
-				Required:            true,
+			MarkdownDescription: "DNS record type (A, AAAA, CNAME, MX, TXT, etc.)",
+			Required:            true,
+			PlanModifiers: []planmodifier.String{
+				stringplanmodifier.UseStateForUnknown(),
 			},
+		},
 			"content": schema.StringAttribute{
 				MarkdownDescription: "DNS record content/value",
 				Required:            true,
@@ -144,6 +147,9 @@ func (r *dnsRecordResource) Schema(
 				Optional:            true,
 				Computed:            true,
 				Default:             stringdefault.StaticString("US"),
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
 			},
 			"cloud": schema.BoolAttribute{
 				MarkdownDescription: "Whether the record is cloud proxied",
@@ -156,6 +162,9 @@ func (r *dnsRecordResource) Schema(
 				Optional:            true,
 				Computed:            true,
 				Default:             stringdefault.StaticString("default"),
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
 			},
 			"ip_filter_mode": schema.SingleNestedAttribute{
 				MarkdownDescription: "IP filter mode configuration",

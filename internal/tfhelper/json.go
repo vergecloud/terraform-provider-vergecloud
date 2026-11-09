@@ -5,6 +5,8 @@ import (
 	"fmt"
 
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
@@ -12,10 +14,20 @@ import (
 // It is used for complex API objects so resources stay small while still
 // exposing every field supported by the API.
 func JSONAttribute(description string) schema.StringAttribute {
+	return JSONAttributeWithModifiers(description)
+}
+
+// JSONAttributeWithModifiers returns a JSON string attribute with plan modifiers for resilience.
+func JSONAttributeWithModifiers(description string, mods ...planmodifier.String) schema.StringAttribute {
+	// Default: use UseStateForUnknown() to accept API-side changes
+	if len(mods) == 0 {
+		mods = []planmodifier.String{stringplanmodifier.UseStateForUnknown()}
+	}
 	return schema.StringAttribute{
 		MarkdownDescription: description + " (JSON)",
 		Optional:            true,
 		Computed:            true,
+		PlanModifiers:       mods,
 	}
 }
 
