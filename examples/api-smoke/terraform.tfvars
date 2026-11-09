@@ -1,4 +1,4 @@
-vergecloud_endpoint   = "https://api.vergecloud.com"
+vergecloud_endpoint   = "https://api.vergecloud.dev"
 vergecloud_api_key    = ""  # Leave empty to read from VERGECLOUD_API_KEY env var
 domain_name           = "sajad.run.place"
 record_ip             = "192.0.2.10"

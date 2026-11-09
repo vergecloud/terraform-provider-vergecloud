@@ -2,6 +2,7 @@ package security
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
@@ -63,25 +64,41 @@ func (d *firewallTemplatesDataSource) Configure(_ context.Context, req datasourc
 func (d *firewallTemplatesDataSource) Read(ctx context.Context, _ datasource.ReadRequest,
 	resp *datasource.ReadResponse,
 ) {
-	result, httpResp, err := d.client.SDK().FirewallAPI.
-		FirewallTemplatesIndex(d.client.AuthContext(ctx)).
-		Execute()
+	// Use raw HTTP to avoid SDK oneOf schema parsing errors on FirewallTemplateActionDetails
+	rawJSON, err := d.client.GetRaw(ctx, "/cdn/v1/firewall-templates")
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Client Error",
-			fmt.Sprintf("Unable to list firewall templates: %s", client.SDKError(err, httpResp)),
+			fmt.Sprintf("Unable to list firewall templates: %s", err.Error()),
 		)
 		return
 	}
 
-	ids := make([]types.String, 0, len(result.GetData()))
-	for _, template := range result.GetData() {
-		ids = append(ids, types.StringValue(template.GetId()))
+	// Parse raw JSON to extract IDs
+	type Template struct {
+		Id string `json:"id"`
+	}
+	type Response struct {
+		Data []Template `json:"data"`
+	}
+	var parsed Response
+	if err := json.Unmarshal(rawJSON, &parsed); err != nil {
+		resp.Diagnostics.AddError(
+			"Parse Error",
+			fmt.Sprintf("Failed to parse firewall templates response: %s", err.Error()),
+		)
+		return
 	}
 
-	data := firewallTemplatesModel{
-		IDs:   ids,
-		Items: tfhelper.JSONStringOrNull(result.GetData()),
+	// Build ID list
+	ids := make([]types.String, 0, len(parsed.Data))
+	for _, template := range parsed.Data {
+		ids = append(ids, types.StringValue(template.Id))
 	}
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+
+	result := firewallTemplatesModel{
+		IDs:   ids,
+		Items: types.StringValue(string(rawJSON)),
+	}
+	resp.Diagnostics.Append(resp.State.Set(ctx, &result)...)
 }

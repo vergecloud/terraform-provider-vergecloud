@@ -213,6 +213,32 @@ func (c *Client) Get(ctx context.Context, path string, result any) error {
 	return nil
 }
 
+// GetRaw performs a GET request and returns raw JSON bytes (avoids SDK schema parsing).
+func (c *Client) GetRaw(ctx context.Context, path string) ([]byte, error) {
+	resp, err := c.makeRequest(ctx, "GET", path, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	defer func() {
+		closeErr := resp.Body.Close()
+		if closeErr != nil {
+			tflog.Warn(
+				ctx, "Failed to close response body", map[string]any{
+					"error": closeErr.Error(),
+				},
+			)
+		}
+	}()
+
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read response body: %w", err)
+	}
+
+	return body, nil
+}
+
 // Post performs a POST request.
 func (c *Client) Post(ctx context.Context, path string, body, result any) error {
 	resp, err := c.makeRequest(ctx, "POST", path, body)
