@@ -1,4 +1,3 @@
-// Package advancedlb implements VergeCloud advanced load balancer Terraform types.
 package advancedlb
 
 import (
@@ -12,7 +11,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	cdn "github.com/vergecloud/cdn-go-sdk"
+
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/client"
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/tfhelper"
 )
@@ -22,7 +21,7 @@ var (
 	_ resource.ResourceWithImportState = &advancedLoadBalancerResource{}
 )
 
-// AdvancedLoadBalancerResource manages a domain advanced load balancer.
+// AdvancedLoadBalancerResource manages Advanced load balancer.
 func AdvancedLoadBalancerResource() resource.Resource {
 	return &advancedLoadBalancerResource{}
 }
@@ -32,16 +31,9 @@ type advancedLoadBalancerResource struct {
 }
 
 type advancedLoadBalancerModel struct {
-	ID             types.String `tfsdk:"id"`
-	DomainName     types.String `tfsdk:"domain_name"`
-	Name           types.String `tfsdk:"name"`
-	Description    types.String `tfsdk:"description"`
-	SteeringMode   types.String `tfsdk:"steering_mode"`
-	AnswerMode     types.String `tfsdk:"answer_mode"`
-	RecordType     types.String `tfsdk:"record_type"`
-	FallbackPoolID types.String `tfsdk:"fallback_pool_id"`
-	Records        types.String `tfsdk:"records"`
-	Pools          types.String `tfsdk:"pools"`
+	ID         types.String `tfsdk:"id"`
+	DomainName types.String `tfsdk:"domain_name"`
+	// TODO(specgen): add the remaining attributes from the SDK model.
 }
 
 func (r *advancedLoadBalancerResource) Metadata(_ context.Context, req resource.MetadataRequest,
@@ -63,36 +55,10 @@ func (r *advancedLoadBalancerResource) Schema(_ context.Context, _ resource.Sche
 			},
 			"domain_name": schema.StringAttribute{
 				Required:            true,
-				MarkdownDescription: "Domain the advanced load balancer belongs to.",
+				MarkdownDescription: "Domain the Advanced load balancer belongs to.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 			},
-			"name": schema.StringAttribute{
-				Required:            true,
-				MarkdownDescription: "Advanced load balancer name.",
-			},
-			"description": schema.StringAttribute{
-				Optional:            true,
-				MarkdownDescription: "Free-form description.",
-			},
-			"steering_mode": schema.StringAttribute{
-				Required:            true,
-				MarkdownDescription: "Pool steering mode.",
-			},
-			"answer_mode": schema.StringAttribute{
-				Required:            true,
-				MarkdownDescription: "DNS answer mode.",
-			},
-			"record_type": schema.StringAttribute{
-				Required:            true,
-				MarkdownDescription: "DNS record family for every managed record and origin.",
-			},
-			"fallback_pool_id": schema.StringAttribute{
-				Computed:            true,
-				MarkdownDescription: "Identifier of the designated fallback pool.",
-				PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-			},
-			"records": tfhelper.JSONAttribute("Managed DNS records."),
-			"pools":   tfhelper.JSONAttribute("Pools with their origins."),
+			// TODO(specgen): declare the remaining attributes.
 		},
 	}
 }
@@ -114,33 +80,23 @@ func (r *advancedLoadBalancerResource) Create(ctx context.Context, req resource.
 ) {
 	var data advancedLoadBalancerModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
-	if resp.Diagnostics.HasError() {
-		return
-	}
 
-	write, err := expandAdvancedLoadBalancer(data)
-	if err != nil {
-		resp.Diagnostics.AddError("Invalid Configuration", err.Error())
+	if resp.Diagnostics.HasError() {
 		return
 	}
 
 	result, httpResp, err := r.client.SDK().AdvancedLoadBalancingAPI.
 		AdvancedLoadBalancersStore(r.client.AuthContext(ctx), data.DomainName.ValueString()).
-		AdvancedLoadBalancerWrite(write).
 		Execute()
 	if err != nil {
-		resp.Diagnostics.AddError(
-			"Client Error",
-			fmt.Sprintf(
-				"Unable to create advanced load balancer: %s",
-				client.SDKError(err, httpResp),
-			),
-		)
+		resp.Diagnostics.AddError("Client Error",
+			fmt.Sprintf("Unable to create Advanced load balancer: %s", client.SDKError(err, httpResp)))
+
 		return
 	}
 
-	detail := result.GetData()
-	flattenAdvancedLoadBalancer(&detail, &data)
+	created := result.GetData()
+	flattenAdvancedLoadBalancer(&created, &data)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -149,16 +105,13 @@ func (r *advancedLoadBalancerResource) Read(ctx context.Context, req resource.Re
 ) {
 	var data advancedLoadBalancerModel
 	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
 	result, httpResp, err := r.client.SDK().AdvancedLoadBalancingAPI.
-		AdvancedLoadBalancersShow(
-			r.client.AuthContext(ctx),
-			data.DomainName.ValueString(),
-			data.ID.ValueString(),
-		).
+		AdvancedLoadBalancersShow(r.client.AuthContext(ctx), data.DomainName.ValueString(), data.ID.ValueString()).
 		Execute()
 	if err != nil {
 		sdkErr := client.SDKError(err, httpResp)
@@ -167,15 +120,13 @@ func (r *advancedLoadBalancerResource) Read(ctx context.Context, req resource.Re
 			return
 		}
 
-		resp.Diagnostics.AddError(
-			"Client Error",
-			fmt.Sprintf("Unable to read advanced load balancer: %s", sdkErr),
-		)
+		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to read Advanced load balancer: %s", sdkErr))
+
 		return
 	}
 
-	detail := result.GetData()
-	flattenAdvancedLoadBalancer(&detail, &data)
+	current := result.GetData()
+	flattenAdvancedLoadBalancer(&current, &data)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -184,37 +135,23 @@ func (r *advancedLoadBalancerResource) Update(ctx context.Context, req resource.
 ) {
 	var data advancedLoadBalancerModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
-	write, err := expandAdvancedLoadBalancer(data)
-	if err != nil {
-		resp.Diagnostics.AddError("Invalid Configuration", err.Error())
-		return
-	}
-
 	result, httpResp, err := r.client.SDK().AdvancedLoadBalancingAPI.
-		AdvancedLoadBalancersUpdate(
-			r.client.AuthContext(ctx),
-			data.DomainName.ValueString(),
-			data.ID.ValueString(),
-		).
-		AdvancedLoadBalancerWrite(write).
+		AdvancedLoadBalancersUpdate(r.client.AuthContext(ctx), data.DomainName.ValueString(), data.ID.ValueString()).
 		Execute()
 	if err != nil {
-		resp.Diagnostics.AddError(
-			"Client Error",
-			fmt.Sprintf(
-				"Unable to update advanced load balancer: %s",
-				client.SDKError(err, httpResp),
-			),
-		)
+		resp.Diagnostics.AddError("Client Error",
+			fmt.Sprintf("Unable to update Advanced load balancer: %s", client.SDKError(err, httpResp)))
+
 		return
 	}
 
-	detail := result.GetData()
-	flattenAdvancedLoadBalancer(&detail, &data)
+	updated := result.GetData()
+	flattenAdvancedLoadBalancer(&updated, &data)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -223,16 +160,13 @@ func (r *advancedLoadBalancerResource) Delete(ctx context.Context, req resource.
 ) {
 	var data advancedLoadBalancerModel
 	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
 	_, httpResp, err := r.client.SDK().AdvancedLoadBalancingAPI.
-		AdvancedLoadBalancersDestroy(
-			r.client.AuthContext(ctx),
-			data.DomainName.ValueString(),
-			data.ID.ValueString(),
-		).
+		AdvancedLoadBalancersDestroy(r.client.AuthContext(ctx), data.DomainName.ValueString(), data.ID.ValueString()).
 		Execute()
 	if err != nil {
 		sdkErr := client.SDKError(err, httpResp)
@@ -240,24 +174,16 @@ func (r *advancedLoadBalancerResource) Delete(ctx context.Context, req resource.
 			return
 		}
 
-		resp.Diagnostics.AddError(
-			"Client Error",
-			fmt.Sprintf("Unable to delete advanced load balancer: %s", sdkErr),
-		)
+		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to delete Advanced load balancer: %s", sdkErr))
 	}
 }
 
-func (r *advancedLoadBalancerResource) ImportState(
-	ctx context.Context,
-	req resource.ImportStateRequest,
+func (r *advancedLoadBalancerResource) ImportState(ctx context.Context, req resource.ImportStateRequest,
 	resp *resource.ImportStateResponse,
 ) {
 	parts := strings.Split(req.ID, ":")
 	if len(parts) != 2 || parts[0] == "" || parts[1] == "" {
-		resp.Diagnostics.AddError(
-			"Invalid Import ID",
-			"Expected import ID in the form domain_name:advanced_load_balancer_id",
-		)
+		resp.Diagnostics.AddError("Invalid Import ID", "Expected import ID in the form domain_name:id")
 		return
 	}
 
@@ -265,46 +191,8 @@ func (r *advancedLoadBalancerResource) ImportState(
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), parts[1])...)
 }
 
-func expandAdvancedLoadBalancer(
-	data advancedLoadBalancerModel,
-) (cdn.AdvancedLoadBalancerWrite, error) {
-	write := cdn.AdvancedLoadBalancerWrite{
-		Name:         data.Name.ValueString(),
-		SteeringMode: data.SteeringMode.ValueString(),
-		AnswerMode:   data.AnswerMode.ValueString(),
-		RecordType:   data.RecordType.ValueString(),
-	}
-
-	if description := tfhelper.StringPtr(data.Description); description != nil {
-		write.Description = *cdn.NewNullableString(description)
-	}
-
-	if err := tfhelper.UnmarshalJSON(data.Records, &write.Records); err != nil {
-		return write, err
-	}
-
-	if err := tfhelper.UnmarshalJSON(data.Pools, &write.Pools); err != nil {
-		return write, err
-	}
-
-	return write, nil
-}
-
-func flattenAdvancedLoadBalancer(
-	lb *cdn.AdvancedLoadBalancerDetail,
-	data *advancedLoadBalancerModel,
-) {
-	if lb == nil {
-		return
-	}
-
-	data.ID = tfhelper.StringValue(lb.Id)
-	data.Name = tfhelper.StringValue(lb.Name)
-	data.Description = tfhelper.NullableStringValue(lb.Description)
-	data.SteeringMode = tfhelper.StringValue(lb.SteeringMode)
-	data.AnswerMode = tfhelper.StringValue(lb.AnswerMode)
-	data.RecordType = tfhelper.StringValue(lb.RecordType)
-	data.FallbackPoolID = tfhelper.NullableStringValue(lb.FallbackPoolId)
-	data.Records = tfhelper.JSONStringOrNull(lb.Records)
-	data.Pools = tfhelper.JSONStringOrNull(lb.Pools)
+// TODO(specgen): replace any with the concrete SDK model and map every field.
+func flattenAdvancedLoadBalancer(src any, data *advancedLoadBalancerModel) {
+	_ = src
+	_ = data
 }

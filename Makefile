@@ -23,26 +23,16 @@ install: build
 	mkdir -p $(TERRAFORM_PLUGINS_DIR)/$(REGISTRY_HOSTNAME)/$(NAMESPACE)/$(PROVIDER_TYPE)/$(VERSION)/$(GOOS)_$(GOARCH)
 	cp $(BINARY_NAME) $(TERRAFORM_PLUGINS_DIR)/$(REGISTRY_HOSTNAME)/$(NAMESPACE)/$(PROVIDER_TYPE)/$(VERSION)/$(GOOS)_$(GOARCH)/
 
-# ===== Code Generation (from openapi.yaml) =====
+# ===== Code Generation =====
 
-## Generate provider code from OpenAPI (check for gaps)
-.PHONY: generate
-generate: spec-check
-
-## Audit SDK coverage against provider_spec.yaml
-.PHONY: spec-check
-spec-check:
-	@go run ./tools/specgen check -spec provider_spec.yaml -root .
-
-## Scaffold missing resources/data-sources from SDK
-.PHONY: spec-scaffold
-spec-scaffold:
-	@go run ./tools/specgen scaffold -spec provider_spec.yaml -root .
-
-## List all SDK operations (discovery)
-.PHONY: spec-list
-spec-list:
-	@go run ./tools/specgen list -spec provider_spec.yaml
+## Add new resource/data-source (copy existing pattern in internal/service/)
+.PHONY: new-resource
+new-resource:
+	@echo "To add a new resource:"
+	@echo "1. Copy internal/service/{existing}/*_resource.go to new package"
+	@echo "2. Update SDK method calls to match API"
+	@echo "3. Register in internal/provider/provider.go Resources() slice"
+	@echo "4. Run 'make fmt && make lint && make build'"
 
 # ===== Documentation =====
 
@@ -93,9 +83,9 @@ sec:
 vuln:
 	govulncheck ./...
 
-## Run all checks (fmt, lint, test, spec-check)
+## Run all checks (fmt, lint, test, build)
 .PHONY: check
-check: fmt lint test spec-check
+check: fmt lint test build
 
 # ===== Maintenance =====
 

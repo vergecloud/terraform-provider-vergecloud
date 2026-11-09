@@ -18,7 +18,10 @@ func JSONAttribute(description string) schema.StringAttribute {
 }
 
 // JSONAttributeWithModifiers returns a JSON string attribute with plan modifiers for resilience.
-func JSONAttributeWithModifiers(description string, mods ...planmodifier.String) schema.StringAttribute {
+func JSONAttributeWithModifiers(
+	description string,
+	mods ...planmodifier.String,
+) schema.StringAttribute {
 	// Default: use UseStateForUnknown() to accept API-side changes
 	if len(mods) == 0 {
 		mods = []planmodifier.String{stringplanmodifier.UseStateForUnknown()}

@@ -6,19 +6,26 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/types"
+
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/client"
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/tfhelper"
 )
 
 var _ datasource.DataSource = &advancedLoadBalancerDataSource{}
 
-// AdvancedLoadBalancerDataSource reads a single advanced load balancer.
+// AdvancedLoadBalancerDataSource reads Advanced load balancer.
 func AdvancedLoadBalancerDataSource() datasource.DataSource {
 	return &advancedLoadBalancerDataSource{}
 }
 
 type advancedLoadBalancerDataSource struct {
 	client *client.Client
+}
+
+type advancedLoadBalancerDataSourceModel struct {
+	DomainName types.String `tfsdk:"domain_name"`
+	Items      types.String `tfsdk:"items"`
 }
 
 func (d *advancedLoadBalancerDataSource) Metadata(_ context.Context, req datasource.MetadataRequest,
@@ -31,60 +38,26 @@ func (d *advancedLoadBalancerDataSource) Schema(_ context.Context, _ datasource.
 	resp *datasource.SchemaResponse,
 ) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "Read a VergeCloud advanced load balancer.",
+		MarkdownDescription: "Read Advanced load balancer for a VergeCloud domain.",
 		Attributes: map[string]schema.Attribute{
-			"id": schema.StringAttribute{
-				Required:            true,
-				MarkdownDescription: "Advanced load balancer identifier.",
-			},
 			"domain_name": schema.StringAttribute{
 				Required:            true,
-				MarkdownDescription: "Domain the advanced load balancer belongs to.",
+				MarkdownDescription: "Domain to read Advanced load balancer for.",
 			},
-			"name": schema.StringAttribute{
+			"items": schema.StringAttribute{
 				Computed:            true,
-				MarkdownDescription: "Advanced load balancer name.",
-			},
-			"description": schema.StringAttribute{
-				Computed:            true,
-				MarkdownDescription: "Free-form description.",
-			},
-			"steering_mode": schema.StringAttribute{
-				Computed:            true,
-				MarkdownDescription: "Pool steering mode.",
-			},
-			"answer_mode": schema.StringAttribute{
-				Computed:            true,
-				MarkdownDescription: "DNS answer mode.",
-			},
-			"record_type": schema.StringAttribute{
-				Computed:            true,
-				MarkdownDescription: "DNS record family.",
-			},
-			"fallback_pool_id": schema.StringAttribute{
-				Computed:            true,
-				MarkdownDescription: "Identifier of the designated fallback pool.",
-			},
-			"records": schema.StringAttribute{
-				Computed:            true,
-				MarkdownDescription: "Managed DNS records (JSON).",
-			},
-			"pools": schema.StringAttribute{
-				Computed:            true,
-				MarkdownDescription: "Pools with their origins (JSON).",
+				MarkdownDescription: "Raw JSON payload returned by the API.",
 			},
 		},
 	}
 }
 
-func (d *advancedLoadBalancerDataSource) Configure(
-	_ context.Context,
-	req datasource.ConfigureRequest,
+func (d *advancedLoadBalancerDataSource) Configure(_ context.Context, req datasource.ConfigureRequest,
 	resp *datasource.ConfigureResponse,
 ) {
 	apiClient, err := tfhelper.ClientFromProviderData(req.ProviderData)
 	if err != nil {
-		resp.Diagnostics.AddError("Unexpected Data Source Configure Type", err.Error())
+		resp.Diagnostics.AddError("Unexpected DataSource Configure Type", err.Error())
 		return
 	}
 
@@ -94,31 +67,23 @@ func (d *advancedLoadBalancerDataSource) Configure(
 func (d *advancedLoadBalancerDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 	resp *datasource.ReadResponse,
 ) {
-	var data advancedLoadBalancerModel
+	var data advancedLoadBalancerDataSourceModel
 	resp.Diagnostics.Append(req.Config.Get(ctx, &data)...)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
 	result, httpResp, err := d.client.SDK().AdvancedLoadBalancingAPI.
-		AdvancedLoadBalancersShow(
-			d.client.AuthContext(ctx),
-			data.DomainName.ValueString(),
-			data.ID.ValueString(),
-		).
+		AdvancedLoadBalancersShow(d.client.AuthContext(ctx), data.DomainName.ValueString()).
 		Execute()
 	if err != nil {
-		resp.Diagnostics.AddError(
-			"Client Error",
-			fmt.Sprintf(
-				"Unable to read advanced load balancer: %s",
-				client.SDKError(err, httpResp),
-			),
-		)
+		resp.Diagnostics.AddError("Client Error",
+			fmt.Sprintf("Unable to read Advanced load balancer: %s", client.SDKError(err, httpResp)))
+
 		return
 	}
 
-	detail := result.GetData()
-	flattenAdvancedLoadBalancer(&detail, &data)
+	data.Items = tfhelper.JSONStringOrNull(result.GetData())
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }

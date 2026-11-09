@@ -195,6 +195,44 @@ See `make help` for complete list of targets.
 4. **Generate docs**: `make docs`
 5. **Full validation**: `make check`
 
+### Adding New Resources
+
+This provider follows the **Cloudflare pattern**: resources wrap the auto-generated SDK without custom scaffolding.
+
+**To add a new resource:**
+
+1. **Copy existing resource** from `internal/service/{package}/`:
+```bash
+cp internal/service/dns/dns_record_resource.go internal/service/newservice/new_resource.go
+```
+
+2. **Update the new resource** to match your API:
+   - Replace SDK method calls with the ones for your resource
+   - Update schema attributes from API response structure
+   - Implement Create/Read/Update/Delete logic
+
+3. **Register in provider** (`internal/provider/provider.go`):
+```go
+// Add import
+"github.com/vergecloud/terraform-provider-vergecloud/internal/service/newservice"
+
+// Add to Resources()
+newservice.NewResource,
+```
+
+4. **Test and document:**
+```bash
+make fmt && make lint && make build
+make docs  # Auto-generate docs from schema
+make test
+```
+
+**Resource template pattern** (copy from `dns_record_resource.go`):
+- Schema definition from SDK types
+- CRUD operations calling SDK methods
+- Error handling and retries (handled by SDK client)
+- Attributes mapped 1:1 from API response
+
 ### Project Structure
 
 ```
@@ -215,43 +253,34 @@ Resources are organized by their SDK operation tags for clarity and maintainabil
 
 ## 🔄 Syncing with SDK Updates
 
-When the [cdn-go-sdk](https://github.com/vergecloud/cdn-go-sdk) is updated, regenerate the provider:
+When the [cdn-go-sdk](https://github.com/vergecloud/cdn-go-sdk) is updated:
 
-### Step-by-Step Workflow
+```bash
+go get -u github.com/vergecloud/cdn-go-sdk && go mod tidy
+```
 
-1. **Update the SDK dependency:**
-   ```bash
-   go get -u github.com/vergecloud/cdn-go-sdk && go mod tidy
-   ```
+Then add new resources following the **copy-paste pattern** above. The SDK update brings new API methods; wrap them as Terraform resources.
 
-2. **Audit SDK coverage:**
-   ```bash
-   # See what changed
-   make spec-list          # List all SDK operations
-   make spec-check         # Audit what's covered vs uncovered
-   ```
+**Workflow:**
+1. Update SDK: `go get -u github.com/vergecloud/cdn-go-sdk`
+2. Check SDK docs for new methods
+3. Add resources by copying existing templates
+4. Implement CRUD calls to new SDK methods
+5. Test: `make fmt && make lint && make build && make test`
+   - Add tests and examples
 
-3. **Generate stubs for new operations (if any):**
-   ```bash
-   make spec-scaffold      # Generate resource/data-source stubs
-   ```
+5. **Update provider registration:**
+   - Edit `internal/provider/provider.go`
+   - Add generated resources to `.Resources()` slice
+   - Add generated data sources to `.DataSources()` slice
+   - (PRs can auto-update this; see GitHub Workflow section)
 
-4. **Implement new resources:**
-   - Edit generated files in `internal/service/<tag>/`
-   - Add Create, Read, Update, Delete logic
-   - Write tests
-   - Add examples
-
-5. **Update the coverage contract:**
-   - Edit `provider_spec.yaml` to map new operations
-   - Document ignored operations with rationale
-
-6. **Validate everything:**
+6. **Validate and commit:**
    ```bash
    make fmt        # Format code
    make lint       # Lint
    make test       # Unit tests
-   make docs       # Generate docs
+   make docs       # Generate Terraform docs
    make check      # All checks
    ```
 
@@ -376,48 +405,23 @@ For local provider testing without installing to Terraform plugins directory:
 
 ---
 
-## 📝 Code Generation
-
-The `tools/specgen` tool generates resource boilerplate from the SDK's OpenAPI specification.
-
-### Commands
-
-```bash
-# List all SDK operations
-make spec-list
-
-# Audit coverage (check for uncovered operations)
-make spec-check
-
-# Generate stubs for uncovered operations
-make spec-scaffold
-
-# Generate (alias for spec-check)
-make generate
-```
-
-The tool:
-- Reads `provider_spec.yaml` contract
-- Compares against SDK's OpenAPI operations
-- Reports gaps or generates stubs
-- Ensures no SDK operation is accidentally ignored
-
----
-
 ## 🔍 Troubleshooting
 
-### "spec-check: version mismatch"
+### Build fails with "cannot find package"
 
-The `sdk_version` in `provider_spec.yaml` doesn't match `go.mod`.
-
-**Fix:**
+**Fix:** Update go.mod and verify imports:
 ```bash
-# Check current SDK version
-grep "cdn-go-sdk" go.mod
-
-# Update provider_spec.yaml
-# sdk_version: v1.70.4-beta.0  ← update to match
+go mod tidy
+make build
 ```
+
+### Resource CRUD logic missing
+
+Resources are templates wrapping SDK methods. Check existing resource in `internal/service/dns/dns_record_resource.go` for the pattern to follow.
+
+### New SDK methods not auto-wired
+
+There's no auto-scaffolding—follow the copy-paste pattern to add resources. See "Adding New Resources" section above.
 
 ### "uncovered operation(s)"
 

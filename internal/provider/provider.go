@@ -11,7 +11,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/client"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/service/advancedlb"
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/service/delivery"
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/service/dns"
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/service/domain"
@@ -116,8 +115,6 @@ func (p *VergeCloudProvider) Resources(_ context.Context) []func() resource.Reso
 		loadbalancer.LoadBalancerPoolResource,
 		loadbalancer.LoadBalancerOriginResource,
 		loadbalancer.LoadBalancerSettingsResource,
-		advancedlb.AdvancedLoadBalancerResource,
-		advancedlb.AdvancedLoadBalancerHealthCheckResource,
 		// Security
 		security.FirewallRuleResource,
 		security.FirewallSettingsResource,
@@ -154,10 +151,6 @@ func (p *VergeCloudProvider) DataSources(_ context.Context) []func() datasource.
 		loadbalancer.LoadBalancerOriginsDataSource,
 		loadbalancer.LoadBalancerSettingsDataSource,
 		loadbalancer.LoadBalancerRegionsDataSource,
-		advancedlb.AdvancedLoadBalancerDataSource,
-		advancedlb.AdvancedLoadBalancersDataSource,
-		advancedlb.AdvancedLoadBalancerHealthCheckReportsDataSource,
-		advancedlb.AdvancedLoadBalancerHealthStatusHistoryDataSource,
 		// Security
 		security.FirewallRuleDataSource,
 		security.FirewallRulesDataSource,
