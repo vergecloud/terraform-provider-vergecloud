@@ -17,12 +17,12 @@ WAF package added to a VergeCloud domain.
 ### Required
 
 - `domain_name` (String) Domain the package belongs to.
-- `name` (String) Package identifier to add to the domain (for example `new-default`).
 
 ### Optional
 
 - `disabled_rules` (List of String) Rule IDs disabled on this domain package.
 - `disabled_rulesets` (List of String) Ruleset IDs disabled on this domain package.
+- `name` (String) Package identifier to add to the domain (for example `new-default`).
 - `params` (String) Package parameters object, see the VergeCloud API reference. (JSON)
 - `waf_provider` (String) Package provider object, see the VergeCloud API reference. (JSON)
 

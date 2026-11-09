@@ -72,8 +72,8 @@ func (d *wafPresetsDataSource) Read(ctx context.Context, _ datasource.ReadReques
 	if err != nil {
 		// Gracefully handle timeouts or API errors: return empty list instead of failing
 		data := wafPresetsModel{
-			IDs:    []types.String{},
-			Items:  types.StringValue("[]"),
+			IDs:   []types.String{},
+			Items: types.StringValue("[]"),
 		}
 		resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 		return

@@ -385,13 +385,13 @@ func (r *pageRuleResource) buildPageRuleCacheAttributes() map[string]schema.Attr
 			MarkdownDescription: "Cache max age (e.g., '1h', '1d', '1w')",
 		},
 		"cache_browser": schema.StringAttribute{
-		Optional:            true,
-		Computed:            true,
-		MarkdownDescription: "Browser cache TTL",
-		PlanModifiers: []planmodifier.String{
-			stringplanmodifier.UseStateForUnknown(),
+			Optional:            true,
+			Computed:            true,
+			MarkdownDescription: "Browser cache TTL",
+			PlanModifiers: []planmodifier.String{
+				stringplanmodifier.UseStateForUnknown(),
+			},
 		},
-	},
 		"origin_cache_control": schema.BoolAttribute{
 			Optional:            true,
 			Computed:            true,
@@ -410,21 +410,21 @@ func (r *pageRuleResource) buildPageRuleOtherAttributes() map[string]schema.Attr
 			MarkdownDescription: "Enable WAF for this page rule",
 		},
 		"cors_header": schema.StringAttribute{
-		Optional:            true,
-		Computed:            true,
-		MarkdownDescription: "CORS header configuration",
-		PlanModifiers: []planmodifier.String{
-			stringplanmodifier.UseStateForUnknown(),
+			Optional:            true,
+			Computed:            true,
+			MarkdownDescription: "CORS header configuration",
+			PlanModifiers: []planmodifier.String{
+				stringplanmodifier.UseStateForUnknown(),
+			},
 		},
-	},
-	"rewrite_url": schema.StringAttribute{
-		Optional:            true,
-		Computed:            true,
-		MarkdownDescription: "URL rewrite pattern",
-		PlanModifiers: []planmodifier.String{
-			stringplanmodifier.UseStateForUnknown(),
+		"rewrite_url": schema.StringAttribute{
+			Optional:            true,
+			Computed:            true,
+			MarkdownDescription: "URL rewrite pattern",
+			PlanModifiers: []planmodifier.String{
+				stringplanmodifier.UseStateForUnknown(),
+			},
 		},
-	},
 		"load_balancer": schema.StringAttribute{
 			Optional:            true,
 			MarkdownDescription: "Load balancer ID to use for this page rule",

@@ -69,13 +69,13 @@ func (r *loadBalancerResource) Schema(_ context.Context, _ resource.SchemaReques
 				MarkdownDescription: "Load balancer name.",
 			},
 			"description": schema.StringAttribute{
-			Optional:            true,
-			Computed:            true,
-			MarkdownDescription: "Free-form description.",
-			PlanModifiers: []planmodifier.String{
-				stringplanmodifier.UseStateForUnknown(),
+				Optional:            true,
+				Computed:            true,
+				MarkdownDescription: "Free-form description.",
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
 			},
-		},
 			"status": schema.BoolAttribute{
 				Optional:            true,
 				Computed:            true,

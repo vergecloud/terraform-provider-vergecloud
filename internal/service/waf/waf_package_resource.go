@@ -66,13 +66,13 @@ func (r *wafPackageResource) Schema(_ context.Context, _ resource.SchemaRequest,
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 			},
 			"name": schema.StringAttribute{
-			Optional:            true,
-			Computed:            true,
-			MarkdownDescription: "Package identifier to add to the domain (for example `new-default`).",
-			PlanModifiers: []planmodifier.String{
-				stringplanmodifier.UseStateForUnknown(),
+				Optional:            true,
+				Computed:            true,
+				MarkdownDescription: "Package identifier to add to the domain (for example `new-default`).",
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
 			},
-		},
 			"waf_provider": tfhelper.JSONAttribute(
 				"Package provider object, see the VergeCloud API reference.",
 			),

@@ -36,6 +36,7 @@ Read-Only:
 - `content` (String) The content of the DNS record.
 - `id` (String) The ID of the DNS record.
 - `name` (String) The name of the DNS record.
+- `priority` (Number) The priority of the DNS record (for MX/SRV records).
 - `ttl` (Number) The TTL of the DNS record.
 - `type` (String) The type of the DNS record.
 
