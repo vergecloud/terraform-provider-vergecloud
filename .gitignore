@@ -54,6 +54,9 @@ coverage.html
 .env.*
 !.env.example
 
+# Live test environment (terragrunt)
+/test-live/
+
 # Editor and OS files
 .idea/
 .vscode/
