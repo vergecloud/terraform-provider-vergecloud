@@ -43,7 +43,7 @@ jobs:
       version: ${{ steps.version.outputs.version }}
       is_prerelease: ${{ steps.version.outputs.is_prerelease }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Determine version
@@ -81,7 +81,7 @@ jobs:
     needs: validate
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - uses: ./.github/actions/setup-go-private
         with:
@@ -107,7 +107,7 @@ jobs:
     needs: [validate, test]
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           # Allow goreleaser to access older tag information.
           fetch-depth: 0
@@ -166,7 +166,7 @@ jobs:
     if: always() && needs.goreleaser.result == 'success'
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Trigger Terraform Registry Sync
         if: needs.validate.outputs.is_prerelease == 'false'
         run: |
@@ -185,7 +185,7 @@ jobs:
 
       - name: Notify team
         if: needs.validate.outputs.is_prerelease == 'false'
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           script: |
             const version = '${{ needs.validate.outputs.version }}';
@@ -204,7 +204,7 @@ jobs:
     if: always() && needs.goreleaser.result == 'success'
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-go-private
         with:
           go-version: ${{ env.GO_VERSION }}
