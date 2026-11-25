@@ -24,16 +24,16 @@ provider "vergecloud" {
 }
 
 # Look up a domain already added to the account
-data "vergecloud_domain" "example" {
-  name = "example.com"
+data "vergecloud_domains" "example" {
+  domain = "example.com"
 }
 
 # Create a DNS record
-resource "vergecloud_dns_record" "www" {
-  domain_name = data.vergecloud_domain.example.name
-  name        = "www"
-  type        = "A"
-  content     = "192.0.2.1"
-  ttl         = 300
-  cloud       = true
+resource "vergecloud_dns_records" "www" {
+  domain = data.vergecloud_domains.example.domain
+  name   = "www"
+  type   = "A"
+  value  = jsonencode([{ ip = "192.0.2.1" }])
+  ttl    = 300
+  cloud  = true
 }
