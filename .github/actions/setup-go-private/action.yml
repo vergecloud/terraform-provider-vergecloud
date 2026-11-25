@@ -16,6 +16,8 @@ runs:
     - uses: actions/setup-go@v5
       with:
         go-version: ${{ inputs.go-version }}
+        # Self-hosted runners keep an old cached 1.26.x; fetch the newest patch (stdlib vuln fixes).
+        check-latest: true
         cache: false
 
     - name: Configure Go module fetch

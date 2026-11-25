@@ -2,6 +2,8 @@ module github.com/vergecloud/terraform-provider-vergecloud
 
 go 1.26.0
 
+toolchain go1.26.11
+
 require (
 	github.com/hashicorp/terraform-plugin-framework v1.16.1
 	github.com/hashicorp/terraform-plugin-go v0.29.0
