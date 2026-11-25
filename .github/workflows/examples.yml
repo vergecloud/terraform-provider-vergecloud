@@ -66,5 +66,5 @@ jobs:
           EOF
           find examples -name '*.tf' -exec dirname {} \; | sort -u | while read -r dir; do
             echo "Validating ${dir}"
-            (cd "${dir}" && terraform init -backend=false -input=false && terraform validate)
+            (cd "${dir}" && terraform validate)
           done
