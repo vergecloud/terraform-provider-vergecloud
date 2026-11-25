@@ -245,12 +245,35 @@ jobs:
       - name: Run integration tests
         run: |
           # Test provider compilation and basic functionality
-          go build -o terraform-provider-vergecloud
-          # Test provider can be loaded by Terraform
-          echo 'terraform { required_providers { vergecloud = { source = "vergecloud/vergecloud" } } }' > test.tf
-          terraform init -plugin-dir=.
+          mkdir -p "${RUNNER_TEMP}/providers" "${RUNNER_TEMP}/it"
+          go build -o "${RUNNER_TEMP}/providers/terraform-provider-vergecloud"
+          # Test provider can be loaded by Terraform (dev_overrides: no init, no registry)
+          cat > "${RUNNER_TEMP}/terraform.rc" <<EOF
+          provider_installation {
+            dev_overrides {
+              "vergecloud/vergecloud" = "${RUNNER_TEMP}/providers"
+            }
+            direct {}
+          }
+          EOF
+          cat > "${RUNNER_TEMP}/it/test.tf" <<EOF
+          terraform {
+            required_providers {
+              vergecloud = {
+                source = "vergecloud/vergecloud"
+              }
+            }
+          }
+
+          provider "vergecloud" {
+            endpoint = "https://example.invalid"
+            api_key  = "dummy"
+          }
+          EOF
+          cd "${RUNNER_TEMP}/it"
+          terraform validate
         env:
-          TF_CLI_CONFIG_FILE: /dev/null
+          TF_CLI_CONFIG_FILE: ${{ runner.temp }}/terraform.rc
 
   # Summary job that depends on all others
   ci-success:
