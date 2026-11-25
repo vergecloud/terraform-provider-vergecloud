@@ -25,14 +25,20 @@ install: build
 
 # ===== Code Generation =====
 
-## Add new resource/data-source (copy existing pattern in internal/service/)
-.PHONY: new-resource
-new-resource:
-	@echo "To add a new resource:"
-	@echo "1. Copy internal/service/{existing}/*_resource.go to new package"
-	@echo "2. Update SDK method calls to match API"
-	@echo "3. Register in internal/provider/provider.go Resources() slice"
-	@echo "4. Run 'make fmt && make lint && make build'"
+## Regenerate internal/sources/cdn from the cdn-api spec (siblings: ../cdn-api, ../platform-blueprints)
+CDN_API ?= ../cdn-api
+GEN_MAKEFILE ?= ../platform-blueprints/ci-templates/generate-clients/Makefile
+.PHONY: generate
+generate:
+	cd $(CDN_API) && $(MAKE) -f $(abspath $(GEN_MAKEFILE)) terraform SPEC=docs/v1.openapi.yml PACKAGE_NAME=cdn
+	rsync -a --delete $(CDN_API)/.generated/terraform-provider-vergecloud/internal/sources/cdn/ internal/sources/cdn/
+
+## Regenerate, then fail on broken/duplicate/unusable generated resources (CI gate)
+.PHONY: validate-generated
+validate-generated: generate
+	go build ./...
+	go vet ./internal/sources/...
+	go test ./internal/provider -run 'TestGenerated'
 
 # ===== Documentation =====
 

@@ -2,12 +2,12 @@
 page_title: "vergecloud_advanced_load_balancers Data Source - terraform-provider-vergecloud"
 subcategory: ""
 description: |-
-  List advanced load balancers for a VergeCloud domain.
+  Fetches a advanced_load_balancers data source.
 ---
 
 # vergecloud_advanced_load_balancers (Data Source)
 
-List advanced load balancers for a VergeCloud domain.
+Fetches a advanced_load_balancers data source.
 
 
 
@@ -16,10 +16,19 @@ List advanced load balancers for a VergeCloud domain.
 
 ### Required
 
-- `domain_name` (String) Domain to list advanced load balancers for.
+- `domain` (String) Domain name
 
 ### Read-Only
 
-- `ids` (List of String) Advanced load balancer IDs.
-- `items` (String) Advanced load balancers as a JSON array.
+- `answer_mode` (String)
+- `created_at` (String)
+- `description` (String)
+- `fallback_pool_id` (String)
+- `id` (String) The ID of this resource.
+- `name` (String)
+- `pools` (String) JSON-encoded value (use jsonencode).
+- `record_type` (String) The single DNS family for every managed record and origin.
+- `records` (String) JSON-encoded value (use jsonencode).
+- `steering_mode` (String)
+- `updated_at` (String)
 

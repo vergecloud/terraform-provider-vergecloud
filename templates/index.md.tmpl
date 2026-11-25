@@ -1,5 +1,4 @@
 ---
-layout: ""
 page_title: "VergeCloud Provider"
 description: |-
   The VergeCloud provider is used to interact with VergeCloud resources.

@@ -2,12 +2,12 @@
 page_title: "vergecloud_load_balancers Data Source - terraform-provider-vergecloud"
 subcategory: ""
 description: |-
-  List load balancers for a VergeCloud domain.
+  Fetches a load_balancers data source.
 ---
 
 # vergecloud_load_balancers (Data Source)
 
-List load balancers for a VergeCloud domain.
+Fetches a load_balancers data source.
 
 
 
@@ -16,10 +16,16 @@ List load balancers for a VergeCloud domain.
 
 ### Required
 
-- `domain_name` (String) Domain to list load balancers for.
+- `domain` (String) Domain name
 
 ### Read-Only
 
-- `ids` (List of String) Load balancer IDs.
-- `items` (String) Load balancers as a JSON array.
+- `created_at` (String)
+- `description` (String)
+- `id` (String) The ID of this resource.
+- `method` (String)
+- `name` (String)
+- `status` (Boolean)
+- `time_slice` (String) Human friendly time duration for which a pool will uninterruptedly be selected in cluster_rr strategy, i.e. pools will switch once every time slice.
+- `updated_at` (String)
 

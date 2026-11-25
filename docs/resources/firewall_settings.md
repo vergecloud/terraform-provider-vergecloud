@@ -2,12 +2,12 @@
 page_title: "vergecloud_firewall_settings Resource - terraform-provider-vergecloud"
 subcategory: ""
 description: |-
-  Domain-level firewall settings.
+  Manages a firewall_settings resource.
 ---
 
 # vergecloud_firewall_settings (Resource)
 
-Domain-level firewall settings.
+Manages a firewall_settings resource.
 
 
 
@@ -16,18 +16,17 @@ Domain-level firewall settings.
 
 ### Required
 
-- `domain_name` (String)
+- `domain` (String) Domain name
 
 ### Optional
 
 - `default_action` (String)
-- `default_action_details` (String) Default action details object. (JSON)
-- `is_enabled` (Boolean)
-- `skip_global_firewall` (Boolean)
-- `skip_global_whitelist` (Boolean)
-- `verify_sni` (Boolean)
+- `default_action_details` (String) JSON-encoded value (use jsonencode).
+- `skip_global_firewall` (Boolean) Shows whether global firewall should be skipped for the domain or not
+- `skip_global_whitelist` (Boolean) Shows whether global whitelist should be skipped for the domain or not
+- `verify_sni` (Boolean) True to verify that SNI and hostname are equal
 
 ### Read-Only
 
-- `id` (String) The ID of this resource.
+- `is_enabled` (Boolean)
 

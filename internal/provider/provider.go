@@ -10,25 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/provider/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/client"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/service/advancedlb"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/service/aggregated_reports"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/service/caching"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/service/custom_pages"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/service/customer_domain"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/service/ddos"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/service/delivery"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/service/dns"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/service/dnsmanagement"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/service/domain"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/service/health_check"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/service/loadbalancer"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/service/org_firewall"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/service/reports"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/service/security"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/service/traffic"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/service/transport_layer_proxy"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/service/waf"
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/sources/cdn"
 )
 
 // Ensure VergeCloudProvider satisfies various provider interfaces.
@@ -46,6 +28,18 @@ type VergeCloudProvider struct {
 type VergeCloudProviderModel struct {
 	Endpoint types.String `tfsdk:"endpoint"`
 	APIKey   types.String `tfsdk:"api_key"`
+}
+
+// ProviderEndpoint implements the client.ProviderConfig accessor interface
+// generated sources use to build their own client from ProviderData.
+func (d *VergeCloudProviderModel) ProviderEndpoint() string {
+	return d.Endpoint.ValueString()
+}
+
+// ProviderAPIKey implements the client.ProviderConfig accessor interface
+// generated sources use to build their own client from ProviderData.
+func (d *VergeCloudProviderModel) ProviderAPIKey() string {
+	return d.APIKey.ValueString()
 }
 
 // Metadata sets the provider type name.
@@ -109,172 +103,23 @@ func (p *VergeCloudProvider) Configure(ctx context.Context, req provider.Configu
 		return
 	}
 
-	// Create and configure client
-	p.createAndConfigureClient(endpoint, apiKey, resp)
+	data.Endpoint = types.StringValue(endpoint)
+	data.APIKey = types.StringValue(apiKey)
+
+	// Each generated source builds its own client from this accessor
+	// interface via client.FromProviderData(req.ProviderData).
+	resp.DataSourceData = &data
+	resp.ResourceData = &data
 }
 
 // Resources returns the list of resources supported by this provider.
 func (p *VergeCloudProvider) Resources(_ context.Context) []func() resource.Resource {
-	return []func() resource.Resource{
-		// Health Check
-		health_check.ActiveHealthCheckResource,
-		// Advanced Load Balancing
-		advancedlb.AdvancedLoadBalancerResource,
-		advancedlb.PoolResource,
-		// Caching
-		caching.CachePurgeResource,
-		caching.PurgeTagsResource,
-		// DNS
-		dns.DNSRecordResource,
-		// Delivery
-		delivery.PageRuleResource,
-		delivery.CacheSettingsResource,
-		// Load balancing
-		loadbalancer.LoadBalancerResource,
-		loadbalancer.LoadBalancerPoolResource,
-		loadbalancer.LoadBalancerOriginResource,
-		loadbalancer.LoadBalancerSettingsResource,
-		// Security
-		security.FirewallRuleResource,
-		security.FirewallSettingsResource,
-		// WAF
-		waf.WafPackageResource,
-		waf.WafRuleResource,
-		waf.WafSettingsResource,
-		// Traffic
-		traffic.DdosRuleResource,
-		traffic.DdosSettingsResource,
-		traffic.HealthCheckResource,
-		traffic.RateLimitRuleResource,
-		traffic.RateLimitSettingsResource,
-	}
+	return cdn.Resources()
 }
 
 // DataSources returns the list of data sources supported by this provider.
 func (p *VergeCloudProvider) DataSources(_ context.Context) []func() datasource.DataSource {
-	return []func() datasource.DataSource{
-		// Aggregated Reports (Phase 3)
-		aggregated_reports.ReportsAggregatedChartsDataSource,
-		aggregated_reports.ReportsAggregatedDetailsDataSource,
-		aggregated_reports.ReportsAggregatedFiltersDataSource,
-		// Custom Pages (Phase 3)
-		custom_pages.CustomPagesShowDataSource,
-		custom_pages.CustomPagesFileShowDataSource,
-		custom_pages.CustomPagesUpdateDataSource,
-		custom_pages.CustomPagesFileDeleteDataSource,
-		custom_pages.CustomPagesFileUpdateDataSource,
-		// DDoS (Phase 3)
-		ddos.DdosRulesIndexDataSource,
-		ddos.DdosRulesShowDataSource,
-		ddos.DdosSettingsIndexDataSource,
-		ddos.DdosReprioritizeDataSource,
-		ddos.DdosRulesDestroyDataSource,
-		ddos.DdosRulesStoreDataSource,
-		ddos.DdosRulesUpdateDataSource,
-		ddos.DdosSettingsUpdateDataSource,
-		// DNS Management (Phase 3)
-		dnsmanagement.DnsRecordsIndexDataSource,
-		dnsmanagement.DnsRecordsShowDataSource,
-		dnsmanagement.DnsRecordsDestroyDataSource,
-		dnsmanagement.DnsRecordsCloudDataSource,
-		dnsmanagement.DnsRecordsStoreDataSource,
-		dnsmanagement.DnsRecordsUpdateDataSource,
-		dnsmanagement.DnsRecordsDnsSecShowDataSource,
-		dnsmanagement.DnsRecordsDnsSecUpdateDataSource,
-		dnsmanagement.DnsRecordsExportDataSource,
-		dnsmanagement.DnsRecordsImportDataSource,
-		// Domain (Phase 3)
-		domain.DomainsIndexDataSource,
-		domain.DomainsStoreDataSource,
-		domain.DomainsCloneDataSource,
-		domain.DomainsDestroyDataSource,
-		domain.DomainsCnameSetupCheckDataSource,
-		domain.DomainsCnameSetupDefaultDataSource,
-		domain.DomainsCnameSetupResetDataSource,
-		domain.DomainsCnameSetupSetDataSource,
-		domain.DomainsGlueIpsShowDataSource,
-		domain.DomainsNameserversCheckDataSource,
-		domain.DomainsNameserversDefaultDataSource,
-		domain.DomainsNameserversDeprecatedCheckDataSource,
-		domain.RedirectShowDataSource,
-		domain.RedirectUpdateDataSource,
-		// Transport Layer Proxy (Phase 3)
-		transport_layer_proxy.TransportLayerProxiesIndexDataSource,
-		transport_layer_proxy.TransportLayerProxiesShowDataSource,
-		transport_layer_proxy.TransportLayerProxiesDestroyDataSource,
-		transport_layer_proxy.TransportLayerProxiesStoreDataSource,
-		transport_layer_proxy.TransportLayerProxiesUpdateDataSource,
-		// WAF Enhancement (Phase 3)
-		waf.GlobalWafGlobalWafIndexDataSource,
-		waf.GlobalWafGlobalWafShowPackageDataSource,
-		waf.GlobalWafGlobalWafShowPackageRulesDataSource,
-		waf.WafPackagesIndexDataSource,
-		waf.WafPackagesShowDataSource,
-		waf.WafPackagesDestroyDataSource,
-		waf.WafPackagesStoreDataSource,
-		waf.WafPackagesUpdateDataSource,
-		waf.WafSettingsIndexDataSource,
-		waf.WafSettingsUpdateDataSource,
-		waf.WafPackageReprioritizeDataSource,
-		waf.WafReprioritizeDataSource,
-		waf.WafPackagesRulesetsResetDataSource,
-		// Health Check
-		health_check.ActiveHealthChecksDataSource,
-		// Advanced Load Balancing
-		advancedlb.AdvancedLoadBalancersDataSource,
-		// Caching
-		caching.PurgeTagsDataSource,
-		// Customer Domains
-		customer_domain.CustomerDomainsDataSource,
-		// Domains (Phase 1/2)
-		domain.DomainDataSourceFactory,
-		domain.DomainsDataSourceFactory,
-		// DNS
-		dns.DNSRecordsDataSource,
-		// Delivery
-		delivery.PageRulesDataSource,
-		delivery.CacheSettingsDataSource,
-		// Load balancing
-		loadbalancer.LoadBalancerDataSource,
-		loadbalancer.LoadBalancersDataSource,
-		loadbalancer.LoadBalancerPoolDataSource,
-		loadbalancer.LoadBalancerPoolsDataSource,
-		loadbalancer.LoadBalancerOriginDataSource,
-		loadbalancer.LoadBalancerOriginsDataSource,
-		loadbalancer.LoadBalancerSettingsDataSource,
-		loadbalancer.LoadBalancerRegionsDataSource,
-		// Organization Firewall
-		org_firewall.OrgFirewallRulesDataSource,
-		org_firewall.OrgFirewallSettingsDataSource,
-		// Reports
-		reports.AttackReportDataSource,
-		reports.DnsReportDataSource,
-		reports.ErrorLogDataSource,
-		reports.ResponseTimeDataSource,
-		reports.StatusCodeReportDataSource,
-		reports.TrafficAnalyticsDataSource,
-		reports.VisitorAnalyticsDataSource,
-		// Security
-		security.FirewallRuleDataSource,
-		security.FirewallRulesDataSource,
-		security.FirewallSettingsDataSource,
-		security.FirewallTemplatesDataSource,
-		// WAF (Phase 1/2)
-		waf.WafPackageDataSource,
-		waf.WafPackagesDataSource,
-		waf.WafRulesDataSource,
-		waf.WafSettingsDataSource,
-		waf.WafPresetsDataSource,
-		// Traffic
-		traffic.DdosRulesDataSource,
-		traffic.DdosSettingsDataSource,
-		traffic.HealthCheckDataSource,
-		traffic.HealthChecksDataSource,
-		traffic.HealthCheckRegionsDataSource,
-		traffic.HealthCheckZonesDataSource,
-		traffic.RateLimitRulesDataSource,
-		traffic.RateLimitSettingsDataSource,
-	}
+	return cdn.DataSources()
 }
 
 // validateConfigurationValues checks if configuration values are known.
@@ -361,28 +206,4 @@ func (p *VergeCloudProvider) validateRequiredValues(
 	}
 
 	return !resp.Diagnostics.HasError()
-}
-
-// createAndConfigureClient creates the API client and makes it available to resources and data sources.
-func (p *VergeCloudProvider) createAndConfigureClient(
-	endpoint, apiKey string,
-	resp *provider.ConfigureResponse,
-) {
-	// Create a new VergeCloud client using the configuration values
-	client, err := client.NewClient(endpoint, apiKey)
-	if err != nil {
-		resp.Diagnostics.AddError(
-			"Unable to Create VergeCloud API Client",
-			"An unexpected error occurred when creating the VergeCloud API client. "+
-				"If the error is not clear, please contact the provider developers.\n\n"+
-				"VergeCloud Client Error: "+err.Error(),
-		)
-
-		return
-	}
-
-	// Make the VergeCloud client available during DataSource and Resource
-	// type Configure methods.
-	resp.DataSourceData = client
-	resp.ResourceData = client
 }

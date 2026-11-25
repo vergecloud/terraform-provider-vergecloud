@@ -2,12 +2,12 @@
 page_title: "vergecloud_waf_settings Resource - terraform-provider-vergecloud"
 subcategory: ""
 description: |-
-  Domain-level WAF settings.
+  Manages a waf_settings resource.
 ---
 
 # vergecloud_waf_settings (Resource)
 
-Domain-level WAF settings.
+Manages a waf_settings resource.
 
 
 
@@ -16,16 +16,15 @@ Domain-level WAF settings.
 
 ### Required
 
-- `domain_name` (String) Domain the settings belong to.
+- `domain` (String) Domain name
 
 ### Optional
 
-- `is_enabled` (Boolean) Whether WAF is enabled for the domain.
-- `log_redaction` (String) Log redaction settings object. (JSON)
-- `mode` (String) WAF mode.
-- `packages` (String) Domain WAF packages and their configurations array. (JSON)
+- `log_redaction` (String) JSON-encoded value (use jsonencode).
+- `mode` (String)
 
 ### Read-Only
 
-- `id` (String) WAF settings identifier (the domain name).
+- `is_enabled` (Boolean)
+- `packages` (String) JSON-encoded value (use jsonencode).
 

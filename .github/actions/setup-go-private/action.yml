@@ -1,18 +1,14 @@
 name: Setup Go modules
-description: Install Go and fetch the public VergeCloud CDN Go SDK (optional private modules)
+description: Install Go and configure module access for private vergecloud modules
 
 inputs:
   go-version:
     description: Go version passed to actions/setup-go
     required: true
   token:
-    description: Optional GitHub token for other private vergecloud modules
+    description: Optional GitHub token for private vergecloud modules
     required: false
     default: ""
-  fetch-sdk:
-    description: Drop the local workspace replace and use the tagged public cdn-go-sdk from go.mod
-    required: false
-    default: "true"
 
 runs:
   using: composite
@@ -28,20 +24,9 @@ runs:
         MODULE_TOKEN: ${{ inputs.token }}
       run: |
         set -euo pipefail
-        # cdn-go-sdk is public. Keep other vergecloud modules private if needed.
-        go env -w GOPRIVATE=github.com/vergecloud/*,!github.com/vergecloud/cdn-go-sdk
-        go env -w GONOSUMDB=github.com/vergecloud/*,!github.com/vergecloud/cdn-go-sdk
+        go env -w GOPRIVATE=github.com/vergecloud/*
+        go env -w GONOSUMDB=github.com/vergecloud/*
         go env -w GOPROXY=https://proxy.golang.org,direct
         if [[ -n "${MODULE_TOKEN}" ]]; then
           git config --global url."https://x-access-token:${MODULE_TOKEN}@github.com/".insteadOf "https://github.com/"
-        fi
-
-    - name: Use published CDN Go SDK
-      if: inputs.fetch-sdk == 'true'
-      shell: bash
-      run: |
-        set -euo pipefail
-        # Workspace replace is for local monorepo development only.
-        if go list -m -f '{{if .Replace}}{{.Path}}{{end}}' all 2>/dev/null | grep -qx 'github.com/vergecloud/cdn-go-sdk'; then
-          go mod edit -dropreplace=github.com/vergecloud/cdn-go-sdk
         fi

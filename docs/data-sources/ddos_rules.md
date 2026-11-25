@@ -2,12 +2,12 @@
 page_title: "vergecloud_ddos_rules Data Source - terraform-provider-vergecloud"
 subcategory: ""
 description: |-
-  List DDoS protection rules for a VergeCloud domain.
+  Fetches a ddos_rules data source.
 ---
 
 # vergecloud_ddos_rules (Data Source)
 
-List DDoS protection rules for a VergeCloud domain.
+Fetches a ddos_rules data source.
 
 
 
@@ -16,10 +16,14 @@ List DDoS protection rules for a VergeCloud domain.
 
 ### Required
 
-- `domain_name` (String) Domain to list rules for.
+- `domain` (String) Domain name
 
 ### Read-Only
 
-- `ids` (List of String) DDoS rule IDs.
-- `items` (String) Rules as a JSON array.
+- `action` (String)
+- `description` (String)
+- `id` (String) The ID of this resource.
+- `is_enabled` (Boolean)
+- `sources` (String) JSON-encoded value (use jsonencode).
+- `url_pattern` (String) - `?` matches any single character. - `*` matches any (possibly empty) sequence of characters. - `**` matches the current directory and arbitrary subdirectories. This sequence must form a single path component, so both `**a` and `b**` are invalid and will result in an error. A sequence of more than two consecutive `*` characters is also invalid. - `[...]` matches any character inside the brackets. Character sequences can also specify ranges of characters, as ordered by Unicode, so e.g. `[0-9]` specifies any character between 0 and 9 inclusive. An unclosed bracket is invalid. - `[!...]` is the negation of `[...]`, i.e. it matches any characters not in the brackets. - The metacharacters `?`, `*`, `[`, `] `can be matched by using brackets (e.g. `[?]`). When a `]` occurs immediately following `[` or `[!` then it is interpreted as being part of, rather then ending, the character set, so `]` and NOT `]` can be matched by `[]]` and `[!]]` respectively. The - character can be specified inside a character sequence pattern by placing it at the start or the end, e.g. `[abc-]`.
 

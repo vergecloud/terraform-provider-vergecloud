@@ -1,0 +1,205 @@
+package customer_domains
+
+import (
+	"encoding/json"
+	"fmt"
+	"github.com/hashicorp/terraform-plugin-framework/types"
+)
+
+// CustomerDomainsModel is the Terraform model for customer_domains.
+type CustomerDomainsModel struct {
+	Domain                types.String `tfsdk:"domain"`
+	Upstream              types.String `tfsdk:"upstream"`
+	Protocol              types.String `tfsdk:"protocol"`
+	Ssl                   types.String `tfsdk:"ssl"`
+	Id                    types.String `tfsdk:"id"`
+	Name                  types.String `tfsdk:"name"`
+	Status                types.String `tfsdk:"status"`
+	CertificateStatus     types.String `tfsdk:"certificate_status"`
+	CertificateExpiryDate types.String `tfsdk:"certificate_expiry_date"`
+	Type                  types.String `tfsdk:"type"`
+	CnameTarget           types.String `tfsdk:"cname_target"`
+	CreatedAt             types.String `tfsdk:"created_at"`
+	UpdatedAt             types.String `tfsdk:"updated_at"`
+}
+
+// ToBody builds the JSON request body; `value` is decoded from its JSON string.
+// Invalid JSON in a jsonencode attribute is an error, never silently dropped.
+func (m *CustomerDomainsModel) ToBody() (map[string]interface{}, error) {
+	out := map[string]interface{}{}
+	if !m.Domain.IsNull() && !m.Domain.IsUnknown() {
+		out["domain"] = m.Domain.ValueString()
+	}
+	if !m.Upstream.IsNull() && !m.Upstream.IsUnknown() {
+		out["upstream"] = m.Upstream.ValueString()
+	}
+	if !m.Protocol.IsNull() && !m.Protocol.IsUnknown() {
+		out["protocol"] = m.Protocol.ValueString()
+	}
+	if !m.Ssl.IsNull() && !m.Ssl.IsUnknown() {
+		var v interface{}
+		if err := json.Unmarshal([]byte(m.Ssl.ValueString()), &v); err != nil {
+			return nil, fmt.Errorf("ssl: invalid JSON: %w", err)
+		}
+		out["ssl"] = v
+	}
+	return out, nil
+}
+
+// FromMap merges a write (create/update) response into the model. Write responses
+// may be partial, so a configured `value` is kept rather than replaced by the
+// server's normalized form; keys the response omits leave the model untouched.
+func (m *CustomerDomainsModel) FromMap(c map[string]interface{}) {
+	if v, ok := c["domain"].(string); ok {
+		m.Domain = types.StringValue(v)
+	} else if m.Domain.IsUnknown() {
+		m.Domain = types.StringNull()
+	}
+	if v, ok := c["upstream"].(string); ok {
+		m.Upstream = types.StringValue(v)
+	} else if m.Upstream.IsUnknown() {
+		m.Upstream = types.StringNull()
+	}
+	if v, ok := c["protocol"].(string); ok {
+		m.Protocol = types.StringValue(v)
+	} else if m.Protocol.IsUnknown() {
+		m.Protocol = types.StringNull()
+	}
+	if v, ok := c["ssl"]; ok {
+		if m.Ssl.IsNull() || m.Ssl.IsUnknown() {
+			if b, err := json.Marshal(v); err == nil {
+				m.Ssl = types.StringValue(string(b))
+			}
+		}
+	} else if m.Ssl.IsUnknown() {
+		// No value can be derived for a computed attribute the response omits;
+		// leaving it unknown would fail the apply if no read refresh follows.
+		m.Ssl = types.StringNull()
+	}
+	if v, ok := c["id"].(string); ok {
+		m.Id = types.StringValue(v)
+	} else if m.Id.IsUnknown() {
+		m.Id = types.StringNull()
+	}
+	if v, ok := c["name"].(string); ok {
+		m.Name = types.StringValue(v)
+	} else if m.Name.IsUnknown() {
+		m.Name = types.StringNull()
+	}
+	if v, ok := c["status"].(string); ok {
+		m.Status = types.StringValue(v)
+	} else if m.Status.IsUnknown() {
+		m.Status = types.StringNull()
+	}
+	if v, ok := c["certificate_status"].(string); ok {
+		m.CertificateStatus = types.StringValue(v)
+	} else if m.CertificateStatus.IsUnknown() {
+		m.CertificateStatus = types.StringNull()
+	}
+	if v, ok := c["certificate_expiry_date"].(string); ok {
+		m.CertificateExpiryDate = types.StringValue(v)
+	} else if m.CertificateExpiryDate.IsUnknown() {
+		m.CertificateExpiryDate = types.StringNull()
+	}
+	if v, ok := c["type"].(string); ok {
+		m.Type = types.StringValue(v)
+	} else if m.Type.IsUnknown() {
+		m.Type = types.StringNull()
+	}
+	if v, ok := c["cname_target"].(string); ok {
+		m.CnameTarget = types.StringValue(v)
+	} else if m.CnameTarget.IsUnknown() {
+		m.CnameTarget = types.StringNull()
+	}
+	if v, ok := c["created_at"].(string); ok {
+		m.CreatedAt = types.StringValue(v)
+	} else if m.CreatedAt.IsUnknown() {
+		m.CreatedAt = types.StringNull()
+	}
+	if v, ok := c["updated_at"].(string); ok {
+		m.UpdatedAt = types.StringValue(v)
+	} else if m.UpdatedAt.IsUnknown() {
+		m.UpdatedAt = types.StringNull()
+	}
+}
+
+// FromReadMap applies an authoritative GET response: every attribute the API
+// owns is replaced by the response value, and an omitted or null key clears the
+// attribute so drift is reported instead of hidden behind stale state.
+//
+// keepConfiguredJSON is set by the refresh that follows a create/update, where a
+// JSON attribute the practitioner configured must survive the server's
+// normalisation; a plain read passes false so drift stays visible.
+func (m *CustomerDomainsModel) FromReadMap(c map[string]interface{}, keepConfiguredJSON bool) {
+	if v, ok := c["upstream"].(string); ok {
+		m.Upstream = types.StringValue(v)
+	} else {
+		m.Upstream = types.StringNull()
+	}
+	if v, ok := c["protocol"].(string); ok {
+		m.Protocol = types.StringValue(v)
+	} else {
+		m.Protocol = types.StringNull()
+	}
+	if keepConfiguredJSON && !m.Ssl.IsNull() && !m.Ssl.IsUnknown() {
+		// Configured JSON kept verbatim; replacing it with the server's
+		// normalised form would produce a permanent diff.
+	} else if v, ok := c["ssl"]; ok && v != nil {
+		if b, err := json.Marshal(v); err == nil {
+			// Keep the current value when it is the same JSON written differently
+			// (whitespace, key order); a genuinely different value shows as drift.
+			var cur interface{}
+			same := !m.Ssl.IsNull() && !m.Ssl.IsUnknown() &&
+				json.Unmarshal([]byte(m.Ssl.ValueString()), &cur) == nil
+			if same {
+				cb, _ := json.Marshal(cur)
+				same = string(cb) == string(b)
+			}
+			if !same {
+				m.Ssl = types.StringValue(string(b))
+			}
+		}
+	} else {
+		m.Ssl = types.StringNull()
+	}
+	if v, ok := c["name"].(string); ok {
+		m.Name = types.StringValue(v)
+	} else {
+		m.Name = types.StringNull()
+	}
+	if v, ok := c["status"].(string); ok {
+		m.Status = types.StringValue(v)
+	} else {
+		m.Status = types.StringNull()
+	}
+	if v, ok := c["certificate_status"].(string); ok {
+		m.CertificateStatus = types.StringValue(v)
+	} else {
+		m.CertificateStatus = types.StringNull()
+	}
+	if v, ok := c["certificate_expiry_date"].(string); ok {
+		m.CertificateExpiryDate = types.StringValue(v)
+	} else {
+		m.CertificateExpiryDate = types.StringNull()
+	}
+	if v, ok := c["type"].(string); ok {
+		m.Type = types.StringValue(v)
+	} else {
+		m.Type = types.StringNull()
+	}
+	if v, ok := c["cname_target"].(string); ok {
+		m.CnameTarget = types.StringValue(v)
+	} else {
+		m.CnameTarget = types.StringNull()
+	}
+	if v, ok := c["created_at"].(string); ok {
+		m.CreatedAt = types.StringValue(v)
+	} else {
+		m.CreatedAt = types.StringNull()
+	}
+	if v, ok := c["updated_at"].(string); ok {
+		m.UpdatedAt = types.StringValue(v)
+	} else {
+		m.UpdatedAt = types.StringNull()
+	}
+}

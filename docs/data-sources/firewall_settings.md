@@ -2,12 +2,12 @@
 page_title: "vergecloud_firewall_settings Data Source - terraform-provider-vergecloud"
 subcategory: ""
 description: |-
-  Read domain-level firewall settings.
+  Fetches a firewall_settings data source.
 ---
 
 # vergecloud_firewall_settings (Data Source)
 
-Read domain-level firewall settings.
+Fetches a firewall_settings data source.
 
 
 
@@ -16,15 +16,14 @@ Read domain-level firewall settings.
 
 ### Required
 
-- `domain_name` (String)
+- `domain` (String) Domain name
 
 ### Read-Only
 
 - `default_action` (String)
-- `default_action_details` (String) Default action details (JSON).
-- `id` (String) The ID of this resource.
+- `default_action_details` (String) JSON-encoded value (use jsonencode).
 - `is_enabled` (Boolean)
-- `skip_global_firewall` (Boolean)
-- `skip_global_whitelist` (Boolean)
-- `verify_sni` (Boolean)
+- `skip_global_firewall` (Boolean) Shows whether global firewall should be skipped for the domain or not
+- `skip_global_whitelist` (Boolean) Shows whether global whitelist should be skipped for the domain or not
+- `verify_sni` (Boolean) True to verify that SNI and hostname are equal
 

@@ -2,12 +2,12 @@
 page_title: "vergecloud_ddos_settings Resource - terraform-provider-vergecloud"
 subcategory: ""
 description: |-
-  Domain-level DDoS protection settings.
+  Manages a ddos_settings resource.
 ---
 
 # vergecloud_ddos_settings (Resource)
 
-Domain-level DDoS protection settings.
+Manages a ddos_settings resource.
 
 
 
@@ -16,20 +16,19 @@ Domain-level DDoS protection settings.
 
 ### Required
 
-- `domain_name` (String)
+- `domain` (String) Domain name
 
 ### Optional
 
 - `captcha_service` (String)
-- `https_only` (Boolean)
-- `is_enabled` (Boolean)
-- `preflight` (String) DDoS preflight settings object. (JSON)
+- `https_only` (Boolean) Adds "SameSite=None; Secure" to set-cookie header
+- `preflight` (String) JSON-encoded value (use jsonencode).
 - `protection_mode` (String)
-- `secret_key` (String)
-- `site_key` (String)
-- `ttl` (Number)
+- `secret_key` (String) it can be configured when the captcha_service is set to arcaptcha
+- `site_key` (String) it can be configured when the captcha_service is set to arcaptcha
+- `ttl` (Number) Time in seconds for cookie max-age
 
 ### Read-Only
 
-- `id` (String) The ID of this resource.
+- `is_enabled` (Boolean)
 

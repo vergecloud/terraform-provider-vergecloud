@@ -1,0 +1,114 @@
+package ddos
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+
+	"github.com/hashicorp/terraform-plugin-framework/datasource"
+	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
+	"github.com/hashicorp/terraform-plugin-log/tflog"
+
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/sources/cdn/client"
+)
+
+var _ datasource.DataSource = &DdosSettingsDataSource{}
+
+func NewDdosSettingsDataSource() datasource.DataSource {
+	return &DdosSettingsDataSource{}
+}
+
+type DdosSettingsDataSource struct {
+	client *client.Client
+}
+
+func (d *DdosSettingsDataSource) Metadata(_ context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
+	resp.TypeName = req.ProviderTypeName + "_ddos_settings"
+}
+
+func (d *DdosSettingsDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
+	resp.Schema = schema.Schema{
+		Description: "Fetches a ddos_settings data source.",
+		Attributes: map[string]schema.Attribute{
+			"is_enabled": schema.BoolAttribute{
+				Computed:    true,
+				Description: "",
+			},
+			"protection_mode": schema.StringAttribute{
+				Computed:    true,
+				Description: "",
+			},
+			"captcha_service": schema.StringAttribute{
+				Computed:    true,
+				Description: "",
+			},
+			"site_key": schema.StringAttribute{
+				Computed:    true,
+				Description: "it can be configured when the captcha_service is set to arcaptcha",
+			},
+			"secret_key": schema.StringAttribute{
+				Computed:    true,
+				Description: "it can be configured when the captcha_service is set to arcaptcha",
+			},
+			"ttl": schema.Int64Attribute{
+				Computed:    true,
+				Description: "Time in seconds for cookie max-age",
+			},
+			"https_only": schema.BoolAttribute{
+				Computed:    true,
+				Description: "Adds \"SameSite=None; Secure\" to set-cookie header",
+			},
+			"preflight": schema.StringAttribute{
+				Computed:    true,
+				Description: "JSON-encoded value (use jsonencode).",
+			},
+			"domain": schema.StringAttribute{
+				Required:    true,
+				Description: "Domain name",
+			},
+		},
+	}
+}
+
+func (d *DdosSettingsDataSource) Configure(_ context.Context, req datasource.ConfigureRequest, resp *datasource.ConfigureResponse) {
+	if req.ProviderData == nil {
+		return
+	}
+
+	c, err := client.FromProviderData(req.ProviderData)
+	if err != nil {
+		resp.Diagnostics.AddError(
+			"Unexpected Data Source Configure Type",
+			fmt.Sprintf("Invalid provider data for ddos_settings: %s", err),
+		)
+		return
+	}
+
+	d.client = c
+}
+
+func (d *DdosSettingsDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
+	var config DdosSettingsModel
+
+	resp.Diagnostics.Append(req.Config.Get(ctx, &config)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	respBody, err := d.client.DoRequest(ctx, "GET", fmt.Sprintf("/ddos/%v/settings", config.Domain.ValueString()), nil)
+	if err != nil {
+		resp.Diagnostics.AddError("Error reading ddos_settings", err.Error())
+		return
+	}
+
+	var result map[string]interface{}
+	if err := json.Unmarshal(client.Unwrap(respBody), &result); err != nil {
+		resp.Diagnostics.AddError("Error parsing response", err.Error())
+		return
+	}
+
+	config.FromReadMap(result, false)
+
+	tflog.Trace(ctx, "read ddos_settings data source")
+	resp.Diagnostics.Append(resp.State.Set(ctx, &config)...)
+}

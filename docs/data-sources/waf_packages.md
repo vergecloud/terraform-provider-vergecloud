@@ -2,12 +2,12 @@
 page_title: "vergecloud_waf_packages Data Source - terraform-provider-vergecloud"
 subcategory: ""
 description: |-
-  List WAF packages added to a VergeCloud domain.
+  Fetches a waf_packages data source.
 ---
 
 # vergecloud_waf_packages (Data Source)
 
-List WAF packages added to a VergeCloud domain.
+Fetches a waf_packages data source.
 
 
 
@@ -16,10 +16,11 @@ List WAF packages added to a VergeCloud domain.
 
 ### Required
 
-- `domain_name` (String) Domain to list packages for.
+- `domain` (String) Domain name
 
 ### Read-Only
 
-- `ids` (List of String) WAF package IDs.
-- `items` (String) Packages as a JSON array.
+- `id` (String) The ID of this resource.
+- `is_enabled` (Boolean)
+- `name` (String)
 

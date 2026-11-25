@@ -2,12 +2,12 @@
 page_title: "vergecloud_firewall_rules Data Source - terraform-provider-vergecloud"
 subcategory: ""
 description: |-
-  List firewall rules for a VergeCloud domain.
+  Fetches a firewall_rules data source.
 ---
 
 # vergecloud_firewall_rules (Data Source)
 
-List firewall rules for a VergeCloud domain.
+Fetches a firewall_rules data source.
 
 
 
@@ -16,10 +16,16 @@ List firewall rules for a VergeCloud domain.
 
 ### Required
 
-- `domain_name` (String) Domain to list rules for.
+- `domain` (String) Domain name
 
 ### Read-Only
 
-- `ids` (List of String) Firewall rule IDs.
-- `items` (String) Rules as a JSON array.
+- `action` (String)
+- `action_details` (String) JSON-encoded value (use jsonencode).
+- `filter_expr` (String) Wireshark-like filter expression
+- `id` (String) The ID of this resource.
+- `is_enabled` (Boolean)
+- `name` (String)
+- `note` (String)
+- `priority` (Number) Priority of the firewall rule
 

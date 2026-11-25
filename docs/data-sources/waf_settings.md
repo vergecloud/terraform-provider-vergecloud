@@ -2,12 +2,12 @@
 page_title: "vergecloud_waf_settings Data Source - terraform-provider-vergecloud"
 subcategory: ""
 description: |-
-  Read domain-level WAF settings.
+  Fetches a waf_settings data source.
 ---
 
 # vergecloud_waf_settings (Data Source)
 
-Read domain-level WAF settings.
+Fetches a waf_settings data source.
 
 
 
@@ -16,13 +16,12 @@ Read domain-level WAF settings.
 
 ### Required
 
-- `domain_name` (String) Domain to read settings for.
+- `domain` (String) Domain name
 
 ### Read-Only
 
-- `id` (String) The ID of this resource.
 - `is_enabled` (Boolean)
-- `log_redaction` (String) Log redaction settings (JSON).
+- `log_redaction` (String) JSON-encoded value (use jsonencode).
 - `mode` (String)
-- `packages` (String) Domain WAF packages (JSON array).
+- `packages` (String) JSON-encoded value (use jsonencode).
 

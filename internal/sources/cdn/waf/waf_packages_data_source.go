@@ -1,0 +1,94 @@
+package waf
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+
+	"github.com/hashicorp/terraform-plugin-framework/datasource"
+	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
+	"github.com/hashicorp/terraform-plugin-log/tflog"
+
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/sources/cdn/client"
+)
+
+var _ datasource.DataSource = &WafPackagesDataSource{}
+
+func NewWafPackagesDataSource() datasource.DataSource {
+	return &WafPackagesDataSource{}
+}
+
+type WafPackagesDataSource struct {
+	client *client.Client
+}
+
+func (d *WafPackagesDataSource) Metadata(_ context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
+	resp.TypeName = req.ProviderTypeName + "_waf_packages"
+}
+
+func (d *WafPackagesDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
+	resp.Schema = schema.Schema{
+		Description: "Fetches a waf_packages data source.",
+		Attributes: map[string]schema.Attribute{
+			"id": schema.StringAttribute{
+				Required:    true,
+				Description: "",
+			},
+			"name": schema.StringAttribute{
+				Computed:    true,
+				Description: "",
+			},
+			"is_enabled": schema.BoolAttribute{
+				Computed:    true,
+				Description: "",
+			},
+			"domain": schema.StringAttribute{
+				Required:    true,
+				Description: "Domain name",
+			},
+		},
+	}
+}
+
+func (d *WafPackagesDataSource) Configure(_ context.Context, req datasource.ConfigureRequest, resp *datasource.ConfigureResponse) {
+	if req.ProviderData == nil {
+		return
+	}
+
+	c, err := client.FromProviderData(req.ProviderData)
+	if err != nil {
+		resp.Diagnostics.AddError(
+			"Unexpected Data Source Configure Type",
+			fmt.Sprintf("Invalid provider data for waf_packages: %s", err),
+		)
+		return
+	}
+
+	d.client = c
+}
+
+func (d *WafPackagesDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
+	var config WafPackagesModel
+
+	resp.Diagnostics.Append(req.Config.Get(ctx, &config)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	respBody, err := d.client.DoRequest(ctx, "GET", fmt.Sprintf("/waf/%v/packages/%v", config.Domain.ValueString(), config.Id.ValueString()), nil)
+	if err != nil {
+		resp.Diagnostics.AddError("Error reading waf_packages", err.Error())
+		return
+	}
+
+	var result map[string]interface{}
+	if err := json.Unmarshal(client.Unwrap(respBody), &result); err != nil {
+		resp.Diagnostics.AddError("Error parsing response", err.Error())
+		return
+	}
+
+	config.FromReadMap(result, false)
+
+	tflog.Trace(ctx, "read waf_packages data source")
+	resp.Diagnostics.Append(resp.State.Set(ctx, &config)...)
+}
