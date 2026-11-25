@@ -7,7 +7,6 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
-
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sources/cdn"
 )
 
