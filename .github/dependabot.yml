@@ -11,7 +11,6 @@ updates:
       time: "09:00"
       timezone: "UTC"
     open-pull-requests-limit: 5
-    assignees:
     commit-message:
       prefix: "deps"
       prefix-development: "deps-dev"
@@ -25,7 +24,6 @@ updates:
       time: "10:00"
       timezone: "UTC"
     open-pull-requests-limit: 3
-    assignees:
     commit-message:
       prefix: "ci"
       include: "scope"
@@ -44,18 +42,3 @@ updates:
         patterns:
           - "github/codeql-action*"
           - "securecodewarrior/*"
-    # Docker (if we add any Dockerfiles in the future)
-    - package-ecosystem: "docker"
-      directory: "/"
-      schedule:
-        interval: "weekly"
-        day: "tuesday"
-        time: "09:00"
-        timezone: "UTC"
-      open-pull-requests-limit: 2
-      commit-message:
-        prefix: "docker"
-        include: "scope"
-      labels:
-        - "dependencies"
-        - "docker"
