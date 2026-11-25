@@ -2,12 +2,12 @@
 page_title: "vergecloud_load_balancers Data Source - terraform-provider-vergecloud"
 subcategory: ""
 description: |-
-  Fetch load balancers for a domain.
+  Fetches a load_balancers data source.
 ---
 
 # vergecloud_load_balancers (Data Source)
 
-Fetch load balancers for a domain.
+Fetches a load_balancers data source.
 
 
 
@@ -16,44 +16,16 @@ Fetch load balancers for a domain.
 
 ### Required
 
-- `domain_name` (String) The domain name to fetch load balancers for.
+- `domain` (String) Domain name
 
 ### Read-Only
 
-- `load_balancers` (Attributes List) List of load balancers. (see [below for nested schema](#nestedatt--load_balancers))
-
-<a id="nestedatt--load_balancers"></a>
-### Nested Schema for `load_balancers`
-
-Read-Only:
-
-- `description` (String) Description of the load balancer.
-- `enabled` (Boolean) Whether the load balancer is enabled.
-- `health_check` (Attributes) Health check configuration. (see [below for nested schema](#nestedatt--load_balancers--health_check))
-- `id` (String) Load balancer identifier.
-- `name` (String) Name of the load balancer.
-- `origins` (Attributes List) List of origin servers. (see [below for nested schema](#nestedatt--load_balancers--origins))
-- `region` (String) Region of the load balancer.
-
-<a id="nestedatt--load_balancers--health_check"></a>
-### Nested Schema for `load_balancers.health_check`
-
-Read-Only:
-
-- `enabled` (Boolean) Whether health check is enabled.
-- `interval` (Number) Health check interval in seconds.
-- `path` (String) Health check path.
-- `retries` (Number) Number of health check retries.
-- `timeout` (Number) Health check timeout in seconds.
-
-
-<a id="nestedatt--load_balancers--origins"></a>
-### Nested Schema for `load_balancers.origins`
-
-Read-Only:
-
-- `address` (String) Origin server address.
-- `enabled` (Boolean) Whether the origin server is enabled.
-- `name` (String) Origin server name.
-- `weight` (Number) Origin server weight.
+- `created_at` (String)
+- `description` (String)
+- `id` (String) The ID of this resource.
+- `method` (String)
+- `name` (String)
+- `status` (Boolean)
+- `time_slice` (String) Human friendly time duration for which a pool will uninterruptedly be selected in cluster_rr strategy, i.e. pools will switch once every time slice.
+- `updated_at` (String)
 

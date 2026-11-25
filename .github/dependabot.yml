@@ -1,5 +1,4 @@
 # Dependabot configuration for VergeCloud Terraform Provider
-# Based on best practices from Cloudflare and HashiCorp providers
 
 version: 2
 updates:
@@ -12,37 +11,10 @@ updates:
       time: "09:00"
       timezone: "UTC"
     open-pull-requests-limit: 5
-    reviewers:
-      - "saeid-a"
-    assignees:
-      - "saeid-a"
     commit-message:
       prefix: "deps"
       prefix-development: "deps-dev"
       include: "scope"
-    labels:
-      - "dependencies"
-      - "go"
-    # Group related updates together
-    groups:
-      terraform-plugin-framework:
-        patterns:
-          - "github.com/hashicorp/terraform-plugin-framework*"
-          - "github.com/hashicorp/terraform-plugin-go*"
-          - "github.com/hashicorp/terraform-plugin-log*"
-          - "github.com/hashicorp/terraform-plugin-testing*"
-      security-updates:
-        patterns:
-          - "golang.org/x/crypto*"
-          - "golang.org/x/net*"
-          - "golang.org/x/sys*"
-    # Ignore specific dependencies that require manual updates
-    ignore:
-      - dependency-name: "github.com/hashicorp/terraform-plugin-framework"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "github.com/hashicorp/terraform-plugin-go"
-        update-types: ["version-update:semver-major"]
-
   # GitHub Actions
   - package-ecosystem: "github-actions"
     directory: "/"
@@ -52,10 +24,6 @@ updates:
       time: "10:00"
       timezone: "UTC"
     open-pull-requests-limit: 3
-    reviewers:
-      - "saeid-a"
-    assignees:
-      - "saeid-a"
     commit-message:
       prefix: "ci"
       include: "scope"
@@ -74,21 +42,3 @@ updates:
         patterns:
           - "github/codeql-action*"
           - "securecodewarrior/*"
-
-  # Docker (if we add any Dockerfiles in the future)
-  - package-ecosystem: "docker"
-    directory: "/"
-    schedule:
-      interval: "weekly"
-      day: "tuesday"
-      time: "09:00"
-      timezone: "UTC"
-    open-pull-requests-limit: 2
-    reviewers:
-      - "saeid-a"
-    commit-message:
-      prefix: "docker"
-      include: "scope"
-    labels:
-      - "dependencies"
-      - "docker"

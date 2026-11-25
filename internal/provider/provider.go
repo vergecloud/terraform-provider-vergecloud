@@ -10,7 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/provider/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/client"
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/sources/cdn"
 )
 
 // Ensure VergeCloudProvider satisfies various provider interfaces.
@@ -27,7 +27,19 @@ type VergeCloudProvider struct {
 // VergeCloudProviderModel describes the provider data model.
 type VergeCloudProviderModel struct {
 	Endpoint types.String `tfsdk:"endpoint"`
-	Token    types.String `tfsdk:"token"`
+	APIKey   types.String `tfsdk:"api_key"`
+}
+
+// ProviderEndpoint implements the client.ProviderConfig accessor interface
+// generated sources use to build their own client from ProviderData.
+func (d *VergeCloudProviderModel) ProviderEndpoint() string {
+	return d.Endpoint.ValueString()
+}
+
+// ProviderAPIKey implements the client.ProviderConfig accessor interface
+// generated sources use to build their own client from ProviderData.
+func (d *VergeCloudProviderModel) ProviderAPIKey() string {
+	return d.APIKey.ValueString()
 }
 
 // Metadata sets the provider type name.
@@ -47,15 +59,18 @@ func (p *VergeCloudProvider) Schema(
 	resp *provider.SchemaResponse,
 ) {
 	resp.Schema = schema.Schema{
+		MarkdownDescription: "The VergeCloud provider manages VergeCloud CDN resources: " +
+			"DNS records, page rules and cache settings. Domains are added outside Terraform " +
+			"and exposed through read-only data sources.",
 		Attributes: map[string]schema.Attribute{
 			"endpoint": schema.StringAttribute{
-				MarkdownDescription: "VergeCloud API endpoint URL. Can also be set via the " +
-					"`VERGECLOUD_ENDPOINT` environment variable.",
+				MarkdownDescription: "VergeCloud API base URL (scheme and host, without the `/cdn/v1` path). " +
+					"Can also be set via the `VERGECLOUD_ENDPOINT` environment variable.",
 				Optional: true,
 			},
-			"token": schema.StringAttribute{
-				MarkdownDescription: "VergeCloud API token for authentication. Can also be set via the " +
-					"`VERGECLOUD_TOKEN` environment variable.",
+			"api_key": schema.StringAttribute{
+				MarkdownDescription: "VergeCloud API key sent as the `X-API-Key` header. " +
+					"Can also be set via the `VERGECLOUD_API_KEY` environment variable.",
 				Optional:  true,
 				Sensitive: true,
 			},
@@ -81,76 +96,30 @@ func (p *VergeCloudProvider) Configure(ctx context.Context, req provider.Configu
 	}
 
 	// Get configuration values with environment variable fallbacks
-	endpoint, token := p.getConfigurationValues(&data)
+	endpoint, apiKey := p.getConfigurationValues(&data)
 
 	// Validate required values are present
-	if !p.validateRequiredValues(endpoint, token, resp) {
+	if !p.validateRequiredValues(endpoint, apiKey, resp) {
 		return
 	}
 
-	// Create and configure client
-	p.createAndConfigureClient(endpoint, token, resp)
+	data.Endpoint = types.StringValue(endpoint)
+	data.APIKey = types.StringValue(apiKey)
+
+	// Each generated source builds its own client from this accessor
+	// interface via client.FromProviderData(req.ProviderData).
+	resp.DataSourceData = &data
+	resp.ResourceData = &data
 }
 
 // Resources returns the list of resources supported by this provider.
 func (p *VergeCloudProvider) Resources(_ context.Context) []func() resource.Resource {
-	return []func() resource.Resource{
-		NewDomainResource,
-		NewDNSRecordResource,
-		NewFirewallRuleResource,
-		NewWAFPackageResource,
-		NewWAFRuleResource,
-		NewSSLCertificateResource,
-		NewLoadBalancerResource,
-		NewPageRuleResource,
-		NewRateLimitRuleResource,
-		NewHealthCheckResource,
-		NewLogForwarderResource,
-		NewDdosSettingsResource,
-		NewDdosRuleResource,
-		NewCustomPagesResource,
-		NewCachePurgeResource,
-		NewOrganizationResource,
-		NewOrganizationMemberResource,
-		// New user management resources
-		NewUserResource,
-		NewUserInvitationResource,
-		NewMFAEnrollmentResource,
-		// New billing resources
-		NewSubscriptionResource,
-	}
+	return cdn.Resources()
 }
 
 // DataSources returns the list of data sources supported by this provider.
 func (p *VergeCloudProvider) DataSources(_ context.Context) []func() datasource.DataSource {
-	return []func() datasource.DataSource{
-		NewDomainDataSource,
-		NewDomainsDataSource,
-		NewDNSRecordsDataSource,
-		NewFirewallRulesDataSource,
-		NewWAFPackagesDataSource,
-		NewSSLCertificatesDataSource,
-		NewLoadBalancersDataSource,
-		NewCountriesDataSource,
-		NewFeaturesDataSource,
-		NewFirewallSettingsDataSource,
-		NewWAFSettingsDataSource,
-		NewRateLimitSettingsDataSource,
-		NewSSLSettingsDataSource,
-		NewCacheSettingsDataSource,
-		NewAccelerationSettingsDataSource,
-		NewHealthCheckZonesDataSource,
-		NewLoadBalancerRegionsDataSource,
-		NewWAFPackageDetailsDataSource,
-		NewAnalyticsTrafficDataSource,
-		NewAnalyticsAttacksDataSource,
-		// New analytics data sources
-		NewAnalyticsErrorsDataSource,
-		NewAnalyticsResponseTimeDataSource,
-		NewAnalyticsVisitorsDataSource,
-		// New billing data sources
-		NewUsageTrackingDataSource,
-	}
+	return cdn.DataSources()
 }
 
 // validateConfigurationValues checks if configuration values are known.
@@ -168,14 +137,14 @@ func (p *VergeCloudProvider) validateConfigurationValues(
 		)
 	}
 
-	if data.Token.IsUnknown() {
+	if data.APIKey.IsUnknown() {
 		resp.Diagnostics.AddAttributeError(
-			path.Root("token"),
-			"Unknown VergeCloud API Token",
+			path.Root("api_key"),
+			"Unknown VergeCloud API Key",
 			"The provider cannot create the VergeCloud API client as there is an unknown "+
-				"configuration value for the VergeCloud API token. Either target apply the source "+
+				"configuration value for the VergeCloud API key. Either target apply the source "+
 				"of the value first, set the value statically in the configuration, or use the "+
-				"VERGECLOUD_TOKEN environment variable.",
+				"VERGECLOUD_API_KEY environment variable.",
 		)
 	}
 
@@ -194,9 +163,9 @@ func New(version string) func() provider.Provider {
 // getConfigurationValues extracts configuration values with environment variable fallbacks.
 func (p *VergeCloudProvider) getConfigurationValues(
 	data *VergeCloudProviderModel,
-) (endpoint, token string) {
+) (endpoint, apiKey string) {
 	endpoint = data.Endpoint.ValueString()
-	token = data.Token.ValueString()
+	apiKey = data.APIKey.ValueString()
 
 	// Default values to environment variables, but override
 	// with Terraform configuration value if set.
@@ -204,16 +173,16 @@ func (p *VergeCloudProvider) getConfigurationValues(
 		endpoint = os.Getenv("VERGECLOUD_ENDPOINT")
 	}
 
-	if token == "" {
-		token = os.Getenv("VERGECLOUD_TOKEN")
+	if apiKey == "" {
+		apiKey = os.Getenv("VERGECLOUD_API_KEY")
 	}
 
-	return endpoint, token
+	return endpoint, apiKey
 }
 
 // validateRequiredValues checks if required configuration values are present.
 func (p *VergeCloudProvider) validateRequiredValues(
-	endpoint, token string,
+	endpoint, apiKey string,
 	resp *provider.ConfigureResponse,
 ) bool {
 	if endpoint == "" {
@@ -226,39 +195,15 @@ func (p *VergeCloudProvider) validateRequiredValues(
 		)
 	}
 
-	if token == "" {
+	if apiKey == "" {
 		resp.Diagnostics.AddAttributeError(
-			path.Root("token"),
-			"Missing VergeCloud API Token",
-			"The provider requires a VergeCloud API token for authentication. "+
-				"Set the token value in the configuration or use the VERGECLOUD_TOKEN environment variable. "+
+			path.Root("api_key"),
+			"Missing VergeCloud API Key",
+			"The provider requires a VergeCloud API key for authentication. "+
+				"Set the api_key value in the configuration or use the VERGECLOUD_API_KEY environment variable. "+
 				"If either is already set, ensure the value is not empty.",
 		)
 	}
 
 	return !resp.Diagnostics.HasError()
-}
-
-// createAndConfigureClient creates the API client and makes it available to resources and data sources.
-func (p *VergeCloudProvider) createAndConfigureClient(
-	endpoint, token string,
-	resp *provider.ConfigureResponse,
-) {
-	// Create a new VergeCloud client using the configuration values
-	client, err := client.NewClient(endpoint, token)
-	if err != nil {
-		resp.Diagnostics.AddError(
-			"Unable to Create VergeCloud API Client",
-			"An unexpected error occurred when creating the VergeCloud API client. "+
-				"If the error is not clear, please contact the provider developers.\n\n"+
-				"VergeCloud Client Error: "+err.Error(),
-		)
-
-		return
-	}
-
-	// Make the VergeCloud client available during DataSource and Resource
-	// type Configure methods.
-	resp.DataSourceData = client
-	resp.ResourceData = client
 }

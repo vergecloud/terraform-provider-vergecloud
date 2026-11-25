@@ -43,7 +43,7 @@ permissions:
   pull-requests: read
 
 env:
-  GO_VERSION: '1.24'
+  GO_VERSION: '1.26'
 
 jobs:
   # Detect changes to determine which jobs to run
@@ -77,10 +77,10 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - uses: actions/setup-go@v5
+      - uses: ./.github/actions/setup-go-private
         with:
           go-version: ${{ env.GO_VERSION }}
-          cache: false
+
 
       - name: Download dependencies
         run: go mod download
@@ -104,10 +104,10 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - uses: actions/setup-go@v5
+      - uses: ./.github/actions/setup-go-private
         with:
           go-version: ${{ env.GO_VERSION }}
-          cache: false
+
 
       - name: Run golangci-lint
         uses: golangci/golangci-lint-action@v8
@@ -142,10 +142,10 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - uses: actions/setup-go@v5
+      - uses: ./.github/actions/setup-go-private
         with:
           go-version: ${{ env.GO_VERSION }}
-          cache: false
+
 
       - uses: hashicorp/setup-terraform@v3
         with:
@@ -183,24 +183,24 @@ jobs:
           - '1.8.*'
           - '1.9.*'
         go:
-          - '1.24'
+          - '1.26'
         os:
           - ubuntu-latest
         include:
           # Test on multiple OS with latest versions
           - terraform: '1.9.*'
-            go: '1.24'
+            go: '1.26'
             os: macos-latest
           - terraform: '1.9.*'
-            go: '1.24'
+            go: '1.26'
             os: windows-latest
     steps:
       - uses: actions/checkout@v5
 
-      - uses: actions/setup-go@v5
+      - uses: ./.github/actions/setup-go-private
         with:
           go-version: ${{ matrix.go }}
-          cache: false
+
 
       - uses: hashicorp/setup-terraform@v3
         with:
@@ -233,10 +233,10 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - uses: actions/setup-go@v5
+      - uses: ./.github/actions/setup-go-private
         with:
           go-version: ${{ env.GO_VERSION }}
-          cache: false
+
 
       - uses: hashicorp/setup-terraform@v3
         with:
@@ -245,12 +245,35 @@ jobs:
       - name: Run integration tests
         run: |
           # Test provider compilation and basic functionality
-          go build -o terraform-provider-vergecloud
-          # Test provider can be loaded by Terraform
-          echo 'terraform { required_providers { vergecloud = { source = "vergecloud/vergecloud" } } }' > test.tf
-          terraform init -plugin-dir=.
+          mkdir -p "${RUNNER_TEMP}/providers" "${RUNNER_TEMP}/it"
+          go build -o "${RUNNER_TEMP}/providers/terraform-provider-vergecloud"
+          # Test provider can be loaded by Terraform (dev_overrides: no init, no registry)
+          cat > "${RUNNER_TEMP}/terraform.rc" <<EOF
+          provider_installation {
+            dev_overrides {
+              "vergecloud/vergecloud" = "${RUNNER_TEMP}/providers"
+            }
+            direct {}
+          }
+          EOF
+          cat > "${RUNNER_TEMP}/it/test.tf" <<EOF
+          terraform {
+            required_providers {
+              vergecloud = {
+                source = "vergecloud/vergecloud"
+              }
+            }
+          }
+
+          provider "vergecloud" {
+            endpoint = "https://example.invalid"
+            api_key  = "dummy"
+          }
+          EOF
+          cd "${RUNNER_TEMP}/it"
+          terraform validate
         env:
-          TF_CLI_CONFIG_FILE: /dev/null
+          TF_CLI_CONFIG_FILE: ${{ runner.temp }}/terraform.rc
 
   # Summary job that depends on all others
   ci-success:

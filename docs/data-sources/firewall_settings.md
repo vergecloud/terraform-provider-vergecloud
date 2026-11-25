@@ -2,12 +2,12 @@
 page_title: "vergecloud_firewall_settings Data Source - terraform-provider-vergecloud"
 subcategory: ""
 description: |-
-  Fetch firewall settings for a domain.
+  Fetches a firewall_settings data source.
 ---
 
 # vergecloud_firewall_settings (Data Source)
 
-Fetch firewall settings for a domain.
+Fetches a firewall_settings data source.
 
 
 
@@ -16,14 +16,14 @@ Fetch firewall settings for a domain.
 
 ### Required
 
-- `domain_name` (String) The domain name to fetch firewall settings for.
+- `domain` (String) Domain name
 
 ### Read-Only
 
-- `browser_integrity_check` (Boolean) Whether browser integrity check is enabled.
-- `challenge_passage` (Number) Challenge passage time in seconds.
-- `email_obfuscation` (Boolean) Whether email obfuscation is enabled.
-- `hotlink_protection` (Boolean) Whether hotlink protection is enabled.
-- `security_level` (String) Security level (off, essentially_off, low, medium, high, under_attack).
-- `server_side_excludes` (Boolean) Whether server side excludes are enabled.
+- `default_action` (String)
+- `default_action_details` (String) JSON-encoded value (use jsonencode).
+- `is_enabled` (Boolean)
+- `skip_global_firewall` (Boolean) Shows whether global firewall should be skipped for the domain or not
+- `skip_global_whitelist` (Boolean) Shows whether global whitelist should be skipped for the domain or not
+- `verify_sni` (Boolean) True to verify that SNI and hostname are equal
 

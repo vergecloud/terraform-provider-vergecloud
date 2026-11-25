@@ -1,0 +1,246 @@
+package log_forwarders
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"strings"
+
+	"github.com/hashicorp/terraform-plugin-framework/path"
+	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"github.com/hashicorp/terraform-plugin-log/tflog"
+
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/sources/cdn/client"
+)
+
+var _ resource.Resource = &LogForwardersResource{}
+var _ resource.ResourceWithImportState = &LogForwardersResource{}
+
+func NewLogForwardersResource() resource.Resource {
+	return &LogForwardersResource{}
+}
+
+type LogForwardersResource struct {
+	client *client.Client
+}
+
+func (r *LogForwardersResource) Metadata(_ context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
+	resp.TypeName = req.ProviderTypeName + "_log_forwarders"
+}
+
+func (r *LogForwardersResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
+	resp.Schema = schema.Schema{
+		Description: "Manages a log_forwarders resource.",
+		Attributes: map[string]schema.Attribute{
+			"name": schema.StringAttribute{
+				Required:    true,
+				Description: "",
+			},
+			"description": schema.StringAttribute{
+				Computed:    true,
+				Optional:    true,
+				Description: "",
+			},
+			"type": schema.StringAttribute{
+				Required:    true,
+				Description: "",
+			},
+			"connection_type": schema.StringAttribute{
+				Required:    true,
+				Description: "",
+			},
+			"data_format_expr": schema.StringAttribute{
+				Computed:    true,
+				Optional:    true,
+				Description: "Expression that filters which log events are forwarded",
+			},
+			"data_fields": schema.StringAttribute{
+				Computed:    true,
+				Optional:    true,
+				Description: "JSON-encoded value (use jsonencode).",
+			},
+			"mask_rules": schema.StringAttribute{
+				Computed:    true,
+				Optional:    true,
+				Description: "JSON-encoded value (use jsonencode).",
+			},
+			"settings": schema.StringAttribute{
+				Required:    true,
+				Description: "JSON-encoded value (use jsonencode).",
+			},
+			"status": schema.BoolAttribute{
+				Required:    true,
+				Description: "",
+			},
+			"id": schema.StringAttribute{
+				Computed:      true,
+				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
+				Description:   "",
+			},
+			"domain": schema.StringAttribute{
+				Required:      true,
+				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Domain name",
+			},
+		},
+	}
+}
+
+func (r *LogForwardersResource) Configure(_ context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
+	if req.ProviderData == nil {
+		return
+	}
+
+	c, err := client.FromProviderData(req.ProviderData)
+	if err != nil {
+		resp.Diagnostics.AddError(
+			"Unexpected Resource Configure Type",
+			fmt.Sprintf("Invalid provider data for log_forwarders: %s", err),
+		)
+		return
+	}
+
+	r.client = c
+}
+
+func (r *LogForwardersResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+	var plan LogForwardersModel
+
+	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	reqBody, bodyErr := plan.ToBody()
+	if bodyErr != nil {
+		resp.Diagnostics.AddError("Invalid configuration", bodyErr.Error())
+		return
+	}
+
+	respBody, err := r.client.DoRequest(ctx, "POST", fmt.Sprintf("/log-forwarders/%v", plan.Domain.ValueString()), reqBody)
+	if err != nil {
+		resp.Diagnostics.AddError("Error creating log_forwarders", err.Error())
+		return
+	}
+
+	// Write responses may be empty or message-only: tolerate that, then refresh via GET.
+	result, decErr := client.DecodeObject(respBody)
+	if decErr != nil {
+		resp.Diagnostics.AddWarning("Unexpected create response", fmt.Sprintf("Could not parse the log_forwarders create response: %s", decErr))
+	}
+	plan.FromMap(result)
+	if rb, rerr := r.client.DoRequest(ctx, "GET", fmt.Sprintf("/log-forwarders/%v/%v", plan.Domain.ValueString(), plan.Id.ValueString()), nil); rerr != nil {
+		resp.Diagnostics.AddWarning("Could not refresh log_forwarders", rerr.Error())
+	} else if fresh, ferr := client.DecodeObject(rb); ferr != nil {
+		resp.Diagnostics.AddWarning("Could not refresh log_forwarders", ferr.Error())
+	} else if fresh != nil {
+		plan.FromReadMap(fresh, true)
+	}
+	if plan.Id.IsNull() || plan.Id.IsUnknown() {
+		resp.Diagnostics.AddError(
+			"Missing log_forwarders ID",
+			"The API response did not contain id; the resource cannot be saved to state.",
+		)
+		return
+	}
+
+	tflog.Trace(ctx, "created log_forwarders resource")
+	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
+}
+
+func (r *LogForwardersResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
+	var state LogForwardersModel
+
+	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	respBody, err := r.client.DoRequest(ctx, "GET", fmt.Sprintf("/log-forwarders/%v/%v", state.Domain.ValueString(), state.Id.ValueString()), nil)
+	if client.IsNotFound(err) {
+		resp.State.RemoveResource(ctx)
+		return
+	}
+	if err != nil {
+		resp.Diagnostics.AddError("Error reading log_forwarders", err.Error())
+		return
+	}
+
+	var result map[string]interface{}
+	if err := json.Unmarshal(client.Unwrap(respBody), &result); err != nil {
+		resp.Diagnostics.AddError("Error parsing response", err.Error())
+		return
+	}
+
+	state.FromReadMap(result, false)
+
+	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
+}
+
+func (r *LogForwardersResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+	var plan LogForwardersModel
+
+	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	reqBody, bodyErr := plan.ToBody()
+	if bodyErr != nil {
+		resp.Diagnostics.AddError("Invalid configuration", bodyErr.Error())
+		return
+	}
+
+	respBody, err := r.client.DoRequest(ctx, "PUT", fmt.Sprintf("/log-forwarders/%v/%v", plan.Domain.ValueString(), plan.Id.ValueString()), reqBody)
+	if err != nil {
+		resp.Diagnostics.AddError("Error updating log_forwarders", err.Error())
+		return
+	}
+
+	// Write responses may be empty or message-only: tolerate that, then refresh via GET.
+	result, decErr := client.DecodeObject(respBody)
+	if decErr != nil {
+		resp.Diagnostics.AddWarning("Unexpected update response", fmt.Sprintf("Could not parse the log_forwarders update response: %s", decErr))
+	}
+	plan.FromMap(result)
+	if rb, rerr := r.client.DoRequest(ctx, "GET", fmt.Sprintf("/log-forwarders/%v/%v", plan.Domain.ValueString(), plan.Id.ValueString()), nil); rerr != nil {
+		resp.Diagnostics.AddWarning("Could not refresh log_forwarders", rerr.Error())
+	} else if fresh, ferr := client.DecodeObject(rb); ferr != nil {
+		resp.Diagnostics.AddWarning("Could not refresh log_forwarders", ferr.Error())
+	} else if fresh != nil {
+		plan.FromReadMap(fresh, true)
+	}
+
+	tflog.Trace(ctx, "updated log_forwarders resource")
+	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
+}
+
+func (r *LogForwardersResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
+	var state LogForwardersModel
+
+	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	_, err := r.client.DoRequest(ctx, "DELETE", fmt.Sprintf("/log-forwarders/%v/%v", state.Domain.ValueString(), state.Id.ValueString()), nil)
+	if err != nil && !client.IsNotFound(err) {
+		resp.Diagnostics.AddError("Error deleting log_forwarders", err.Error())
+		return
+	}
+
+	tflog.Trace(ctx, "deleted log_forwarders resource")
+}
+
+func (r *LogForwardersResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
+	parts := strings.Split(req.ID, "/")
+	if len(parts) != 2 {
+		resp.Diagnostics.AddError("Invalid import ID", "expected format: <domain>/<id>")
+		return
+	}
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("domain"), parts[0])...)
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), parts[1])...)
+}

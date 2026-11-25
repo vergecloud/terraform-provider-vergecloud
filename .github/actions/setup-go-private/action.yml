@@ -1,0 +1,34 @@
+name: Setup Go modules
+description: Install Go and configure module access for private vergecloud modules
+
+inputs:
+  go-version:
+    description: Go version passed to actions/setup-go
+    required: true
+  token:
+    description: Optional GitHub token for private vergecloud modules
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@v5
+      with:
+        go-version: ${{ inputs.go-version }}
+        # Self-hosted runners keep an old cached 1.26.x; fetch the newest patch (stdlib vuln fixes).
+        check-latest: true
+        cache: false
+
+    - name: Configure Go module fetch
+      shell: bash
+      env:
+        MODULE_TOKEN: ${{ inputs.token }}
+      run: |
+        set -euo pipefail
+        go env -w GOPRIVATE=github.com/vergecloud/*
+        go env -w GONOSUMDB=github.com/vergecloud/*
+        go env -w GOPROXY=https://proxy.golang.org,direct
+        if [[ -n "${MODULE_TOKEN}" ]]; then
+          git config --global url."https://x-access-token:${MODULE_TOKEN}@github.com/".insteadOf "https://github.com/"
+        fi

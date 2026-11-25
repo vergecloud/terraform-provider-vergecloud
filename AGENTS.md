@@ -12,7 +12,7 @@ This document provides guidance for an AI agent on how to interact with this cod
 ## 2. Running Tests
 
 -   **Unit Tests:** Run `make test` to execute the unit tests.
--   **Acceptance Tests:** Run `make testacc` to execute the acceptance tests. These tests require valid VergeCloud API credentials to be configured as environment variables (`VERGECLOUD_TOKEN` and `VERGECLOUD_ENDPOINT`).
+-   **Acceptance Tests:** Run `make testacc` to execute the acceptance tests. These tests require valid VergeCloud API credentials to be configured as environment variables (`VERGECLOUD_API_KEY` and `VERGECLOUD_ENDPOINT`).
 
 ## 3. Creating Commits
 

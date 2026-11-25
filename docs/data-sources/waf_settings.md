@@ -2,12 +2,12 @@
 page_title: "vergecloud_waf_settings Data Source - terraform-provider-vergecloud"
 subcategory: ""
 description: |-
-  Fetch WAF settings for a domain.
+  Fetches a waf_settings data source.
 ---
 
 # vergecloud_waf_settings (Data Source)
 
-Fetch WAF settings for a domain.
+Fetches a waf_settings data source.
 
 
 
@@ -16,10 +16,12 @@ Fetch WAF settings for a domain.
 
 ### Required
 
-- `domain_name` (String) The domain name to fetch WAF settings for.
+- `domain` (String) Domain name
 
 ### Read-Only
 
-- `is_enabled` (Boolean) Whether WAF is enabled.
-- `mode` (String) WAF mode (off, simulate, block).
+- `is_enabled` (Boolean)
+- `log_redaction` (String) JSON-encoded value (use jsonencode).
+- `mode` (String)
+- `packages` (String) JSON-encoded value (use jsonencode).
 

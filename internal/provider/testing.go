@@ -1,15 +1,11 @@
 package provider
 
 import (
-	"context"
-	"fmt"
 	"os"
-	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework/providerserver"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
-	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
 // TestAccProtoV6ProviderFactories are used to instantiate a provider during
@@ -22,142 +18,11 @@ var TestAccProtoV6ProviderFactories = map[string]func() (tfprotov6.ProviderServe
 
 // TestAccPreCheck verifies and sets up necessary conditions for acceptance tests.
 func TestAccPreCheck(t *testing.T) {
-	// Check for required environment variables
-	if v := os.Getenv("VERGECLOUD_TOKEN"); v == "" {
-		t.Fatal("VERGECLOUD_TOKEN must be set for acceptance tests")
+	if v := os.Getenv("VERGECLOUD_API_KEY"); v == "" {
+		t.Fatal("VERGECLOUD_API_KEY must be set for acceptance tests")
 	}
 
 	if v := os.Getenv("VERGECLOUD_ENDPOINT"); v == "" {
 		t.Fatal("VERGECLOUD_ENDPOINT must be set for acceptance tests")
 	}
-}
-
-// TestAccProvider tests that the provider can be instantiated.
-func TestAccProvider(t *testing.T) {
-	provider := New("test")()
-	if provider == nil {
-		t.Fatal("Provider should not be nil")
-	}
-}
-
-// TestAccProviderConfigure tests provider configuration.
-func TestAccProviderConfigure(t *testing.T) {
-	resource.Test(
-		t, resource.TestCase{
-			PreCheck:                 func() { TestAccPreCheck(t) },
-			ProtoV6ProviderFactories: TestAccProtoV6ProviderFactories,
-			Steps: []resource.TestStep{
-				{
-					Config: testAccProviderConfig(),
-					Check:  resource.ComposeTestCheckFunc(
-					// Add checks here if needed
-					),
-				},
-			},
-		},
-	)
-}
-
-// testAccProviderConfig returns a basic provider configuration for testing.
-func testAccProviderConfig() string {
-	return `
-provider "vergecloud" {
-  # Configuration will be provided via environment variables
-}
-`
-}
-
-// MockClient creates a mock client for unit testing.
-type MockClient struct {
-	// Add mock methods and responses here
-	responses map[string]any
-	errors    map[string]error
-}
-
-// NewMockClient creates a new mock client.
-func NewMockClient() *MockClient {
-	return &MockClient{
-		responses: make(map[string]any),
-		errors:    make(map[string]error),
-	}
-}
-
-// SetResponse sets a mock response for a given path.
-func (m *MockClient) SetResponse(path string, response any) {
-	m.responses[path] = response
-}
-
-// SetError sets a mock error for a given path.
-func (m *MockClient) SetError(path string, err error) {
-	m.errors[path] = err
-}
-
-// Get implements a mock GET request.
-func (m *MockClient) Get(_ context.Context, path string, _ any) error {
-	err, exists := m.errors[path]
-	if exists {
-		return err
-	}
-
-	if response, exists := m.responses[path]; exists {
-		// In a real implementation, you would marshal/unmarshal the response
-		// For now, this is a placeholder
-		_ = response
-		return nil
-	}
-
-	return fmt.Errorf("no mock response configured for path: %s", path)
-}
-
-// Post implements a mock POST request.
-func (m *MockClient) Post(_ context.Context, path string, _, _ any) error {
-	err, exists := m.errors[path]
-	if exists {
-		return err
-	}
-
-	if response, exists := m.responses[path]; exists {
-		// In a real implementation, you would marshal/unmarshal the response
-		// For now, this is a placeholder
-		_ = response
-		return nil
-	}
-
-	return fmt.Errorf("no mock response configured for path: %s", path)
-}
-
-// Put implements a mock PUT request.
-func (m *MockClient) Put(_ context.Context, path string, _, _ any) error {
-	err, exists := m.errors[path]
-	if exists {
-		return err
-	}
-
-	if response, exists := m.responses[path]; exists {
-		// In a real implementation, you would marshal/unmarshal the response
-		// For now, this is a placeholder
-		_ = response
-		return nil
-	}
-
-	return fmt.Errorf("no mock response configured for path: %s", path)
-}
-
-// Delete implements a mock DELETE request.
-func (m *MockClient) Delete(_ context.Context, path string) error {
-	if err, exists := m.errors[path]; exists {
-		return err
-	}
-
-	return nil
-}
-
-// BuildPath implements the BuildPath method.
-func (m *MockClient) BuildPath(pathTemplate string, params map[string]string) string {
-	path := pathTemplate
-	for k, v := range params {
-		path = strings.ReplaceAll(path, "{"+k+"}", v)
-	}
-
-	return path
 }

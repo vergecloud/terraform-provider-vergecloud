@@ -31,7 +31,7 @@ permissions:
   pull-requests: write
 
 env:
-  GO_VERSION: '1.24'
+  GO_VERSION: '1.26'
 
 jobs:
   # Pre-release validation
@@ -83,10 +83,10 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - uses: actions/setup-go@v5
+      - uses: ./.github/actions/setup-go-private
         with:
           go-version: ${{ env.GO_VERSION }}
-          cache: false
+
 
       - name: Run tests
         run: |
@@ -111,6 +111,11 @@ jobs:
         with:
           # Allow goreleaser to access older tag information.
           fetch-depth: 0
+
+      - uses: ./.github/actions/setup-go-private
+        with:
+          go-version: ${{ env.GO_VERSION }}
+
 
       - name: Import GPG key
         uses: crazy-max/ghaction-import-gpg@v6
@@ -200,10 +205,10 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-go@v5
+      - uses: ./.github/actions/setup-go-private
         with:
           go-version: ${{ env.GO_VERSION }}
-          cache: false
+
 
       - name: Download dependencies
         run: go mod download
