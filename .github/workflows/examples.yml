@@ -35,7 +35,7 @@ jobs:
 
       - uses: ./.github/actions/setup-go-private
         with:
-          go-version: "1.24"
+          go-version: "1.26"
 
       - uses: hashicorp/setup-terraform@v3
         with:
