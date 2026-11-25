@@ -1,0 +1,74 @@
+# Local .terraform directories
+**/.terraform/*
+
+# .tfstate files
+*.tfstate
+*.tfstate.*
+
+# Crash log files
+crash.log
+crash.*.log
+
+# Exclude all .tfvars files, which are likely to contain sensitive data, such as
+# password, private keys, and other secrets. These should not be part of version
+# control as they are data points which are potentially sensitive and subject
+# to change depending on the environment.
+*.tfvars
+*.tfvars.json
+
+# Ignore override files as they are usually used to override resources locally and so
+# are not checked in
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Ignore transient lock info files created by terraform apply
+.terraform.tfstate.lock.info
+
+# Plan output of: terraform plan -out=tfplan
+tfplan
+*.tfplan
+
+# Ignore CLI configuration files
+.terraformrc
+terraform.rc
+
+# Local Terraform CLI config for examples/**
+examples/**
+
+# Provider binaries (make build, versioned dev builds, make release / goreleaser)
+/terraform-provider-vergecloud
+/terraform-provider-vergecloud.exe
+/terraform-provider-vergecloud_v*
+/dist/
+
+# Go test binaries and coverage (make test writes coverage.out)
+*.test
+coverage.out
+coverage.html
+*.coverprofile
+
+# Local environment files
+.env
+.env.*
+!.env.example
+
+# Live test environment (terragrunt)
+/test-live/
+
+# Editor and OS files
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+.AppleDouble
+.LSOverride
+Thumbs.db
+# Local checkouts used by `make generate` in CI-like runs
+.ci/
+
+# Local dev-override builds
+/dev-overrides/

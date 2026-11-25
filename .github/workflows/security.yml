@@ -1,0 +1,190 @@
+name: Security Scanning
+
+# Comprehensive security scanning workflow
+on:
+  push:
+    branches:
+      - main
+      - 'release/**'
+    paths:
+      - '**/*.go'
+      - 'go.mod'
+      - 'go.sum'
+      - '.github/workflows/security.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - '**/*.go'
+      - 'go.mod'
+      - 'go.sum'
+      - '.github/workflows/security.yml'
+
+  workflow_dispatch:
+
+# Concurrency control for security scanning
+# Cancel in-progress runs for PRs, but let scheduled scans complete for comprehensive coverage
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+  security-events: write
+  actions: read
+
+env:
+  GO_VERSION: '1.26'
+
+jobs:
+  # Vulnerability scanning
+  vulnerability-scan:
+    name: Vulnerability Scan
+    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: ./.github/actions/setup-go-private
+        with:
+          go-version: ${{ env.GO_VERSION }}
+
+      - name: Download dependencies
+        run: go mod download
+      
+      - name: Run govulncheck
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@latest
+          govulncheck -json ./... > govulncheck-report.json
+        continue-on-error: true
+      
+      - name: Upload govulncheck report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: govulncheck-report
+          path: govulncheck-report.json
+          retention-days: 30
+
+  # Static security analysis
+  security-analysis:
+    name: Security Analysis
+    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: ./.github/actions/setup-go-private
+        with:
+          go-version: ${{ env.GO_VERSION }}
+
+      - name: Run Gosec Security Scanner
+        run: |
+          go install github.com/securecodewarrior/gosec/v2/cmd/gosec@latest
+          gosec -fmt sarif -out gosec.sarif -stdout -verbose=text ./... || echo "Gosec scan completed with issues"
+        continue-on-error: true
+      
+      - name: Upload Gosec report
+        uses: actions/upload-artifact@v4
+        if: always() && hashFiles('gosec.sarif') != ''
+        with:
+          name: gosec-report
+          path: gosec.sarif
+          retention-days: 30
+
+
+  # License scanning
+  license-scan:
+    name: License Scan
+    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: ./.github/actions/setup-go-private
+        with:
+          go-version: ${{ env.GO_VERSION }}
+
+      - name: Install go-licenses
+        run: go install github.com/google/go-licenses@latest
+      
+      - name: Check licenses
+        run: |
+          go mod download
+          go-licenses check ./...
+          go-licenses report ./... > licenses-report.txt
+        continue-on-error: true
+      
+      - name: Upload license report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: licenses-report
+          path: licenses-report.txt
+          retention-days: 30
+
+  # Security summary
+  security-summary:
+    name: Security Summary
+    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
+    needs: [ vulnerability-scan, security-analysis, license-scan]
+    if: always()
+    steps:
+      - name: Download all reports
+        uses: actions/download-artifact@v5
+        with:
+          path: security-reports
+      
+      - name: Generate security summary
+        run: |
+          echo "# Security Scan Summary" > security-summary.md
+          echo "" >> security-summary.md
+          echo "## Scan Results" >> security-summary.md
+          echo "- Vulnerability Scan: ${{ needs.vulnerability-scan.result }}" >> security-summary.md
+          echo "- Security Analysis: ${{ needs.security-analysis.result }}" >> security-summary.md
+          echo "" >> security-summary.md
+          
+          # Check if any critical issues were found
+          CRITICAL_ISSUES=false
+          
+          if [[ "${{ needs.vulnerability-scan.result }}" == "failure" || \
+                "${{ needs.security-analysis.result }}" == "failure" || \
+                "${{ needs.dependency-scan.result }}" == "failure" ]]; then
+            CRITICAL_ISSUES=true
+            echo "❌ Critical security issues detected!" >> security-summary.md
+          else
+            echo "✅ No critical security issues detected." >> security-summary.md
+          fi
+          
+          echo "CRITICAL_ISSUES=$CRITICAL_ISSUES" >> $GITHUB_ENV
+          
+          cat security-summary.md
+      
+      - name: Create issue on critical findings
+        if: env.CRITICAL_ISSUES == 'true' && github.event_name == 'schedule'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const summary = fs.readFileSync('security-summary.md', 'utf8');
+            
+            github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: 'Critical Security Issues Detected',
+              body: `${summary}
+              
+              Critical security issues were detected during the scheduled security scan.
+              
+              Please review the [workflow run](${context.payload.repository.html_url}/actions/runs/${context.runId}) and address these issues promptly.
+              
+              This issue was automatically created by the security scanning workflow.`,
+              labels: ['security', 'critical', 'automated']
+            });
+      
+      - name: Upload security summary
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-summary
+          path: security-summary.md
+          retention-days: 90

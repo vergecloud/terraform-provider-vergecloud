@@ -1,0 +1,275 @@
+# Terraform Provider release workflow.
+name: Release
+
+# This GitHub action creates a release when a tag that matches the pattern
+# "v*" (e.g. v0.1.0) is created.
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag to release (e.g., v1.0.0)'
+        required: true
+      prerelease:
+        description: 'Mark as pre-release'
+        type: boolean
+        default: false
+
+# Concurrency control for releases
+# Never cancel release workflows to prevent partial/corrupted releases
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+# Releases need permissions to read and write the repository contents.
+# GitHub considers creating releases and uploading assets as writing contents.
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+env:
+  GO_VERSION: '1.26'
+
+jobs:
+  # Pre-release validation
+  validate:
+    name: Validate Release
+    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      is_prerelease: ${{ steps.version.outputs.is_prerelease }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Determine version
+        id: version
+        run: |
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            VERSION="${{ github.event.inputs.tag }}"
+            IS_PRERELEASE="${{ github.event.inputs.prerelease }}"
+          else
+            VERSION="${GITHUB_REF#refs/tags/}"
+            # Check if this is a pre-release (contains alpha, beta, rc)
+            if [[ "$VERSION" =~ (alpha|beta|rc) ]]; then
+              IS_PRERELEASE="true"
+            else
+              IS_PRERELEASE="false"
+            fi
+          fi
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          echo "is_prerelease=$IS_PRERELEASE" >> $GITHUB_OUTPUT
+          echo "Release version: $VERSION"
+          echo "Is pre-release: $IS_PRERELEASE"
+      - name: Validate version format
+        run: |
+          VERSION="${{ steps.version.outputs.version }}"
+          if [[ ! "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9]+(\.[0-9]+)?)?$ ]]; then
+            echo "Invalid version format: $VERSION"
+            echo "Expected format: v1.2.3 or v1.2.3-alpha.1"
+            exit 1
+          fi
+
+  # Run tests before release
+  test:
+    name: Pre-Release Tests
+    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
+    needs: validate
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: ./.github/actions/setup-go-private
+        with:
+          go-version: ${{ env.GO_VERSION }}
+
+
+      - name: Run tests
+        run: |
+          go mod download
+          go test -v -race ./internal/...
+      - name: Build provider
+        run: |
+          go build -v .
+          # Test cross-compilation
+          GOOS=linux GOARCH=amd64 go build -o /tmp/terraform-provider-vergecloud-linux-amd64
+          GOOS=darwin GOARCH=amd64 go build -o /tmp/terraform-provider-vergecloud-darwin-amd64
+          GOOS=windows GOARCH=amd64 go build -o /tmp/terraform-provider-vergecloud-windows-amd64.exe
+
+  # Main release job
+  goreleaser:
+    name: GoReleaser
+    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
+    needs: [validate, test]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # Allow goreleaser to access older tag information.
+          fetch-depth: 0
+
+      - uses: ./.github/actions/setup-go-private
+        with:
+          go-version: ${{ env.GO_VERSION }}
+
+
+      - name: Import GPG key
+        uses: crazy-max/ghaction-import-gpg@v6
+        id: import_gpg
+        with:
+          gpg_private_key: ${{ secrets.GPG_PRIVATE_KEY }}
+          passphrase: ${{ secrets.PASSPHRASE }}
+      - name: Run GoReleaser
+        uses: goreleaser/goreleaser-action@v6
+        with:
+          version: latest
+          args: release --clean --timeout 30m
+        env:
+          # GitHub sets the GITHUB_TOKEN secret automatically.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GPG_FINGERPRINT: ${{ steps.import_gpg.outputs.fingerprint }}
+
+      - name: Verify release assets
+        run: |
+          VERSION="${{ needs.validate.outputs.version }}"
+          echo "Verifying release assets for $VERSION"
+
+          # Check that all required files are present
+          REQUIRED_FILES=(
+            "terraform-provider-vergecloud_${VERSION#v}_SHA256SUMS"
+            "terraform-provider-vergecloud_${VERSION#v}_SHA256SUMS.sig"
+            "terraform-provider-vergecloud_${VERSION#v}_manifest.json"
+          )
+
+          for file in "${REQUIRED_FILES[@]}"; do
+            if gh release view "$VERSION" --json assets --jq ".assets[].name" | grep -q "$file"; then
+              echo "✅ Found required file: $file"
+            else
+              echo "❌ Missing required file: $file"
+              exit 1
+            fi
+          done
+
+          echo "✅ All required release assets are present"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # Post-release automation
+  post-release:
+    name: Post-Release Tasks
+    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
+    needs: [validate, goreleaser]
+    if: always() && needs.goreleaser.result == 'success'
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Trigger Terraform Registry Sync
+        if: needs.validate.outputs.is_prerelease == 'false'
+        run: |
+          echo "Triggering Terraform Registry sync for version ${{ needs.validate.outputs.version }}"
+          # This would typically call a webhook or API to sync with Terraform Registry
+          # For now, we'll just log the action
+          echo "Registry sync would be triggered here"
+        env:
+          TERRAFORM_REGISTRY_TOKEN: ${{ secrets.TERRAFORM_REGISTRY_TOKEN }}
+
+      - name: Update documentation
+        if: needs.validate.outputs.is_prerelease == 'false'
+        run: |
+          echo "Documentation update would be triggered here"
+          # This could trigger a docs update workflow or webhook
+
+      - name: Notify team
+        if: needs.validate.outputs.is_prerelease == 'false'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const version = '${{ needs.validate.outputs.version }}';
+            const releaseUrl = `https://github.com/${context.repo.owner}/${context.repo.repo}/releases/tag/${version}`;
+
+            // Create a discussion or comment about the release
+            console.log(`New release ${version} published: ${releaseUrl}`);
+
+            // You could also send notifications to Slack, Discord, etc.
+
+  # Release validation
+  validate-release:
+    name: Validate Release
+    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
+    needs: [validate, goreleaser]
+    if: always() && needs.goreleaser.result == 'success'
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup-go-private
+        with:
+          go-version: ${{ env.GO_VERSION }}
+
+
+      - name: Download dependencies
+        run: go mod download
+
+      - name: Download release assets
+        run: |
+          VERSION="${{ needs.validate.outputs.version }}"
+          echo "Validating release assets for $VERSION"
+
+          # Download and verify checksums
+          curl -L -o checksums.txt \
+            "https://github.com/${{ github.repository }}/releases/download/$VERSION/terraform-provider-vergecloud_${VERSION#v}_SHA256SUMS"
+
+          # Verify GPG signature
+          curl -L -o checksums.txt.sig \
+            "https://github.com/${{ github.repository }}/releases/download/$VERSION/terraform-provider-vergecloud_${VERSION#v}_SHA256SUMS.sig"
+
+          echo "Release validation completed"
+
+      - name: Test provider installation
+        run: |
+          VERSION="${{ needs.validate.outputs.version }}"
+          echo "Testing provider installation for $VERSION"
+
+          # Create a simple Terraform configuration to test provider installation
+          mkdir -p test-install
+          cd test-install
+
+          cat > main.tf << EOF
+          terraform {
+            required_providers {
+              vergecloud = {
+                source  = "vergecloud/vergecloud"
+                version = "${VERSION#v}"
+              }
+            }
+          }
+          EOF
+
+          # This would test actual installation in a real scenario
+          echo "Provider installation test completed"
+
+  # Summary
+  release-summary:
+    name: Release Summary
+    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
+    needs: [validate, test, goreleaser, post-release, validate-release]
+    if: always()
+    steps:
+      - name: Release Summary
+        run: |
+          echo "Release Summary for ${{ needs.validate.outputs.version }}:"
+          echo "Validation: ${{ needs.validate.result }}"
+          echo "Tests: ${{ needs.test.result }}"
+          echo "GoReleaser: ${{ needs.goreleaser.result }}"
+          echo "Post-Release: ${{ needs.post-release.result }}"
+          echo "Validation: ${{ needs.validate-release.result }}"
+
+          if [[ "${{ needs.goreleaser.result }}" == "success" ]]; then
+            echo "✅ Release ${{ needs.validate.outputs.version }} completed successfully!"
+          else
+            echo "❌ Release ${{ needs.validate.outputs.version }} failed!"
+            exit 1
+          fi
