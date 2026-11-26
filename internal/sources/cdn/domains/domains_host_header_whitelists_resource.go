@@ -3,6 +3,7 @@ package domains
 import (
 	"context"
 	"fmt"
+	"net/url"
 
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -33,8 +34,9 @@ func (r *DomainsHostHeaderWhitelistsResource) Schema(_ context.Context, _ resour
 		Description: "Manages a domains_host_header_whitelists resource.",
 		Attributes: map[string]schema.Attribute{
 			"target_account": schema.StringAttribute{
-				Required:    true,
-				Description: "Target CDN organization to allow using this domain as `Host`. Must differ from this domain's owner organization and must be a valid organization identifier. Ignored (with `422` on `domain`) if the domain is globally whitelisted.",
+				Required:      true,
+				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Target CDN organization to allow using this domain as `Host`. Must differ from this domain's owner organization and must be a valid organization identifier. Ignored (with `422` on `domain`) if the domain is globally whitelisted.",
 			},
 			"globally_whitelisted": schema.BoolAttribute{
 				Computed:    true,
@@ -80,14 +82,14 @@ func (r *DomainsHostHeaderWhitelistsResource) Create(ctx context.Context, req re
 		return
 	}
 
-	respBody, err := r.client.DoRequest(ctx, "POST", fmt.Sprintf("/host-header-whitelists/%v", plan.Domain.ValueString()), reqBody)
+	respBody, err := r.client.DoRequest(ctx, "POST", fmt.Sprintf("/host-header-whitelists/%v", url.PathEscape(plan.Domain.ValueString())), reqBody)
 	if err != nil {
 		resp.Diagnostics.AddError("Error creating domains_host_header_whitelists", err.Error())
 		return
 	}
 
 	// Write responses may be empty or message-only: tolerate that, then refresh via GET.
-	result, decErr := client.DecodeObject(respBody)
+	result, decErr := client.DecodeObject(respBody, true)
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected create response", fmt.Sprintf("Could not parse the domains_host_header_whitelists create response: %s", decErr))
 	}
@@ -119,7 +121,7 @@ func (r *DomainsHostHeaderWhitelistsResource) Delete(ctx context.Context, req re
 		return
 	}
 
-	_, err := r.client.DoRequest(ctx, "DELETE", fmt.Sprintf("/host-header-whitelists/%v/%v", state.Domain.ValueString(), state.TargetAccount.ValueString()), nil)
+	_, err := r.client.DoRequest(ctx, "DELETE", fmt.Sprintf("/host-header-whitelists/%v/%v", url.PathEscape(state.Domain.ValueString()), url.PathEscape(state.TargetAccount.ValueString())), nil)
 	if err != nil && !client.IsNotFound(err) {
 		resp.Diagnostics.AddError("Error deleting domains_host_header_whitelists", err.Error())
 		return

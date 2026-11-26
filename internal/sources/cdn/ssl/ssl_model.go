@@ -3,6 +3,8 @@ package ssl
 import (
 	"encoding/json"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/sources/cdn/client"
 )
 
 // SslModel is the Terraform model for ssl.
@@ -171,123 +173,91 @@ func (m *SslModel) FromMap(c map[string]interface{}) {
 }
 
 // FromReadMap applies an authoritative GET response: every attribute the API
-// owns is replaced by the response value, and an omitted or null key clears the
-// attribute so drift is reported instead of hidden behind stale state.
+// returns is replaced by the response value, and an omitted or null key clears the
+// attribute so drift is reported instead of hidden behind stale state. Write-only
+// attributes the GET never returns are left alone.
 //
-// keepConfiguredJSON is set by the refresh that follows a create/update, where a
-// JSON attribute the practitioner configured must survive the server's
-// normalisation; a plain read passes false so drift stays visible.
-func (m *SslModel) FromReadMap(c map[string]interface{}, keepConfiguredJSON bool) {
+// keepConfigured is set by the refresh that follows a create/update, where a value
+// the practitioner configured must survive both the server's JSON normalisation
+// and a key the response omits; a plain read passes false so drift stays visible.
+func (m *SslModel) FromReadMap(c map[string]interface{}, keepConfigured bool) {
 	if v, ok := c["fingerprint_status"].(bool); ok {
 		m.FingerprintStatus = types.BoolValue(v)
-	} else {
+	} else if !keepConfigured || m.FingerprintStatus.IsUnknown() {
 		m.FingerprintStatus = types.BoolNull()
 	}
 	if v, ok := c["ssl_status"].(bool); ok {
 		m.SslStatus = types.BoolValue(v)
-	} else {
+	} else if !keepConfigured || m.SslStatus.IsUnknown() {
 		m.SslStatus = types.BoolNull()
 	}
 	if v, ok := c["certificate_mode"].(string); ok {
 		m.CertificateMode = types.StringValue(v)
-	} else {
+	} else if !keepConfigured || m.CertificateMode.IsUnknown() {
 		m.CertificateMode = types.StringNull()
 	}
 	if v, ok := c["tls_version"].(string); ok {
 		m.TlsVersion = types.StringValue(v)
-	} else {
+	} else if !keepConfigured || m.TlsVersion.IsUnknown() {
 		m.TlsVersion = types.StringNull()
 	}
 	if v, ok := c["hsts_status"].(bool); ok {
 		m.HstsStatus = types.BoolValue(v)
-	} else {
+	} else if !keepConfigured || m.HstsStatus.IsUnknown() {
 		m.HstsStatus = types.BoolNull()
 	}
 	if v, ok := c["quic_status"].(bool); ok {
 		m.QuicStatus = types.BoolValue(v)
-	} else {
+	} else if !keepConfigured || m.QuicStatus.IsUnknown() {
 		m.QuicStatus = types.BoolNull()
 	}
 	if v, ok := c["verify_sni"].(bool); ok {
 		m.VerifySni = types.BoolValue(v)
-	} else {
+	} else if !keepConfigured || m.VerifySni.IsUnknown() {
 		m.VerifySni = types.BoolNull()
 	}
 	if v, ok := c["hsts_max_age"].(string); ok {
 		m.HstsMaxAge = types.StringValue(v)
-	} else {
+	} else if !keepConfigured || m.HstsMaxAge.IsUnknown() {
 		m.HstsMaxAge = types.StringNull()
 	}
 	if v, ok := c["hsts_subdomain"].(bool); ok {
 		m.HstsSubdomain = types.BoolValue(v)
-	} else {
+	} else if !keepConfigured || m.HstsSubdomain.IsUnknown() {
 		m.HstsSubdomain = types.BoolNull()
 	}
 	if v, ok := c["hsts_preload"].(bool); ok {
 		m.HstsPreload = types.BoolValue(v)
-	} else {
+	} else if !keepConfigured || m.HstsPreload.IsUnknown() {
 		m.HstsPreload = types.BoolNull()
 	}
 	if v, ok := c["https_redirect"].(bool); ok {
 		m.HttpsRedirect = types.BoolValue(v)
-	} else {
+	} else if !keepConfigured || m.HttpsRedirect.IsUnknown() {
 		m.HttpsRedirect = types.BoolNull()
 	}
 	if v, ok := c["replace_http"].(bool); ok {
 		m.ReplaceHttp = types.BoolValue(v)
-	} else {
+	} else if !keepConfigured || m.ReplaceHttp.IsUnknown() {
 		m.ReplaceHttp = types.BoolNull()
 	}
 	if v, ok := c["certificate_key_type"].(string); ok {
 		m.CertificateKeyType = types.StringValue(v)
-	} else {
+	} else if !keepConfigured || m.CertificateKeyType.IsUnknown() {
 		m.CertificateKeyType = types.StringNull()
 	}
-	if keepConfiguredJSON && !m.Certificates.IsNull() && !m.Certificates.IsUnknown() {
+	if keepConfigured && !m.Certificates.IsNull() && !m.Certificates.IsUnknown() {
 		// Configured JSON kept verbatim; replacing it with the server's
 		// normalised form would produce a permanent diff.
-	} else if v, ok := c["certificates"]; ok && v != nil {
-		if b, err := json.Marshal(v); err == nil {
-			// Keep the current value when it is the same JSON written differently
-			// (whitespace, key order); a genuinely different value shows as drift.
-			var cur interface{}
-			same := !m.Certificates.IsNull() && !m.Certificates.IsUnknown() &&
-				json.Unmarshal([]byte(m.Certificates.ValueString()), &cur) == nil
-			if same {
-				cb, _ := json.Marshal(cur)
-				same = string(cb) == string(b)
-			}
-			if !same {
-				m.Certificates = types.StringValue(string(b))
-			}
-		}
 	} else {
-		m.Certificates = types.StringNull()
+		// Equivalent JSON keeps the current value; a genuinely different one shows as drift.
+		m.Certificates = client.JSONString(m.Certificates, c["certificates"])
 	}
-	if keepConfiguredJSON && !m.Orders.IsNull() && !m.Orders.IsUnknown() {
+	if keepConfigured && !m.Orders.IsNull() && !m.Orders.IsUnknown() {
 		// Configured JSON kept verbatim; replacing it with the server's
 		// normalised form would produce a permanent diff.
-	} else if v, ok := c["orders"]; ok && v != nil {
-		if b, err := json.Marshal(v); err == nil {
-			// Keep the current value when it is the same JSON written differently
-			// (whitespace, key order); a genuinely different value shows as drift.
-			var cur interface{}
-			same := !m.Orders.IsNull() && !m.Orders.IsUnknown() &&
-				json.Unmarshal([]byte(m.Orders.ValueString()), &cur) == nil
-			if same {
-				cb, _ := json.Marshal(cur)
-				same = string(cb) == string(b)
-			}
-			if !same {
-				m.Orders = types.StringValue(string(b))
-			}
-		}
 	} else {
-		m.Orders = types.StringNull()
-	}
-	if v, ok := c["certificate"].(string); ok {
-		m.Certificate = types.StringValue(v)
-	} else {
-		m.Certificate = types.StringNull()
+		// Equivalent JSON keeps the current value; a genuinely different one shows as drift.
+		m.Orders = client.JSONString(m.Orders, c["orders"])
 	}
 }

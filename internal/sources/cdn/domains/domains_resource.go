@@ -2,8 +2,8 @@ package domains
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
+	"net/url"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -35,8 +35,9 @@ func (r *DomainsResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 		Description: "Manages a domains resource.",
 		Attributes: map[string]schema.Attribute{
 			"domain": schema.StringAttribute{
-				Required:    true,
-				Description: "Name of the domain",
+				Required:      true,
+				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Name of the domain",
 			},
 			"domain_type": schema.StringAttribute{
 				Computed:    true,
@@ -139,17 +140,13 @@ func (r *DomainsResource) Create(ctx context.Context, req resource.CreateRequest
 	}
 
 	// Write responses may be empty or message-only: tolerate that, then refresh via GET.
-	result, decErr := client.DecodeObject(respBody)
+	result, decErr := client.DecodeObject(respBody, true)
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected create response", fmt.Sprintf("Could not parse the domains create response: %s", decErr))
 	}
 	plan.FromMap(result)
-	if rb, rerr := r.client.DoRequest(ctx, "GET", fmt.Sprintf("/domains/%v", plan.Domain.ValueString()), nil); rerr != nil {
-		resp.Diagnostics.AddWarning("Could not refresh domains", rerr.Error())
-	} else if fresh, ferr := client.DecodeObject(rb); ferr != nil {
-		resp.Diagnostics.AddWarning("Could not refresh domains", ferr.Error())
-	} else if fresh != nil {
-		plan.FromReadMap(fresh, true)
+	if err := r.refresh(ctx, &plan); err != nil {
+		resp.Diagnostics.AddWarning("Could not refresh domains", err.Error())
 	}
 
 	tflog.Trace(ctx, "created domains resource")
@@ -164,7 +161,7 @@ func (r *DomainsResource) Read(ctx context.Context, req resource.ReadRequest, re
 		return
 	}
 
-	respBody, err := r.client.DoRequest(ctx, "GET", fmt.Sprintf("/domains/%v", state.Domain.ValueString()), nil)
+	respBody, err := r.client.DoRequest(ctx, "GET", fmt.Sprintf("/domains/%v", url.PathEscape(state.Domain.ValueString())), nil)
 	if client.IsNotFound(err) {
 		resp.State.RemoveResource(ctx)
 		return
@@ -175,14 +172,35 @@ func (r *DomainsResource) Read(ctx context.Context, req resource.ReadRequest, re
 	}
 
 	var result map[string]interface{}
-	if err := json.Unmarshal(client.Unwrap(respBody), &result); err != nil {
+	found, err := client.DecodeOne(respBody, true, &result)
+	if err != nil {
 		resp.Diagnostics.AddError("Error parsing response", err.Error())
+		return
+	}
+	if !found {
+		// An empty body or empty list: the resource no longer exists.
+		resp.State.RemoveResource(ctx)
 		return
 	}
 
 	state.FromReadMap(result, false)
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
+}
+
+// refresh reads the domains back after a write, so state holds what the API
+// stored; m keeps its values when the API returns nothing.
+func (r *DomainsResource) refresh(ctx context.Context, m *DomainsModel) error {
+	respBody, err := r.client.DoRequest(ctx, "GET", fmt.Sprintf("/domains/%v", url.PathEscape(m.Domain.ValueString())), nil)
+	if err != nil {
+		return err
+	}
+	var result map[string]interface{}
+	found, err := client.DecodeOne(respBody, true, &result)
+	if found && err == nil {
+		m.FromReadMap(result, true)
+	}
+	return err
 }
 
 func (r *DomainsResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
@@ -203,7 +221,7 @@ func (r *DomainsResource) Delete(ctx context.Context, req resource.DeleteRequest
 		return
 	}
 
-	_, err := r.client.DoRequest(ctx, "DELETE", fmt.Sprintf("/domains/%v", state.Domain.ValueString()), nil)
+	_, err := r.client.DoRequest(ctx, "DELETE", fmt.Sprintf("/domains/%v", url.PathEscape(state.Domain.ValueString())), nil)
 	if err != nil && !client.IsNotFound(err) {
 		resp.Diagnostics.AddError("Error deleting domains", err.Error())
 		return

@@ -1,5 +1,4 @@
 package client
 
-// MonitoringStatus - MonitoringStatus struct
-type MonitoringStatus struct {
-}
+// MonitoringStatus - MonitoringStatus type
+type MonitoringStatus string
