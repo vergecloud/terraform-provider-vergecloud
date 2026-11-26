@@ -2,12 +2,14 @@ package firewall
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
+	"net/url"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sources/cdn/client"
 )
@@ -31,42 +33,70 @@ func (r *FirewallTemplatesResource) Schema(_ context.Context, _ resource.SchemaR
 	resp.Schema = schema.Schema{
 		Description: "Manages a firewall_templates resource.",
 		Attributes: map[string]schema.Attribute{
-			"data": schema.SingleNestedAttribute{
-				Optional: true,
+			"id": schema.StringAttribute{
+				Computed:      true,
+				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
+				Description:   "",
+			},
+			"name": schema.StringAttribute{
+				Required:    true,
+				Description: "",
+			},
+			"description": schema.StringAttribute{
+				Computed:    true,
+				Description: "",
+			},
+			"category": schema.StringAttribute{
+				Required:    true,
+				Description: "",
+			},
+			"regular_expression": schema.StringAttribute{
+				Required:    true,
+				Description: "Wireshark display filter / firewall filter expression",
+			},
+			"action": schema.StringAttribute{
+				Required:    true,
+				Description: "",
+			},
+			"action_details": schema.SingleNestedAttribute{
+				Computed: true,
 				Attributes: map[string]schema.Attribute{
-					"id": schema.StringAttribute{
+					"mode": schema.Int64Attribute{
 						Computed: true,
 					},
-					"name": schema.StringAttribute{
+					"ttl": schema.Int64Attribute{
 						Computed: true,
 					},
-					"description": schema.StringAttribute{
+					"https_only": schema.BoolAttribute{
 						Computed: true,
 					},
-					"category": schema.StringAttribute{
+					"rlimit": schema.BoolAttribute{
 						Computed: true,
 					},
-					"regular_expression": schema.StringAttribute{
+					"challenge": schema.BoolAttribute{
 						Computed: true,
 					},
-					"action": schema.StringAttribute{
-						Computed: true,
-					},
-					"action_details": schema.StringAttribute{
-						Computed: true,
-					},
-					"meta": schema.StringAttribute{
-						Computed: true,
-					},
-					"status": schema.StringAttribute{
+					"waf": schema.BoolAttribute{
 						Computed: true,
 					},
 				},
 				Description: "",
 			},
-			"id": schema.StringAttribute{
+			"meta": schema.SingleNestedAttribute{
+				Computed: true,
+				Attributes: map[string]schema.Attribute{
+					"icon": schema.StringAttribute{
+						Computed: true,
+					},
+					"color": schema.StringAttribute{
+						Computed: true,
+					},
+				},
+				Description: "",
+			},
+			"status": schema.StringAttribute{
 				Required:    true,
-				Description: "Firewall template UUID",
+				Description: "",
 			},
 		},
 	}
@@ -101,7 +131,7 @@ func (r *FirewallTemplatesResource) Read(ctx context.Context, req resource.ReadR
 		return
 	}
 
-	respBody, err := r.client.DoRequest(ctx, "GET", fmt.Sprintf("/firewall-templates/%v", state.Id.ValueString()), nil)
+	respBody, err := r.client.DoRequest(ctx, "GET", fmt.Sprintf("/firewall-templates/%v", url.PathEscape(state.Id.ValueString())), nil)
 	if client.IsNotFound(err) {
 		resp.State.RemoveResource(ctx)
 		return
@@ -111,15 +141,36 @@ func (r *FirewallTemplatesResource) Read(ctx context.Context, req resource.ReadR
 		return
 	}
 
-	var result client.FirewallTemplatesShow200Response
-	if err := json.Unmarshal(respBody, &result); err != nil {
+	var result client.FirewallTemplate
+	found, err := client.DecodeOne(respBody, true, &result)
+	if err != nil {
 		resp.Diagnostics.AddError("Error parsing response", err.Error())
+		return
+	}
+	if !found {
+		// An empty body or empty list: the resource no longer exists.
+		resp.State.RemoveResource(ctx)
 		return
 	}
 
 	state.FromClientModel(&result)
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
+}
+
+// refresh reads the firewall_templates back after a write, so state holds what the API
+// stored; m keeps its values when the API returns nothing.
+func (r *FirewallTemplatesResource) refresh(ctx context.Context, m *FirewallTemplatesModel) error {
+	respBody, err := r.client.DoRequest(ctx, "GET", fmt.Sprintf("/firewall-templates/%v", url.PathEscape(m.Id.ValueString())), nil)
+	if err != nil {
+		return err
+	}
+	var result client.FirewallTemplate
+	found, err := client.DecodeOne(respBody, true, &result)
+	if found && err == nil {
+		m.FromClientModel(&result)
+	}
+	return err
 }
 
 func (r *FirewallTemplatesResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {

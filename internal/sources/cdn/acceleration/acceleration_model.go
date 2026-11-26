@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/sources/cdn/client"
 )
 
 // AccelerationModel is the Terraform model for acceleration.
@@ -21,7 +23,7 @@ func (m *AccelerationModel) ToBody() (map[string]interface{}, error) {
 		out["status"] = m.Status.ValueString()
 	}
 	if !m.Extensions.IsNull() && !m.Extensions.IsUnknown() {
-		var v interface{}
+		var v json.RawMessage
 		if err := json.Unmarshal([]byte(m.Extensions.ValueString()), &v); err != nil {
 			return nil, fmt.Errorf("extensions: invalid JSON: %w", err)
 		}
@@ -53,37 +55,24 @@ func (m *AccelerationModel) FromMap(c map[string]interface{}) {
 }
 
 // FromReadMap applies an authoritative GET response: every attribute the API
-// owns is replaced by the response value, and an omitted or null key clears the
-// attribute so drift is reported instead of hidden behind stale state.
+// returns is replaced by the response value, and an omitted or null key clears the
+// attribute so drift is reported instead of hidden behind stale state. Write-only
+// attributes the GET never returns are left alone.
 //
-// keepConfiguredJSON is set by the refresh that follows a create/update, where a
-// JSON attribute the practitioner configured must survive the server's
-// normalisation; a plain read passes false so drift stays visible.
-func (m *AccelerationModel) FromReadMap(c map[string]interface{}, keepConfiguredJSON bool) {
+// keepConfigured is set by the refresh that follows a create/update, where a value
+// the practitioner configured must survive both the server's JSON normalisation
+// and a key the response omits; a plain read passes false so drift stays visible.
+func (m *AccelerationModel) FromReadMap(c map[string]interface{}, keepConfigured bool) {
 	if v, ok := c["status"].(string); ok {
 		m.Status = types.StringValue(v)
-	} else {
+	} else if !keepConfigured || m.Status.IsUnknown() {
 		m.Status = types.StringNull()
 	}
-	if keepConfiguredJSON && !m.Extensions.IsNull() && !m.Extensions.IsUnknown() {
+	if keepConfigured && !m.Extensions.IsNull() && !m.Extensions.IsUnknown() {
 		// Configured JSON kept verbatim; replacing it with the server's
 		// normalised form would produce a permanent diff.
-	} else if v, ok := c["extensions"]; ok && v != nil {
-		if b, err := json.Marshal(v); err == nil {
-			// Keep the current value when it is the same JSON written differently
-			// (whitespace, key order); a genuinely different value shows as drift.
-			var cur interface{}
-			same := !m.Extensions.IsNull() && !m.Extensions.IsUnknown() &&
-				json.Unmarshal([]byte(m.Extensions.ValueString()), &cur) == nil
-			if same {
-				cb, _ := json.Marshal(cur)
-				same = string(cb) == string(b)
-			}
-			if !same {
-				m.Extensions = types.StringValue(string(b))
-			}
-		}
 	} else {
-		m.Extensions = types.StringNull()
+		// Equivalent JSON keeps the current value; a genuinely different one shows as drift.
+		m.Extensions = client.JSONString(m.Extensions, c["extensions"])
 	}
 }

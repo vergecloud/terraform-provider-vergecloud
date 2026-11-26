@@ -2,8 +2,8 @@ package waf
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
+	"net/url"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -36,8 +36,9 @@ func (r *WafPackagesResource) Schema(_ context.Context, _ resource.SchemaRequest
 		Description: "Manages a waf_packages resource.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
-				Required:    true,
-				Description: "",
+				Required:      true,
+				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "",
 			},
 			"name": schema.StringAttribute{
 				Computed:    true,
@@ -87,24 +88,20 @@ func (r *WafPackagesResource) Create(ctx context.Context, req resource.CreateReq
 		return
 	}
 
-	respBody, err := r.client.DoRequest(ctx, "POST", fmt.Sprintf("/waf/%v/packages", plan.Domain.ValueString()), reqBody)
+	respBody, err := r.client.DoRequest(ctx, "POST", fmt.Sprintf("/waf/%v/packages", url.PathEscape(plan.Domain.ValueString())), reqBody)
 	if err != nil {
 		resp.Diagnostics.AddError("Error creating waf_packages", err.Error())
 		return
 	}
 
 	// Write responses may be empty or message-only: tolerate that, then refresh via GET.
-	result, decErr := client.DecodeObject(respBody)
+	result, decErr := client.DecodeObject(respBody, true)
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected create response", fmt.Sprintf("Could not parse the waf_packages create response: %s", decErr))
 	}
 	plan.FromMap(result)
-	if rb, rerr := r.client.DoRequest(ctx, "GET", fmt.Sprintf("/waf/%v/packages/%v", plan.Domain.ValueString(), plan.Id.ValueString()), nil); rerr != nil {
-		resp.Diagnostics.AddWarning("Could not refresh waf_packages", rerr.Error())
-	} else if fresh, ferr := client.DecodeObject(rb); ferr != nil {
-		resp.Diagnostics.AddWarning("Could not refresh waf_packages", ferr.Error())
-	} else if fresh != nil {
-		plan.FromReadMap(fresh, true)
+	if err := r.refresh(ctx, &plan); err != nil {
+		resp.Diagnostics.AddWarning("Could not refresh waf_packages", err.Error())
 	}
 
 	tflog.Trace(ctx, "created waf_packages resource")
@@ -119,7 +116,7 @@ func (r *WafPackagesResource) Read(ctx context.Context, req resource.ReadRequest
 		return
 	}
 
-	respBody, err := r.client.DoRequest(ctx, "GET", fmt.Sprintf("/waf/%v/packages/%v", state.Domain.ValueString(), state.Id.ValueString()), nil)
+	respBody, err := r.client.DoRequest(ctx, "GET", fmt.Sprintf("/waf/%v/packages/%v", url.PathEscape(state.Domain.ValueString()), url.PathEscape(state.Id.ValueString())), nil)
 	if client.IsNotFound(err) {
 		resp.State.RemoveResource(ctx)
 		return
@@ -130,14 +127,35 @@ func (r *WafPackagesResource) Read(ctx context.Context, req resource.ReadRequest
 	}
 
 	var result map[string]interface{}
-	if err := json.Unmarshal(client.Unwrap(respBody), &result); err != nil {
+	found, err := client.DecodeOne(respBody, true, &result)
+	if err != nil {
 		resp.Diagnostics.AddError("Error parsing response", err.Error())
+		return
+	}
+	if !found {
+		// An empty body or empty list: the resource no longer exists.
+		resp.State.RemoveResource(ctx)
 		return
 	}
 
 	state.FromReadMap(result, false)
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
+}
+
+// refresh reads the waf_packages back after a write, so state holds what the API
+// stored; m keeps its values when the API returns nothing.
+func (r *WafPackagesResource) refresh(ctx context.Context, m *WafPackagesModel) error {
+	respBody, err := r.client.DoRequest(ctx, "GET", fmt.Sprintf("/waf/%v/packages/%v", url.PathEscape(m.Domain.ValueString()), url.PathEscape(m.Id.ValueString())), nil)
+	if err != nil {
+		return err
+	}
+	var result map[string]interface{}
+	found, err := client.DecodeOne(respBody, true, &result)
+	if found && err == nil {
+		m.FromReadMap(result, true)
+	}
+	return err
 }
 
 func (r *WafPackagesResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
@@ -154,24 +172,20 @@ func (r *WafPackagesResource) Update(ctx context.Context, req resource.UpdateReq
 		return
 	}
 
-	respBody, err := r.client.DoRequest(ctx, "PATCH", fmt.Sprintf("/waf/%v/packages/%v", plan.Domain.ValueString(), plan.Id.ValueString()), reqBody)
+	respBody, err := r.client.DoRequest(ctx, "PATCH", fmt.Sprintf("/waf/%v/packages/%v", url.PathEscape(plan.Domain.ValueString()), url.PathEscape(plan.Id.ValueString())), reqBody)
 	if err != nil {
 		resp.Diagnostics.AddError("Error updating waf_packages", err.Error())
 		return
 	}
 
 	// Write responses may be empty or message-only: tolerate that, then refresh via GET.
-	result, decErr := client.DecodeObject(respBody)
+	result, decErr := client.DecodeObject(respBody, true)
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected update response", fmt.Sprintf("Could not parse the waf_packages update response: %s", decErr))
 	}
 	plan.FromMap(result)
-	if rb, rerr := r.client.DoRequest(ctx, "GET", fmt.Sprintf("/waf/%v/packages/%v", plan.Domain.ValueString(), plan.Id.ValueString()), nil); rerr != nil {
-		resp.Diagnostics.AddWarning("Could not refresh waf_packages", rerr.Error())
-	} else if fresh, ferr := client.DecodeObject(rb); ferr != nil {
-		resp.Diagnostics.AddWarning("Could not refresh waf_packages", ferr.Error())
-	} else if fresh != nil {
-		plan.FromReadMap(fresh, true)
+	if err := r.refresh(ctx, &plan); err != nil {
+		resp.Diagnostics.AddWarning("Could not refresh waf_packages", err.Error())
 	}
 
 	tflog.Trace(ctx, "updated waf_packages resource")
@@ -186,7 +200,7 @@ func (r *WafPackagesResource) Delete(ctx context.Context, req resource.DeleteReq
 		return
 	}
 
-	_, err := r.client.DoRequest(ctx, "DELETE", fmt.Sprintf("/waf/%v/packages/%v", state.Domain.ValueString(), state.Id.ValueString()), nil)
+	_, err := r.client.DoRequest(ctx, "DELETE", fmt.Sprintf("/waf/%v/packages/%v", url.PathEscape(state.Domain.ValueString()), url.PathEscape(state.Id.ValueString())), nil)
 	if err != nil && !client.IsNotFound(err) {
 		resp.Diagnostics.AddError("Error deleting waf_packages", err.Error())
 		return

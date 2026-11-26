@@ -17,30 +17,6 @@ type ImageResizeModel struct {
 	Domain    types.String `tfsdk:"domain"`
 }
 
-// ToClientModel converts a Terraform model to a client model.
-func (m *ImageResizeModel) ToClientModel() *client.ImageResize {
-	out := &client.ImageResize{}
-	if !m.Status.IsNull() && !m.Status.IsUnknown() {
-		out.Status = m.Status.ValueString()
-	}
-	if !m.HeightBy.IsNull() && !m.HeightBy.IsUnknown() {
-		out.HeightBy = m.HeightBy.ValueString()
-	}
-	if !m.WidthBy.IsNull() && !m.WidthBy.IsUnknown() {
-		out.WidthBy = m.WidthBy.ValueString()
-	}
-	if !m.Mode.IsNull() && !m.Mode.IsUnknown() {
-		out.Mode = m.Mode.ValueString()
-	}
-	if !m.ModeBy.IsNull() && !m.ModeBy.IsUnknown() {
-		out.ModeBy = m.ModeBy.ValueString()
-	}
-	if !m.QualityBy.IsNull() && !m.QualityBy.IsUnknown() {
-		out.QualityBy = m.QualityBy.ValueString()
-	}
-	return out
-}
-
 // FromClientModel updates the Terraform model from a client model.
 func (m *ImageResizeModel) FromClientModel(c *client.ImageResize) {
 	m.Status = types.StringValue(c.Status)
@@ -49,4 +25,59 @@ func (m *ImageResizeModel) FromClientModel(c *client.ImageResize) {
 	m.Mode = types.StringValue(c.Mode)
 	m.ModeBy = types.StringValue(c.ModeBy)
 	m.QualityBy = types.StringValue(c.QualityBy)
+}
+
+// keepPlanned restores every value that was known in the plan after a write response
+// was applied: Terraform requires applied values to equal planned ones, and a partial
+// or defaulting response must not overwrite them. Unknown values keep the response's.
+func (m *ImageResizeModel) keepPlanned(planned *ImageResizeModel) {
+	if !planned.Status.IsUnknown() {
+		m.Status = planned.Status
+	}
+	if !planned.HeightBy.IsUnknown() {
+		m.HeightBy = planned.HeightBy
+	}
+	if !planned.WidthBy.IsUnknown() {
+		m.WidthBy = planned.WidthBy
+	}
+	if !planned.Mode.IsUnknown() {
+		m.Mode = planned.Mode
+	}
+	if !planned.ModeBy.IsUnknown() {
+		m.ModeBy = planned.ModeBy
+	}
+	if !planned.QualityBy.IsUnknown() {
+		m.QualityBy = planned.QualityBy
+	}
+	if !planned.Domain.IsUnknown() {
+		m.Domain = planned.Domain
+	}
+}
+
+// fillUnknowns gives attributes still unknown after a write (no usable response and
+// no read back) the value an empty API object maps to, so no unknown reaches state.
+func (m *ImageResizeModel) fillUnknowns() {
+	var zero ImageResizeModel
+	zero.FromClientModel(&client.ImageResize{})
+	if m.Status.IsUnknown() {
+		m.Status = zero.Status
+	}
+	if m.HeightBy.IsUnknown() {
+		m.HeightBy = zero.HeightBy
+	}
+	if m.WidthBy.IsUnknown() {
+		m.WidthBy = zero.WidthBy
+	}
+	if m.Mode.IsUnknown() {
+		m.Mode = zero.Mode
+	}
+	if m.ModeBy.IsUnknown() {
+		m.ModeBy = zero.ModeBy
+	}
+	if m.QualityBy.IsUnknown() {
+		m.QualityBy = zero.QualityBy
+	}
+	if m.Domain.IsUnknown() {
+		m.Domain = zero.Domain
+	}
 }

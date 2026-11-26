@@ -2,12 +2,15 @@ package ssl
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
+	"net/url"
+	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 
@@ -34,8 +37,9 @@ func (r *SslCertResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 		Description: "Manages a ssl_cert resource.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
-				Computed:    true,
-				Description: "",
+				Computed:      true,
+				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
+				Description:   "",
 			},
 			"type": schema.StringAttribute{
 				Computed:    true,
@@ -83,8 +87,9 @@ func (r *SslCertResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 				Description: "The private key in base64-encoded",
 			},
 			"domain": schema.StringAttribute{
-				Required:    true,
-				Description: "Domain name",
+				Required:      true,
+				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Domain name",
 			},
 		},
 	}
@@ -115,20 +120,31 @@ func (r *SslCertResource) Create(ctx context.Context, req resource.CreateRequest
 		return
 	}
 
-	reqBody := plan.ToClientModel()
+	// The endpoint declares no request body.
+	var reqBody interface{}
 
-	respBody, err := r.client.DoRequest(ctx, "POST", fmt.Sprintf("/ssl/%v/certificates", plan.Domain.ValueString()), reqBody)
+	respBody, err := r.client.DoRequest(ctx, "POST", fmt.Sprintf("/ssl/%v/certificates", url.PathEscape(plan.Domain.ValueString())), reqBody)
 	if err != nil {
 		resp.Diagnostics.AddError("Error creating ssl_cert", err.Error())
 		return
 	}
 
-	var result client.SslCertGet200ResponseAllOfData
-	if err := json.Unmarshal(client.Unwrap(respBody), &result); err != nil {
-		resp.Diagnostics.AddError("Error parsing response", err.Error())
-		return
+	// The create response does not describe the ssl_cert; it is read back below.
+	_ = respBody
+	found := false
+	if !found {
+		if plan.Id.IsNull() || plan.Id.IsUnknown() {
+			resp.Diagnostics.AddError(
+				"Missing ssl_cert ID",
+				"The API response did not contain id; the resource cannot be read back or saved to state.",
+			)
+			return
+		}
+		if err := r.refresh(ctx, &plan); err != nil {
+			resp.Diagnostics.AddWarning("Could not refresh ssl_cert", err.Error())
+		}
 	}
-	plan.FromClientModel(&result)
+	plan.fillUnknowns()
 
 	tflog.Trace(ctx, "created ssl_cert resource")
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
@@ -142,7 +158,7 @@ func (r *SslCertResource) Read(ctx context.Context, req resource.ReadRequest, re
 		return
 	}
 
-	respBody, err := r.client.DoRequest(ctx, "GET", fmt.Sprintf("/ssl/%v/certificates/%v", state.Domain.ValueString(), state.Id.ValueString()), nil)
+	respBody, err := r.client.DoRequest(ctx, "GET", fmt.Sprintf("/ssl/%v/certificates/%v", url.PathEscape(state.Domain.ValueString()), url.PathEscape(state.Id.ValueString())), nil)
 	if client.IsNotFound(err) {
 		resp.State.RemoveResource(ctx)
 		return
@@ -153,14 +169,35 @@ func (r *SslCertResource) Read(ctx context.Context, req resource.ReadRequest, re
 	}
 
 	var result client.SslCertGet200ResponseAllOfData
-	if err := json.Unmarshal(client.Unwrap(respBody), &result); err != nil {
+	found, err := client.DecodeOne(respBody, true, &result)
+	if err != nil {
 		resp.Diagnostics.AddError("Error parsing response", err.Error())
+		return
+	}
+	if !found {
+		// An empty body or empty list: the resource no longer exists.
+		resp.State.RemoveResource(ctx)
 		return
 	}
 
 	state.FromClientModel(&result)
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
+}
+
+// refresh reads the ssl_cert back after a write, so state holds what the API
+// stored; m keeps its values when the API returns nothing.
+func (r *SslCertResource) refresh(ctx context.Context, m *SslCertModel) error {
+	respBody, err := r.client.DoRequest(ctx, "GET", fmt.Sprintf("/ssl/%v/certificates/%v", url.PathEscape(m.Domain.ValueString()), url.PathEscape(m.Id.ValueString())), nil)
+	if err != nil {
+		return err
+	}
+	var result client.SslCertGet200ResponseAllOfData
+	found, err := client.DecodeOne(respBody, true, &result)
+	if found && err == nil {
+		m.FromClientModel(&result)
+	}
+	return err
 }
 
 func (r *SslCertResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
@@ -181,7 +218,7 @@ func (r *SslCertResource) Delete(ctx context.Context, req resource.DeleteRequest
 		return
 	}
 
-	_, err := r.client.DoRequest(ctx, "DELETE", fmt.Sprintf("/ssl/%v/certificates/%v", state.Domain.ValueString(), state.Id.ValueString()), nil)
+	_, err := r.client.DoRequest(ctx, "DELETE", fmt.Sprintf("/ssl/%v/certificates/%v", url.PathEscape(state.Domain.ValueString()), url.PathEscape(state.Id.ValueString())), nil)
 	if err != nil && !client.IsNotFound(err) {
 		resp.Diagnostics.AddError("Error deleting ssl_cert", err.Error())
 		return
@@ -191,5 +228,11 @@ func (r *SslCertResource) Delete(ctx context.Context, req resource.DeleteRequest
 }
 
 func (r *SslCertResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
-	resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
+	parts := strings.Split(req.ID, "/")
+	if len(parts) != 2 {
+		resp.Diagnostics.AddError("Invalid import ID", "expected format: <domain>/<id>")
+		return
+	}
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("domain"), parts[0])...)
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), parts[1])...)
 }

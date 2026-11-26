@@ -2,8 +2,8 @@ package ddos
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
+	"net/url"
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
@@ -41,14 +41,6 @@ func (d *DdosSettingsDataSource) Schema(_ context.Context, _ datasource.SchemaRe
 			"captcha_service": schema.StringAttribute{
 				Computed:    true,
 				Description: "",
-			},
-			"site_key": schema.StringAttribute{
-				Computed:    true,
-				Description: "it can be configured when the captcha_service is set to arcaptcha",
-			},
-			"secret_key": schema.StringAttribute{
-				Computed:    true,
-				Description: "it can be configured when the captcha_service is set to arcaptcha",
 			},
 			"ttl": schema.Int64Attribute{
 				Computed:    true,
@@ -95,15 +87,20 @@ func (d *DdosSettingsDataSource) Read(ctx context.Context, req datasource.ReadRe
 		return
 	}
 
-	respBody, err := d.client.DoRequest(ctx, "GET", fmt.Sprintf("/ddos/%v/settings", config.Domain.ValueString()), nil)
+	respBody, err := d.client.DoRequest(ctx, "GET", fmt.Sprintf("/ddos/%v/settings", url.PathEscape(config.Domain.ValueString())), nil)
 	if err != nil {
 		resp.Diagnostics.AddError("Error reading ddos_settings", err.Error())
 		return
 	}
 
 	var result map[string]interface{}
-	if err := json.Unmarshal(client.Unwrap(respBody), &result); err != nil {
+	found, err := client.DecodeOne(respBody, true, &result)
+	if err != nil {
 		resp.Diagnostics.AddError("Error parsing response", err.Error())
+		return
+	}
+	if !found {
+		resp.Diagnostics.AddError("Not Found", "The API returned no ddos_settings.")
 		return
 	}
 

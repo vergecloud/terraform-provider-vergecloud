@@ -19,7 +19,7 @@ type ListsItemsModel struct {
 func (m *ListsItemsModel) ToBody() (map[string]interface{}, error) {
 	out := map[string]interface{}{}
 	if !m.Values.IsNull() && !m.Values.IsUnknown() {
-		var v interface{}
+		var v json.RawMessage
 		if err := json.Unmarshal([]byte(m.Values.ValueString()), &v); err != nil {
 			return nil, fmt.Errorf("values: invalid JSON: %w", err)
 		}

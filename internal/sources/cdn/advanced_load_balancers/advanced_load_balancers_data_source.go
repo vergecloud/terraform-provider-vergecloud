@@ -2,8 +2,8 @@ package advanced_load_balancers
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
+	"net/url"
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
@@ -107,15 +107,20 @@ func (d *AdvancedLoadBalancersDataSource) Read(ctx context.Context, req datasour
 		return
 	}
 
-	respBody, err := d.client.DoRequest(ctx, "GET", fmt.Sprintf("/advanced-load-balancers/%v/%v", config.Domain.ValueString(), config.Id.ValueString()), nil)
+	respBody, err := d.client.DoRequest(ctx, "GET", fmt.Sprintf("/advanced-load-balancers/%v/%v", url.PathEscape(config.Domain.ValueString()), url.PathEscape(config.Id.ValueString())), nil)
 	if err != nil {
 		resp.Diagnostics.AddError("Error reading advanced_load_balancers", err.Error())
 		return
 	}
 
 	var result map[string]interface{}
-	if err := json.Unmarshal(client.Unwrap(respBody), &result); err != nil {
+	found, err := client.DecodeOne(respBody, true, &result)
+	if err != nil {
 		resp.Diagnostics.AddError("Error parsing response", err.Error())
+		return
+	}
+	if !found {
+		resp.Diagnostics.AddError("Not Found", "The API returned no advanced_load_balancers.")
 		return
 	}
 

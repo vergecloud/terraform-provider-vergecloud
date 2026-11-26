@@ -2,8 +2,8 @@ package custom
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
+	"net/url"
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
@@ -30,34 +30,163 @@ func (d *CustomPagesDataSource) Schema(_ context.Context, _ datasource.SchemaReq
 	resp.Schema = schema.Schema{
 		Description: "Fetches a custom_pages data source.",
 		Attributes: map[string]schema.Attribute{
-			"data": schema.SingleNestedAttribute{
+			"under_construction": schema.SingleNestedAttribute{
 				Computed: true,
 				Attributes: map[string]schema.Attribute{
-					"under_construction": schema.StringAttribute{
+					"status_code": schema.Int64Attribute{
 						Computed: true,
 					},
-					"firewall_error": schema.StringAttribute{
+					"type": schema.StringAttribute{
 						Computed: true,
 					},
-					"waf_protection": schema.StringAttribute{
+					"url": schema.StringAttribute{
 						Computed: true,
 					},
-					"rate_limit_exceeded": schema.StringAttribute{
+					"file": schema.StringAttribute{
 						Computed: true,
 					},
-					"secure_link_expired": schema.StringAttribute{
+				},
+				Description: "",
+			},
+			"firewall_error": schema.SingleNestedAttribute{
+				Computed: true,
+				Attributes: map[string]schema.Attribute{
+					"status_code": schema.Int64Attribute{
 						Computed: true,
 					},
-					"secure_link_invalid": schema.StringAttribute{
+					"type": schema.StringAttribute{
 						Computed: true,
 					},
-					"error_500": schema.StringAttribute{
+					"url": schema.StringAttribute{
 						Computed: true,
 					},
-					"ddos_js": schema.StringAttribute{
+					"file": schema.StringAttribute{
 						Computed: true,
 					},
-					"ddos_captcha": schema.StringAttribute{
+				},
+				Description: "",
+			},
+			"waf_protection": schema.SingleNestedAttribute{
+				Computed: true,
+				Attributes: map[string]schema.Attribute{
+					"status_code": schema.Int64Attribute{
+						Computed: true,
+					},
+					"type": schema.StringAttribute{
+						Computed: true,
+					},
+					"url": schema.StringAttribute{
+						Computed: true,
+					},
+					"file": schema.StringAttribute{
+						Computed: true,
+					},
+				},
+				Description: "",
+			},
+			"rate_limit_exceeded": schema.SingleNestedAttribute{
+				Computed: true,
+				Attributes: map[string]schema.Attribute{
+					"status_code": schema.Int64Attribute{
+						Computed: true,
+					},
+					"type": schema.StringAttribute{
+						Computed: true,
+					},
+					"url": schema.StringAttribute{
+						Computed: true,
+					},
+					"file": schema.StringAttribute{
+						Computed: true,
+					},
+				},
+				Description: "",
+			},
+			"secure_link_expired": schema.SingleNestedAttribute{
+				Computed: true,
+				Attributes: map[string]schema.Attribute{
+					"status_code": schema.Int64Attribute{
+						Computed: true,
+					},
+					"type": schema.StringAttribute{
+						Computed: true,
+					},
+					"url": schema.StringAttribute{
+						Computed: true,
+					},
+					"file": schema.StringAttribute{
+						Computed: true,
+					},
+				},
+				Description: "",
+			},
+			"secure_link_invalid": schema.SingleNestedAttribute{
+				Computed: true,
+				Attributes: map[string]schema.Attribute{
+					"status_code": schema.Int64Attribute{
+						Computed: true,
+					},
+					"type": schema.StringAttribute{
+						Computed: true,
+					},
+					"url": schema.StringAttribute{
+						Computed: true,
+					},
+					"file": schema.StringAttribute{
+						Computed: true,
+					},
+				},
+				Description: "",
+			},
+			"error_500": schema.SingleNestedAttribute{
+				Computed: true,
+				Attributes: map[string]schema.Attribute{
+					"status_code": schema.Int64Attribute{
+						Computed: true,
+					},
+					"type": schema.StringAttribute{
+						Computed: true,
+					},
+					"url": schema.StringAttribute{
+						Computed: true,
+					},
+					"file": schema.StringAttribute{
+						Computed: true,
+					},
+				},
+				Description: "",
+			},
+			"ddos_js": schema.SingleNestedAttribute{
+				Computed: true,
+				Attributes: map[string]schema.Attribute{
+					"status_code": schema.Int64Attribute{
+						Computed: true,
+					},
+					"type": schema.StringAttribute{
+						Computed: true,
+					},
+					"url": schema.StringAttribute{
+						Computed: true,
+					},
+					"file": schema.StringAttribute{
+						Computed: true,
+					},
+				},
+				Description: "",
+			},
+			"ddos_captcha": schema.SingleNestedAttribute{
+				Computed: true,
+				Attributes: map[string]schema.Attribute{
+					"status_code": schema.Int64Attribute{
+						Computed: true,
+					},
+					"type": schema.StringAttribute{
+						Computed: true,
+					},
+					"url": schema.StringAttribute{
+						Computed: true,
+					},
+					"file": schema.StringAttribute{
 						Computed: true,
 					},
 				},
@@ -96,15 +225,20 @@ func (d *CustomPagesDataSource) Read(ctx context.Context, req datasource.ReadReq
 		return
 	}
 
-	respBody, err := d.client.DoRequest(ctx, "GET", fmt.Sprintf("/custom-pages/%v", config.Domain.ValueString()), nil)
+	respBody, err := d.client.DoRequest(ctx, "GET", fmt.Sprintf("/custom-pages/%v", url.PathEscape(config.Domain.ValueString())), nil)
 	if err != nil {
 		resp.Diagnostics.AddError("Error reading custom_pages", err.Error())
 		return
 	}
 
-	var result client.CustomPagesData
-	if err := json.Unmarshal(respBody, &result); err != nil {
+	var result client.CustomPages
+	found, err := client.DecodeOne(respBody, true, &result)
+	if err != nil {
 		resp.Diagnostics.AddError("Error parsing response", err.Error())
+		return
+	}
+	if !found {
+		resp.Diagnostics.AddError("Not Found", "The API returned no custom_pages.")
 		return
 	}
 
