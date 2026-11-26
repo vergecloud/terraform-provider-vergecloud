@@ -2,8 +2,8 @@ package account_firewall_rules
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
+	"net/url"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -122,17 +122,13 @@ func (r *AccountFirewallRulesResource) Create(ctx context.Context, req resource.
 	}
 
 	// Write responses may be empty or message-only: tolerate that, then refresh via GET.
-	result, decErr := client.DecodeObject(respBody)
+	result, decErr := client.DecodeObject(respBody, true)
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected create response", fmt.Sprintf("Could not parse the account_firewall_rules create response: %s", decErr))
 	}
 	plan.FromMap(result)
-	if rb, rerr := r.client.DoRequest(ctx, "GET", fmt.Sprintf("/account/firewall-rules/%v", plan.Id.ValueString()), nil); rerr != nil {
-		resp.Diagnostics.AddWarning("Could not refresh account_firewall_rules", rerr.Error())
-	} else if fresh, ferr := client.DecodeObject(rb); ferr != nil {
-		resp.Diagnostics.AddWarning("Could not refresh account_firewall_rules", ferr.Error())
-	} else if fresh != nil {
-		plan.FromReadMap(fresh, true)
+	if err := r.refresh(ctx, &plan); err != nil {
+		resp.Diagnostics.AddWarning("Could not refresh account_firewall_rules", err.Error())
 	}
 	if plan.Id.IsNull() || plan.Id.IsUnknown() {
 		resp.Diagnostics.AddError(
@@ -154,7 +150,7 @@ func (r *AccountFirewallRulesResource) Read(ctx context.Context, req resource.Re
 		return
 	}
 
-	respBody, err := r.client.DoRequest(ctx, "GET", fmt.Sprintf("/account/firewall-rules/%v", state.Id.ValueString()), nil)
+	respBody, err := r.client.DoRequest(ctx, "GET", fmt.Sprintf("/account/firewall-rules/%v", url.PathEscape(state.Id.ValueString())), nil)
 	if client.IsNotFound(err) {
 		resp.State.RemoveResource(ctx)
 		return
@@ -165,14 +161,35 @@ func (r *AccountFirewallRulesResource) Read(ctx context.Context, req resource.Re
 	}
 
 	var result map[string]interface{}
-	if err := json.Unmarshal(client.Unwrap(respBody), &result); err != nil {
+	found, err := client.DecodeOne(respBody, true, &result)
+	if err != nil {
 		resp.Diagnostics.AddError("Error parsing response", err.Error())
+		return
+	}
+	if !found {
+		// An empty body or empty list: the resource no longer exists.
+		resp.State.RemoveResource(ctx)
 		return
 	}
 
 	state.FromReadMap(result, false)
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
+}
+
+// refresh reads the account_firewall_rules back after a write, so state holds what the API
+// stored; m keeps its values when the API returns nothing.
+func (r *AccountFirewallRulesResource) refresh(ctx context.Context, m *AccountFirewallRulesModel) error {
+	respBody, err := r.client.DoRequest(ctx, "GET", fmt.Sprintf("/account/firewall-rules/%v", url.PathEscape(m.Id.ValueString())), nil)
+	if err != nil {
+		return err
+	}
+	var result map[string]interface{}
+	found, err := client.DecodeOne(respBody, true, &result)
+	if found && err == nil {
+		m.FromReadMap(result, true)
+	}
+	return err
 }
 
 func (r *AccountFirewallRulesResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
@@ -189,24 +206,20 @@ func (r *AccountFirewallRulesResource) Update(ctx context.Context, req resource.
 		return
 	}
 
-	respBody, err := r.client.DoRequest(ctx, "PATCH", fmt.Sprintf("/account/firewall-rules/%v", plan.Id.ValueString()), reqBody)
+	respBody, err := r.client.DoRequest(ctx, "PATCH", fmt.Sprintf("/account/firewall-rules/%v", url.PathEscape(plan.Id.ValueString())), reqBody)
 	if err != nil {
 		resp.Diagnostics.AddError("Error updating account_firewall_rules", err.Error())
 		return
 	}
 
 	// Write responses may be empty or message-only: tolerate that, then refresh via GET.
-	result, decErr := client.DecodeObject(respBody)
+	result, decErr := client.DecodeObject(respBody, true)
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected update response", fmt.Sprintf("Could not parse the account_firewall_rules update response: %s", decErr))
 	}
 	plan.FromMap(result)
-	if rb, rerr := r.client.DoRequest(ctx, "GET", fmt.Sprintf("/account/firewall-rules/%v", plan.Id.ValueString()), nil); rerr != nil {
-		resp.Diagnostics.AddWarning("Could not refresh account_firewall_rules", rerr.Error())
-	} else if fresh, ferr := client.DecodeObject(rb); ferr != nil {
-		resp.Diagnostics.AddWarning("Could not refresh account_firewall_rules", ferr.Error())
-	} else if fresh != nil {
-		plan.FromReadMap(fresh, true)
+	if err := r.refresh(ctx, &plan); err != nil {
+		resp.Diagnostics.AddWarning("Could not refresh account_firewall_rules", err.Error())
 	}
 
 	tflog.Trace(ctx, "updated account_firewall_rules resource")
@@ -221,7 +234,7 @@ func (r *AccountFirewallRulesResource) Delete(ctx context.Context, req resource.
 		return
 	}
 
-	_, err := r.client.DoRequest(ctx, "DELETE", fmt.Sprintf("/account/firewall-rules/%v", state.Id.ValueString()), nil)
+	_, err := r.client.DoRequest(ctx, "DELETE", fmt.Sprintf("/account/firewall-rules/%v", url.PathEscape(state.Id.ValueString())), nil)
 	if err != nil && !client.IsNotFound(err) {
 		resp.Diagnostics.AddError("Error deleting account_firewall_rules", err.Error())
 		return

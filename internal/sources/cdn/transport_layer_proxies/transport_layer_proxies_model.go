@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/sources/cdn/client"
 )
 
 // TransportLayerProxiesModel is the Terraform model for transport_layer_proxies.
@@ -48,7 +50,7 @@ func (m *TransportLayerProxiesModel) ToBody() (map[string]interface{}, error) {
 		out["balance_algorithm"] = m.BalanceAlgorithm.ValueString()
 	}
 	if !m.Servers.IsNull() && !m.Servers.IsUnknown() {
-		var v interface{}
+		var v json.RawMessage
 		if err := json.Unmarshal([]byte(m.Servers.ValueString()), &v); err != nil {
 			return nil, fmt.Errorf("servers: invalid JSON: %w", err)
 		}
@@ -58,7 +60,7 @@ func (m *TransportLayerProxiesModel) ToBody() (map[string]interface{}, error) {
 		out["firewall_default_action"] = m.FirewallDefaultAction.ValueString()
 	}
 	if !m.Firewalls.IsNull() && !m.Firewalls.IsUnknown() {
-		var v interface{}
+		var v json.RawMessage
 		if err := json.Unmarshal([]byte(m.Firewalls.ValueString()), &v); err != nil {
 			return nil, fmt.Errorf("firewalls: invalid JSON: %w", err)
 		}
@@ -91,8 +93,8 @@ func (m *TransportLayerProxiesModel) FromMap(c map[string]interface{}) {
 	} else if m.Ip.IsUnknown() {
 		m.Ip = types.StringNull()
 	}
-	if v, ok := c["port"].(float64); ok {
-		m.Port = types.Int64Value(int64(v))
+	if v, ok := client.Int64(c["port"]); ok {
+		m.Port = types.Int64Value(v)
 	} else if m.Port.IsUnknown() {
 		m.Port = types.Int64Null()
 	}
@@ -146,93 +148,66 @@ func (m *TransportLayerProxiesModel) FromMap(c map[string]interface{}) {
 }
 
 // FromReadMap applies an authoritative GET response: every attribute the API
-// owns is replaced by the response value, and an omitted or null key clears the
-// attribute so drift is reported instead of hidden behind stale state.
+// returns is replaced by the response value, and an omitted or null key clears the
+// attribute so drift is reported instead of hidden behind stale state. Write-only
+// attributes the GET never returns are left alone.
 //
-// keepConfiguredJSON is set by the refresh that follows a create/update, where a
-// JSON attribute the practitioner configured must survive the server's
-// normalisation; a plain read passes false so drift stays visible.
-func (m *TransportLayerProxiesModel) FromReadMap(c map[string]interface{}, keepConfiguredJSON bool) {
+// keepConfigured is set by the refresh that follows a create/update, where a value
+// the practitioner configured must survive both the server's JSON normalisation
+// and a key the response omits; a plain read passes false so drift stays visible.
+func (m *TransportLayerProxiesModel) FromReadMap(c map[string]interface{}, keepConfigured bool) {
 	if v, ok := c["app_name"].(string); ok {
 		m.AppName = types.StringValue(v)
-	} else {
+	} else if !keepConfigured || m.AppName.IsUnknown() {
 		m.AppName = types.StringNull()
 	}
 	if v, ok := c["description"].(string); ok {
 		m.Description = types.StringValue(v)
-	} else {
+	} else if !keepConfigured || m.Description.IsUnknown() {
 		m.Description = types.StringNull()
 	}
 	if v, ok := c["ip"].(string); ok {
 		m.Ip = types.StringValue(v)
-	} else {
+	} else if !keepConfigured || m.Ip.IsUnknown() {
 		m.Ip = types.StringNull()
 	}
-	if v, ok := c["port"].(float64); ok {
-		m.Port = types.Int64Value(int64(v))
-	} else {
+	if v, ok := client.Int64(c["port"]); ok {
+		m.Port = types.Int64Value(v)
+	} else if !keepConfigured || m.Port.IsUnknown() {
 		m.Port = types.Int64Null()
 	}
 	if v, ok := c["proxy_protocol"].(string); ok {
 		m.ProxyProtocol = types.StringValue(v)
-	} else {
+	} else if !keepConfigured || m.ProxyProtocol.IsUnknown() {
 		m.ProxyProtocol = types.StringNull()
 	}
 	if v, ok := c["balance_algorithm"].(string); ok {
 		m.BalanceAlgorithm = types.StringValue(v)
-	} else {
+	} else if !keepConfigured || m.BalanceAlgorithm.IsUnknown() {
 		m.BalanceAlgorithm = types.StringNull()
 	}
-	if keepConfiguredJSON && !m.Servers.IsNull() && !m.Servers.IsUnknown() {
+	if keepConfigured && !m.Servers.IsNull() && !m.Servers.IsUnknown() {
 		// Configured JSON kept verbatim; replacing it with the server's
 		// normalised form would produce a permanent diff.
-	} else if v, ok := c["servers"]; ok && v != nil {
-		if b, err := json.Marshal(v); err == nil {
-			// Keep the current value when it is the same JSON written differently
-			// (whitespace, key order); a genuinely different value shows as drift.
-			var cur interface{}
-			same := !m.Servers.IsNull() && !m.Servers.IsUnknown() &&
-				json.Unmarshal([]byte(m.Servers.ValueString()), &cur) == nil
-			if same {
-				cb, _ := json.Marshal(cur)
-				same = string(cb) == string(b)
-			}
-			if !same {
-				m.Servers = types.StringValue(string(b))
-			}
-		}
 	} else {
-		m.Servers = types.StringNull()
+		// Equivalent JSON keeps the current value; a genuinely different one shows as drift.
+		m.Servers = client.JSONString(m.Servers, c["servers"])
 	}
 	if v, ok := c["firewall_default_action"].(string); ok {
 		m.FirewallDefaultAction = types.StringValue(v)
-	} else {
+	} else if !keepConfigured || m.FirewallDefaultAction.IsUnknown() {
 		m.FirewallDefaultAction = types.StringNull()
 	}
-	if keepConfiguredJSON && !m.Firewalls.IsNull() && !m.Firewalls.IsUnknown() {
+	if keepConfigured && !m.Firewalls.IsNull() && !m.Firewalls.IsUnknown() {
 		// Configured JSON kept verbatim; replacing it with the server's
 		// normalised form would produce a permanent diff.
-	} else if v, ok := c["firewalls"]; ok && v != nil {
-		if b, err := json.Marshal(v); err == nil {
-			// Keep the current value when it is the same JSON written differently
-			// (whitespace, key order); a genuinely different value shows as drift.
-			var cur interface{}
-			same := !m.Firewalls.IsNull() && !m.Firewalls.IsUnknown() &&
-				json.Unmarshal([]byte(m.Firewalls.ValueString()), &cur) == nil
-			if same {
-				cb, _ := json.Marshal(cur)
-				same = string(cb) == string(b)
-			}
-			if !same {
-				m.Firewalls = types.StringValue(string(b))
-			}
-		}
 	} else {
-		m.Firewalls = types.StringNull()
+		// Equivalent JSON keeps the current value; a genuinely different one shows as drift.
+		m.Firewalls = client.JSONString(m.Firewalls, c["firewalls"])
 	}
 	if v, ok := c["created_at"].(string); ok {
 		m.CreatedAt = types.StringValue(v)
-	} else {
+	} else if !keepConfigured || m.CreatedAt.IsUnknown() {
 		m.CreatedAt = types.StringNull()
 	}
 }

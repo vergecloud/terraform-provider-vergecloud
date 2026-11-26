@@ -3,6 +3,7 @@ package list
 import (
 	"context"
 	"fmt"
+	"net/url"
 
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -86,14 +87,14 @@ func (r *ListsItemsResource) Create(ctx context.Context, req resource.CreateRequ
 		return
 	}
 
-	respBody, err := r.client.DoRequest(ctx, "POST", fmt.Sprintf("/lists/%v/items", plan.Id.ValueString()), reqBody)
+	respBody, err := r.client.DoRequest(ctx, "POST", fmt.Sprintf("/lists/%v/items", url.PathEscape(plan.Id.ValueString())), reqBody)
 	if err != nil {
 		resp.Diagnostics.AddError("Error creating lists_items", err.Error())
 		return
 	}
 
 	// Write responses may be empty or message-only: tolerate that, then refresh via GET.
-	result, decErr := client.DecodeObject(respBody)
+	result, decErr := client.DecodeObject(respBody, false)
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected create response", fmt.Sprintf("Could not parse the lists_items create response: %s", decErr))
 	}
@@ -125,7 +126,7 @@ func (r *ListsItemsResource) Delete(ctx context.Context, req resource.DeleteRequ
 		return
 	}
 
-	_, err := r.client.DoRequest(ctx, "DELETE", fmt.Sprintf("/lists/%v/items/%v", state.Id.ValueString(), state.ItemId.ValueString()), nil)
+	_, err := r.client.DoRequest(ctx, "DELETE", fmt.Sprintf("/lists/%v/items/%v", url.PathEscape(state.Id.ValueString()), url.PathEscape(state.ItemId.ValueString())), nil)
 	if err != nil && !client.IsNotFound(err) {
 		resp.Diagnostics.AddError("Error deleting lists_items", err.Error())
 		return

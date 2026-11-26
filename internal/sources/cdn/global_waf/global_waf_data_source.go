@@ -2,11 +2,11 @@ package global_waf
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sources/cdn/client"
@@ -30,14 +30,50 @@ func (d *GlobalWafDataSource) Schema(_ context.Context, _ datasource.SchemaReque
 	resp.Schema = schema.Schema{
 		Description: "Fetches a global_waf data source.",
 		Attributes: map[string]schema.Attribute{
-			"data": schema.SingleNestedAttribute{
+			"presets": schema.ListNestedAttribute{
 				Computed: true,
-				Attributes: map[string]schema.Attribute{
-					"presets": schema.StringAttribute{
-						Computed: true,
+				NestedObject: schema.NestedAttributeObject{
+					Attributes: map[string]schema.Attribute{
+						"id": schema.StringAttribute{
+							Computed: true,
+						},
+						"name": schema.StringAttribute{
+							Computed: true,
+						},
+						"description": schema.StringAttribute{
+							Computed: true,
+						},
+						"packages": schema.StringAttribute{
+							Computed: true,
+						},
 					},
-					"packages": schema.StringAttribute{
-						Computed: true,
+				},
+				Description: "",
+			},
+			"packages": schema.ListNestedAttribute{
+				Computed: true,
+				NestedObject: schema.NestedAttributeObject{
+					Attributes: map[string]schema.Attribute{
+						"id": schema.StringAttribute{
+							Computed: true,
+						},
+						"name": schema.StringAttribute{
+							Computed: true,
+						},
+						"provider": schema.StringAttribute{
+							Computed: true,
+						},
+						"params_schema": schema.StringAttribute{
+							Computed: true,
+						},
+						"disabled_rules": schema.ListAttribute{
+							Computed:    true,
+							ElementType: types.StringType,
+						},
+						"disabled_rulesets": schema.ListAttribute{
+							Computed:    true,
+							ElementType: types.StringType,
+						},
 					},
 				},
 				Description: "",
@@ -77,9 +113,14 @@ func (d *GlobalWafDataSource) Read(ctx context.Context, req datasource.ReadReque
 		return
 	}
 
-	var result client.WafPresetsData
-	if err := json.Unmarshal(respBody, &result); err != nil {
+	var result client.WafPresets
+	found, err := client.DecodeOne(respBody, true, &result)
+	if err != nil {
 		resp.Diagnostics.AddError("Error parsing response", err.Error())
+		return
+	}
+	if !found {
+		resp.Diagnostics.AddError("Not Found", "The API returned no global_waf.")
 		return
 	}
 

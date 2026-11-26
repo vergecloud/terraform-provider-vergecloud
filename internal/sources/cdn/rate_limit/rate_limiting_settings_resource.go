@@ -2,8 +2,8 @@ package rate_limit
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
+	"net/url"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -84,24 +84,20 @@ func (r *RateLimitingSettingsResource) Create(ctx context.Context, req resource.
 		return
 	}
 
-	respBody, err := r.client.DoRequest(ctx, "PATCH", fmt.Sprintf("/rate-limit/%v/settings", plan.Domain.ValueString()), reqBody)
+	respBody, err := r.client.DoRequest(ctx, "PATCH", fmt.Sprintf("/rate-limit/%v/settings", url.PathEscape(plan.Domain.ValueString())), reqBody)
 	if err != nil {
 		resp.Diagnostics.AddError("Error creating rate_limiting_settings", err.Error())
 		return
 	}
 
 	// Write responses may be empty or message-only: tolerate that, then refresh via GET.
-	result, decErr := client.DecodeObject(respBody)
+	result, decErr := client.DecodeObject(respBody, true)
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected create response", fmt.Sprintf("Could not parse the rate_limiting_settings create response: %s", decErr))
 	}
 	plan.FromMap(result)
-	if rb, rerr := r.client.DoRequest(ctx, "GET", fmt.Sprintf("/rate-limit/%v/settings", plan.Domain.ValueString()), nil); rerr != nil {
-		resp.Diagnostics.AddWarning("Could not refresh rate_limiting_settings", rerr.Error())
-	} else if fresh, ferr := client.DecodeObject(rb); ferr != nil {
-		resp.Diagnostics.AddWarning("Could not refresh rate_limiting_settings", ferr.Error())
-	} else if fresh != nil {
-		plan.FromReadMap(fresh, true)
+	if err := r.refresh(ctx, &plan); err != nil {
+		resp.Diagnostics.AddWarning("Could not refresh rate_limiting_settings", err.Error())
 	}
 
 	tflog.Trace(ctx, "created rate_limiting_settings resource")
@@ -116,7 +112,7 @@ func (r *RateLimitingSettingsResource) Read(ctx context.Context, req resource.Re
 		return
 	}
 
-	respBody, err := r.client.DoRequest(ctx, "GET", fmt.Sprintf("/rate-limit/%v/settings", state.Domain.ValueString()), nil)
+	respBody, err := r.client.DoRequest(ctx, "GET", fmt.Sprintf("/rate-limit/%v/settings", url.PathEscape(state.Domain.ValueString())), nil)
 	if client.IsNotFound(err) {
 		resp.State.RemoveResource(ctx)
 		return
@@ -127,14 +123,35 @@ func (r *RateLimitingSettingsResource) Read(ctx context.Context, req resource.Re
 	}
 
 	var result map[string]interface{}
-	if err := json.Unmarshal(client.Unwrap(respBody), &result); err != nil {
+	found, err := client.DecodeOne(respBody, true, &result)
+	if err != nil {
 		resp.Diagnostics.AddError("Error parsing response", err.Error())
+		return
+	}
+	if !found {
+		// An empty body or empty list: the resource no longer exists.
+		resp.State.RemoveResource(ctx)
 		return
 	}
 
 	state.FromReadMap(result, false)
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
+}
+
+// refresh reads the rate_limiting_settings back after a write, so state holds what the API
+// stored; m keeps its values when the API returns nothing.
+func (r *RateLimitingSettingsResource) refresh(ctx context.Context, m *RateLimitingSettingsModel) error {
+	respBody, err := r.client.DoRequest(ctx, "GET", fmt.Sprintf("/rate-limit/%v/settings", url.PathEscape(m.Domain.ValueString())), nil)
+	if err != nil {
+		return err
+	}
+	var result map[string]interface{}
+	found, err := client.DecodeOne(respBody, true, &result)
+	if found && err == nil {
+		m.FromReadMap(result, true)
+	}
+	return err
 }
 
 func (r *RateLimitingSettingsResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
@@ -151,24 +168,20 @@ func (r *RateLimitingSettingsResource) Update(ctx context.Context, req resource.
 		return
 	}
 
-	respBody, err := r.client.DoRequest(ctx, "PATCH", fmt.Sprintf("/rate-limit/%v/settings", plan.Domain.ValueString()), reqBody)
+	respBody, err := r.client.DoRequest(ctx, "PATCH", fmt.Sprintf("/rate-limit/%v/settings", url.PathEscape(plan.Domain.ValueString())), reqBody)
 	if err != nil {
 		resp.Diagnostics.AddError("Error updating rate_limiting_settings", err.Error())
 		return
 	}
 
 	// Write responses may be empty or message-only: tolerate that, then refresh via GET.
-	result, decErr := client.DecodeObject(respBody)
+	result, decErr := client.DecodeObject(respBody, true)
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected update response", fmt.Sprintf("Could not parse the rate_limiting_settings update response: %s", decErr))
 	}
 	plan.FromMap(result)
-	if rb, rerr := r.client.DoRequest(ctx, "GET", fmt.Sprintf("/rate-limit/%v/settings", plan.Domain.ValueString()), nil); rerr != nil {
-		resp.Diagnostics.AddWarning("Could not refresh rate_limiting_settings", rerr.Error())
-	} else if fresh, ferr := client.DecodeObject(rb); ferr != nil {
-		resp.Diagnostics.AddWarning("Could not refresh rate_limiting_settings", ferr.Error())
-	} else if fresh != nil {
-		plan.FromReadMap(fresh, true)
+	if err := r.refresh(ctx, &plan); err != nil {
+		resp.Diagnostics.AddWarning("Could not refresh rate_limiting_settings", err.Error())
 	}
 
 	tflog.Trace(ctx, "updated rate_limiting_settings resource")

@@ -2,8 +2,8 @@ package load_balancer
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
+	"net/url"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -90,6 +90,10 @@ func (r *LoadBalancersPoolsResource) Schema(_ context.Context, _ resource.Schema
 				Optional:    true,
 				Description: "JSON-encoded value (use jsonencode).",
 			},
+			"monitoring_status": schema.StringAttribute{
+				Computed:    true,
+				Description: "",
+			},
 			"created_at": schema.StringAttribute{
 				Computed:    true,
 				Description: "",
@@ -143,24 +147,20 @@ func (r *LoadBalancersPoolsResource) Create(ctx context.Context, req resource.Cr
 		return
 	}
 
-	respBody, err := r.client.DoRequest(ctx, "POST", fmt.Sprintf("/load-balancers/%v/%v/pools", plan.Domain.ValueString(), plan.LoadBalancerId.ValueString()), reqBody)
+	respBody, err := r.client.DoRequest(ctx, "POST", fmt.Sprintf("/load-balancers/%v/%v/pools", url.PathEscape(plan.Domain.ValueString()), url.PathEscape(plan.LoadBalancerId.ValueString())), reqBody)
 	if err != nil {
 		resp.Diagnostics.AddError("Error creating load_balancers_pools", err.Error())
 		return
 	}
 
 	// Write responses may be empty or message-only: tolerate that, then refresh via GET.
-	result, decErr := client.DecodeObject(respBody)
+	result, decErr := client.DecodeObject(respBody, true)
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected create response", fmt.Sprintf("Could not parse the load_balancers_pools create response: %s", decErr))
 	}
 	plan.FromMap(result)
-	if rb, rerr := r.client.DoRequest(ctx, "GET", fmt.Sprintf("/load-balancers/%v/%v/pools/%v", plan.Domain.ValueString(), plan.LoadBalancerId.ValueString(), plan.Id.ValueString()), nil); rerr != nil {
-		resp.Diagnostics.AddWarning("Could not refresh load_balancers_pools", rerr.Error())
-	} else if fresh, ferr := client.DecodeObject(rb); ferr != nil {
-		resp.Diagnostics.AddWarning("Could not refresh load_balancers_pools", ferr.Error())
-	} else if fresh != nil {
-		plan.FromReadMap(fresh, true)
+	if err := r.refresh(ctx, &plan); err != nil {
+		resp.Diagnostics.AddWarning("Could not refresh load_balancers_pools", err.Error())
 	}
 	if plan.Id.IsNull() || plan.Id.IsUnknown() {
 		resp.Diagnostics.AddError(
@@ -182,7 +182,7 @@ func (r *LoadBalancersPoolsResource) Read(ctx context.Context, req resource.Read
 		return
 	}
 
-	respBody, err := r.client.DoRequest(ctx, "GET", fmt.Sprintf("/load-balancers/%v/%v/pools/%v", state.Domain.ValueString(), state.LoadBalancerId.ValueString(), state.Id.ValueString()), nil)
+	respBody, err := r.client.DoRequest(ctx, "GET", fmt.Sprintf("/load-balancers/%v/%v/pools/%v", url.PathEscape(state.Domain.ValueString()), url.PathEscape(state.LoadBalancerId.ValueString()), url.PathEscape(state.Id.ValueString())), nil)
 	if client.IsNotFound(err) {
 		resp.State.RemoveResource(ctx)
 		return
@@ -193,14 +193,35 @@ func (r *LoadBalancersPoolsResource) Read(ctx context.Context, req resource.Read
 	}
 
 	var result map[string]interface{}
-	if err := json.Unmarshal(client.Unwrap(respBody), &result); err != nil {
+	found, err := client.DecodeOne(respBody, true, &result)
+	if err != nil {
 		resp.Diagnostics.AddError("Error parsing response", err.Error())
+		return
+	}
+	if !found {
+		// An empty body or empty list: the resource no longer exists.
+		resp.State.RemoveResource(ctx)
 		return
 	}
 
 	state.FromReadMap(result, false)
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
+}
+
+// refresh reads the load_balancers_pools back after a write, so state holds what the API
+// stored; m keeps its values when the API returns nothing.
+func (r *LoadBalancersPoolsResource) refresh(ctx context.Context, m *LoadBalancersPoolsModel) error {
+	respBody, err := r.client.DoRequest(ctx, "GET", fmt.Sprintf("/load-balancers/%v/%v/pools/%v", url.PathEscape(m.Domain.ValueString()), url.PathEscape(m.LoadBalancerId.ValueString()), url.PathEscape(m.Id.ValueString())), nil)
+	if err != nil {
+		return err
+	}
+	var result map[string]interface{}
+	found, err := client.DecodeOne(respBody, true, &result)
+	if found && err == nil {
+		m.FromReadMap(result, true)
+	}
+	return err
 }
 
 func (r *LoadBalancersPoolsResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
@@ -217,24 +238,20 @@ func (r *LoadBalancersPoolsResource) Update(ctx context.Context, req resource.Up
 		return
 	}
 
-	respBody, err := r.client.DoRequest(ctx, "PUT", fmt.Sprintf("/load-balancers/%v/%v/pools/%v", plan.Domain.ValueString(), plan.LoadBalancerId.ValueString(), plan.Id.ValueString()), reqBody)
+	respBody, err := r.client.DoRequest(ctx, "PUT", fmt.Sprintf("/load-balancers/%v/%v/pools/%v", url.PathEscape(plan.Domain.ValueString()), url.PathEscape(plan.LoadBalancerId.ValueString()), url.PathEscape(plan.Id.ValueString())), reqBody)
 	if err != nil {
 		resp.Diagnostics.AddError("Error updating load_balancers_pools", err.Error())
 		return
 	}
 
 	// Write responses may be empty or message-only: tolerate that, then refresh via GET.
-	result, decErr := client.DecodeObject(respBody)
+	result, decErr := client.DecodeObject(respBody, true)
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected update response", fmt.Sprintf("Could not parse the load_balancers_pools update response: %s", decErr))
 	}
 	plan.FromMap(result)
-	if rb, rerr := r.client.DoRequest(ctx, "GET", fmt.Sprintf("/load-balancers/%v/%v/pools/%v", plan.Domain.ValueString(), plan.LoadBalancerId.ValueString(), plan.Id.ValueString()), nil); rerr != nil {
-		resp.Diagnostics.AddWarning("Could not refresh load_balancers_pools", rerr.Error())
-	} else if fresh, ferr := client.DecodeObject(rb); ferr != nil {
-		resp.Diagnostics.AddWarning("Could not refresh load_balancers_pools", ferr.Error())
-	} else if fresh != nil {
-		plan.FromReadMap(fresh, true)
+	if err := r.refresh(ctx, &plan); err != nil {
+		resp.Diagnostics.AddWarning("Could not refresh load_balancers_pools", err.Error())
 	}
 
 	tflog.Trace(ctx, "updated load_balancers_pools resource")
@@ -249,7 +266,7 @@ func (r *LoadBalancersPoolsResource) Delete(ctx context.Context, req resource.De
 		return
 	}
 
-	_, err := r.client.DoRequest(ctx, "DELETE", fmt.Sprintf("/load-balancers/%v/%v/pools/%v", state.Domain.ValueString(), state.LoadBalancerId.ValueString(), state.Id.ValueString()), nil)
+	_, err := r.client.DoRequest(ctx, "DELETE", fmt.Sprintf("/load-balancers/%v/%v/pools/%v", url.PathEscape(state.Domain.ValueString()), url.PathEscape(state.LoadBalancerId.ValueString()), url.PathEscape(state.Id.ValueString())), nil)
 	if err != nil && !client.IsNotFound(err) {
 		resp.Diagnostics.AddError("Error deleting load_balancers_pools", err.Error())
 		return
