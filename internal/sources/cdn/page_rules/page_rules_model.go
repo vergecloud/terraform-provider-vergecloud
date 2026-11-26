@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/sources/cdn/client"
 )
 
 // PageRulesModel is the Terraform model for page_rules.
@@ -67,7 +69,7 @@ func (m *PageRulesModel) ToBody() (map[string]interface{}, error) {
 		out["waf_status"] = m.WafStatus.ValueBool()
 	}
 	if !m.Acceleration.IsNull() && !m.Acceleration.IsUnknown() {
-		var v interface{}
+		var v json.RawMessage
 		if err := json.Unmarshal([]byte(m.Acceleration.ValueString()), &v); err != nil {
 			return nil, fmt.Errorf("acceleration: invalid JSON: %w", err)
 		}
@@ -119,7 +121,7 @@ func (m *PageRulesModel) ToBody() (map[string]interface{}, error) {
 		out["slink_secret"] = m.SlinkSecret.ValueString()
 	}
 	if !m.SlinkMd5.IsNull() && !m.SlinkMd5.IsUnknown() {
-		var v interface{}
+		var v json.RawMessage
 		if err := json.Unmarshal([]byte(m.SlinkMd5.ValueString()), &v); err != nil {
 			return nil, fmt.Errorf("slink_md5: invalid JSON: %w", err)
 		}
@@ -132,42 +134,42 @@ func (m *PageRulesModel) ToBody() (map[string]interface{}, error) {
 		out["edge_compute_id"] = m.EdgeComputeId.ValueString()
 	}
 	if !m.ImageResize.IsNull() && !m.ImageResize.IsUnknown() {
-		var v interface{}
+		var v json.RawMessage
 		if err := json.Unmarshal([]byte(m.ImageResize.ValueString()), &v); err != nil {
 			return nil, fmt.Errorf("image_resize: invalid JSON: %w", err)
 		}
 		out["image_resize"] = v
 	}
 	if !m.SetUpstreamTimeout.IsNull() && !m.SetUpstreamTimeout.IsUnknown() {
-		var v interface{}
+		var v json.RawMessage
 		if err := json.Unmarshal([]byte(m.SetUpstreamTimeout.ValueString()), &v); err != nil {
 			return nil, fmt.Errorf("set_upstream_timeout: invalid JSON: %w", err)
 		}
 		out["set_upstream_timeout"] = v
 	}
 	if !m.ReqCustomHeaders.IsNull() && !m.ReqCustomHeaders.IsUnknown() {
-		var v interface{}
+		var v json.RawMessage
 		if err := json.Unmarshal([]byte(m.ReqCustomHeaders.ValueString()), &v); err != nil {
 			return nil, fmt.Errorf("req_custom_headers: invalid JSON: %w", err)
 		}
 		out["req_custom_headers"] = v
 	}
 	if !m.ResCustomHeaders.IsNull() && !m.ResCustomHeaders.IsUnknown() {
-		var v interface{}
+		var v json.RawMessage
 		if err := json.Unmarshal([]byte(m.ResCustomHeaders.ValueString()), &v); err != nil {
 			return nil, fmt.Errorf("res_custom_headers: invalid JSON: %w", err)
 		}
 		out["res_custom_headers"] = v
 	}
 	if !m.ReqHideHeaders.IsNull() && !m.ReqHideHeaders.IsUnknown() {
-		var v interface{}
+		var v json.RawMessage
 		if err := json.Unmarshal([]byte(m.ReqHideHeaders.ValueString()), &v); err != nil {
 			return nil, fmt.Errorf("req_hide_headers: invalid JSON: %w", err)
 		}
 		out["req_hide_headers"] = v
 	}
 	if !m.ResHideHeaders.IsNull() && !m.ResHideHeaders.IsUnknown() {
-		var v interface{}
+		var v json.RawMessage
 		if err := json.Unmarshal([]byte(m.ResHideHeaders.ValueString()), &v); err != nil {
 			return nil, fmt.Errorf("res_hide_headers: invalid JSON: %w", err)
 		}
@@ -177,7 +179,7 @@ func (m *PageRulesModel) ToBody() (map[string]interface{}, error) {
 		out["change_host_header_for_cname_records"] = m.ChangeHostHeaderForCnameRecords.ValueString()
 	}
 	if !m.Redirect.IsNull() && !m.Redirect.IsUnknown() {
-		var v interface{}
+		var v json.RawMessage
 		if err := json.Unmarshal([]byte(m.Redirect.ValueString()), &v); err != nil {
 			return nil, fmt.Errorf("redirect: invalid JSON: %w", err)
 		}
@@ -200,8 +202,8 @@ func (m *PageRulesModel) FromMap(c map[string]interface{}) {
 	} else if m.DomainId.IsUnknown() {
 		m.DomainId = types.StringNull()
 	}
-	if v, ok := c["seq"].(float64); ok {
-		m.Seq = types.Int64Value(int64(v))
+	if v, ok := client.Int64(c["seq"]); ok {
+		m.Seq = types.Int64Value(v)
 	} else if m.Seq.IsUnknown() {
 		m.Seq = types.Int64Null()
 	}
@@ -427,330 +429,205 @@ func (m *PageRulesModel) FromMap(c map[string]interface{}) {
 }
 
 // FromReadMap applies an authoritative GET response: every attribute the API
-// owns is replaced by the response value, and an omitted or null key clears the
-// attribute so drift is reported instead of hidden behind stale state.
+// returns is replaced by the response value, and an omitted or null key clears the
+// attribute so drift is reported instead of hidden behind stale state. Write-only
+// attributes the GET never returns are left alone.
 //
-// keepConfiguredJSON is set by the refresh that follows a create/update, where a
-// JSON attribute the practitioner configured must survive the server's
-// normalisation; a plain read passes false so drift stays visible.
-func (m *PageRulesModel) FromReadMap(c map[string]interface{}, keepConfiguredJSON bool) {
+// keepConfigured is set by the refresh that follows a create/update, where a value
+// the practitioner configured must survive both the server's JSON normalisation
+// and a key the response omits; a plain read passes false so drift stays visible.
+func (m *PageRulesModel) FromReadMap(c map[string]interface{}, keepConfigured bool) {
 	if v, ok := c["domain_id"].(string); ok {
 		m.DomainId = types.StringValue(v)
-	} else {
+	} else if !keepConfigured || m.DomainId.IsUnknown() {
 		m.DomainId = types.StringNull()
 	}
-	if v, ok := c["seq"].(float64); ok {
-		m.Seq = types.Int64Value(int64(v))
-	} else {
+	if v, ok := client.Int64(c["seq"]); ok {
+		m.Seq = types.Int64Value(v)
+	} else if !keepConfigured || m.Seq.IsUnknown() {
 		m.Seq = types.Int64Null()
 	}
 	if v, ok := c["is_protected"].(bool); ok {
 		m.IsProtected = types.BoolValue(v)
-	} else {
+	} else if !keepConfigured || m.IsProtected.IsUnknown() {
 		m.IsProtected = types.BoolNull()
 	}
 	if v, ok := c["url"].(string); ok {
 		m.Url = types.StringValue(v)
-	} else {
+	} else if !keepConfigured || m.Url.IsUnknown() {
 		m.Url = types.StringNull()
 	}
 	if v, ok := c["cache_level"].(string); ok {
 		m.CacheLevel = types.StringValue(v)
-	} else {
+	} else if !keepConfigured || m.CacheLevel.IsUnknown() {
 		m.CacheLevel = types.StringNull()
 	}
 	if v, ok := c["waf_status"].(bool); ok {
 		m.WafStatus = types.BoolValue(v)
-	} else {
+	} else if !keepConfigured || m.WafStatus.IsUnknown() {
 		m.WafStatus = types.BoolNull()
 	}
-	if keepConfiguredJSON && !m.Acceleration.IsNull() && !m.Acceleration.IsUnknown() {
+	if keepConfigured && !m.Acceleration.IsNull() && !m.Acceleration.IsUnknown() {
 		// Configured JSON kept verbatim; replacing it with the server's
 		// normalised form would produce a permanent diff.
-	} else if v, ok := c["acceleration"]; ok && v != nil {
-		if b, err := json.Marshal(v); err == nil {
-			// Keep the current value when it is the same JSON written differently
-			// (whitespace, key order); a genuinely different value shows as drift.
-			var cur interface{}
-			same := !m.Acceleration.IsNull() && !m.Acceleration.IsUnknown() &&
-				json.Unmarshal([]byte(m.Acceleration.ValueString()), &cur) == nil
-			if same {
-				cb, _ := json.Marshal(cur)
-				same = string(cb) == string(b)
-			}
-			if !same {
-				m.Acceleration = types.StringValue(string(b))
-			}
-		}
 	} else {
-		m.Acceleration = types.StringNull()
+		// Equivalent JSON keeps the current value; a genuinely different one shows as drift.
+		m.Acceleration = client.JSONString(m.Acceleration, c["acceleration"])
 	}
 	if v, ok := c["slink_status"].(bool); ok {
 		m.SlinkStatus = types.BoolValue(v)
-	} else {
+	} else if !keepConfigured || m.SlinkStatus.IsUnknown() {
 		m.SlinkStatus = types.BoolNull()
 	}
 	if v, ok := c["status"].(bool); ok {
 		m.Status = types.BoolValue(v)
-	} else {
+	} else if !keepConfigured || m.Status.IsUnknown() {
 		m.Status = types.BoolNull()
 	}
 	if v, ok := c["created_at"].(string); ok {
 		m.CreatedAt = types.StringValue(v)
-	} else {
+	} else if !keepConfigured || m.CreatedAt.IsUnknown() {
 		m.CreatedAt = types.StringNull()
 	}
 	if v, ok := c["updated_at"].(string); ok {
 		m.UpdatedAt = types.StringValue(v)
-	} else {
+	} else if !keepConfigured || m.UpdatedAt.IsUnknown() {
 		m.UpdatedAt = types.StringNull()
 	}
 	if v, ok := c["cache_max_age"].(string); ok {
 		m.CacheMaxAge = types.StringValue(v)
-	} else {
+	} else if !keepConfigured || m.CacheMaxAge.IsUnknown() {
 		m.CacheMaxAge = types.StringNull()
 	}
 	if v, ok := c["cache_any"].(string); ok {
 		m.CacheAny = types.StringValue(v)
-	} else {
+	} else if !keepConfigured || m.CacheAny.IsUnknown() {
 		m.CacheAny = types.StringNull()
 	}
 	if v, ok := c["cache_cookie"].(string); ok {
 		m.CacheCookie = types.StringValue(v)
-	} else {
+	} else if !keepConfigured || m.CacheCookie.IsUnknown() {
 		m.CacheCookie = types.StringNull()
 	}
 	if v, ok := c["cache_by_device_type"].(bool); ok {
 		m.CacheByDeviceType = types.BoolValue(v)
-	} else {
+	} else if !keepConfigured || m.CacheByDeviceType.IsUnknown() {
 		m.CacheByDeviceType = types.BoolNull()
 	}
 	if v, ok := c["cache_args"].(bool); ok {
 		m.CacheArgs = types.BoolValue(v)
-	} else {
+	} else if !keepConfigured || m.CacheArgs.IsUnknown() {
 		m.CacheArgs = types.BoolNull()
 	}
 	if v, ok := c["cache_arg"].(string); ok {
 		m.CacheArg = types.StringValue(v)
-	} else {
+	} else if !keepConfigured || m.CacheArg.IsUnknown() {
 		m.CacheArg = types.StringNull()
 	}
 	if v, ok := c["cache_browser"].(string); ok {
 		m.CacheBrowser = types.StringValue(v)
-	} else {
+	} else if !keepConfigured || m.CacheBrowser.IsUnknown() {
 		m.CacheBrowser = types.StringNull()
 	}
 	if v, ok := c["cache_bypass_on_cookie"].(bool); ok {
 		m.CacheBypassOnCookie = types.BoolValue(v)
-	} else {
+	} else if !keepConfigured || m.CacheBypassOnCookie.IsUnknown() {
 		m.CacheBypassOnCookie = types.BoolNull()
 	}
 	if v, ok := c["cache_ignore_vary"].(bool); ok {
 		m.CacheIgnoreVary = types.BoolValue(v)
-	} else {
+	} else if !keepConfigured || m.CacheIgnoreVary.IsUnknown() {
 		m.CacheIgnoreVary = types.BoolNull()
 	}
 	if v, ok := c["origin_cache_control"].(bool); ok {
 		m.OriginCacheControl = types.BoolValue(v)
-	} else {
+	} else if !keepConfigured || m.OriginCacheControl.IsUnknown() {
 		m.OriginCacheControl = types.BoolNull()
 	}
 	if v, ok := c["cors_header"].(string); ok {
 		m.CorsHeader = types.StringValue(v)
-	} else {
+	} else if !keepConfigured || m.CorsHeader.IsUnknown() {
 		m.CorsHeader = types.StringNull()
 	}
 	if v, ok := c["rewrite_url"].(string); ok {
 		m.RewriteUrl = types.StringValue(v)
-	} else {
+	} else if !keepConfigured || m.RewriteUrl.IsUnknown() {
 		m.RewriteUrl = types.StringNull()
 	}
 	if v, ok := c["slink_secret"].(string); ok {
 		m.SlinkSecret = types.StringValue(v)
-	} else {
+	} else if !keepConfigured || m.SlinkSecret.IsUnknown() {
 		m.SlinkSecret = types.StringNull()
 	}
-	if keepConfiguredJSON && !m.SlinkMd5.IsNull() && !m.SlinkMd5.IsUnknown() {
+	if keepConfigured && !m.SlinkMd5.IsNull() && !m.SlinkMd5.IsUnknown() {
 		// Configured JSON kept verbatim; replacing it with the server's
 		// normalised form would produce a permanent diff.
-	} else if v, ok := c["slink_md5"]; ok && v != nil {
-		if b, err := json.Marshal(v); err == nil {
-			// Keep the current value when it is the same JSON written differently
-			// (whitespace, key order); a genuinely different value shows as drift.
-			var cur interface{}
-			same := !m.SlinkMd5.IsNull() && !m.SlinkMd5.IsUnknown() &&
-				json.Unmarshal([]byte(m.SlinkMd5.ValueString()), &cur) == nil
-			if same {
-				cb, _ := json.Marshal(cur)
-				same = string(cb) == string(b)
-			}
-			if !same {
-				m.SlinkMd5 = types.StringValue(string(b))
-			}
-		}
 	} else {
-		m.SlinkMd5 = types.StringNull()
+		// Equivalent JSON keeps the current value; a genuinely different one shows as drift.
+		m.SlinkMd5 = client.JSONString(m.SlinkMd5, c["slink_md5"])
 	}
 	if v, ok := c["load_balancer"].(string); ok {
 		m.LoadBalancer = types.StringValue(v)
-	} else {
+	} else if !keepConfigured || m.LoadBalancer.IsUnknown() {
 		m.LoadBalancer = types.StringNull()
 	}
 	if v, ok := c["edge_compute_id"].(string); ok {
 		m.EdgeComputeId = types.StringValue(v)
-	} else {
+	} else if !keepConfigured || m.EdgeComputeId.IsUnknown() {
 		m.EdgeComputeId = types.StringNull()
 	}
-	if keepConfiguredJSON && !m.ImageResize.IsNull() && !m.ImageResize.IsUnknown() {
+	if keepConfigured && !m.ImageResize.IsNull() && !m.ImageResize.IsUnknown() {
 		// Configured JSON kept verbatim; replacing it with the server's
 		// normalised form would produce a permanent diff.
-	} else if v, ok := c["image_resize"]; ok && v != nil {
-		if b, err := json.Marshal(v); err == nil {
-			// Keep the current value when it is the same JSON written differently
-			// (whitespace, key order); a genuinely different value shows as drift.
-			var cur interface{}
-			same := !m.ImageResize.IsNull() && !m.ImageResize.IsUnknown() &&
-				json.Unmarshal([]byte(m.ImageResize.ValueString()), &cur) == nil
-			if same {
-				cb, _ := json.Marshal(cur)
-				same = string(cb) == string(b)
-			}
-			if !same {
-				m.ImageResize = types.StringValue(string(b))
-			}
-		}
 	} else {
-		m.ImageResize = types.StringNull()
+		// Equivalent JSON keeps the current value; a genuinely different one shows as drift.
+		m.ImageResize = client.JSONString(m.ImageResize, c["image_resize"])
 	}
-	if keepConfiguredJSON && !m.SetUpstreamTimeout.IsNull() && !m.SetUpstreamTimeout.IsUnknown() {
+	if keepConfigured && !m.SetUpstreamTimeout.IsNull() && !m.SetUpstreamTimeout.IsUnknown() {
 		// Configured JSON kept verbatim; replacing it with the server's
 		// normalised form would produce a permanent diff.
-	} else if v, ok := c["set_upstream_timeout"]; ok && v != nil {
-		if b, err := json.Marshal(v); err == nil {
-			// Keep the current value when it is the same JSON written differently
-			// (whitespace, key order); a genuinely different value shows as drift.
-			var cur interface{}
-			same := !m.SetUpstreamTimeout.IsNull() && !m.SetUpstreamTimeout.IsUnknown() &&
-				json.Unmarshal([]byte(m.SetUpstreamTimeout.ValueString()), &cur) == nil
-			if same {
-				cb, _ := json.Marshal(cur)
-				same = string(cb) == string(b)
-			}
-			if !same {
-				m.SetUpstreamTimeout = types.StringValue(string(b))
-			}
-		}
 	} else {
-		m.SetUpstreamTimeout = types.StringNull()
+		// Equivalent JSON keeps the current value; a genuinely different one shows as drift.
+		m.SetUpstreamTimeout = client.JSONString(m.SetUpstreamTimeout, c["set_upstream_timeout"])
 	}
-	if keepConfiguredJSON && !m.ReqCustomHeaders.IsNull() && !m.ReqCustomHeaders.IsUnknown() {
+	if keepConfigured && !m.ReqCustomHeaders.IsNull() && !m.ReqCustomHeaders.IsUnknown() {
 		// Configured JSON kept verbatim; replacing it with the server's
 		// normalised form would produce a permanent diff.
-	} else if v, ok := c["req_custom_headers"]; ok && v != nil {
-		if b, err := json.Marshal(v); err == nil {
-			// Keep the current value when it is the same JSON written differently
-			// (whitespace, key order); a genuinely different value shows as drift.
-			var cur interface{}
-			same := !m.ReqCustomHeaders.IsNull() && !m.ReqCustomHeaders.IsUnknown() &&
-				json.Unmarshal([]byte(m.ReqCustomHeaders.ValueString()), &cur) == nil
-			if same {
-				cb, _ := json.Marshal(cur)
-				same = string(cb) == string(b)
-			}
-			if !same {
-				m.ReqCustomHeaders = types.StringValue(string(b))
-			}
-		}
 	} else {
-		m.ReqCustomHeaders = types.StringNull()
+		// Equivalent JSON keeps the current value; a genuinely different one shows as drift.
+		m.ReqCustomHeaders = client.JSONString(m.ReqCustomHeaders, c["req_custom_headers"])
 	}
-	if keepConfiguredJSON && !m.ResCustomHeaders.IsNull() && !m.ResCustomHeaders.IsUnknown() {
+	if keepConfigured && !m.ResCustomHeaders.IsNull() && !m.ResCustomHeaders.IsUnknown() {
 		// Configured JSON kept verbatim; replacing it with the server's
 		// normalised form would produce a permanent diff.
-	} else if v, ok := c["res_custom_headers"]; ok && v != nil {
-		if b, err := json.Marshal(v); err == nil {
-			// Keep the current value when it is the same JSON written differently
-			// (whitespace, key order); a genuinely different value shows as drift.
-			var cur interface{}
-			same := !m.ResCustomHeaders.IsNull() && !m.ResCustomHeaders.IsUnknown() &&
-				json.Unmarshal([]byte(m.ResCustomHeaders.ValueString()), &cur) == nil
-			if same {
-				cb, _ := json.Marshal(cur)
-				same = string(cb) == string(b)
-			}
-			if !same {
-				m.ResCustomHeaders = types.StringValue(string(b))
-			}
-		}
 	} else {
-		m.ResCustomHeaders = types.StringNull()
+		// Equivalent JSON keeps the current value; a genuinely different one shows as drift.
+		m.ResCustomHeaders = client.JSONString(m.ResCustomHeaders, c["res_custom_headers"])
 	}
-	if keepConfiguredJSON && !m.ReqHideHeaders.IsNull() && !m.ReqHideHeaders.IsUnknown() {
+	if keepConfigured && !m.ReqHideHeaders.IsNull() && !m.ReqHideHeaders.IsUnknown() {
 		// Configured JSON kept verbatim; replacing it with the server's
 		// normalised form would produce a permanent diff.
-	} else if v, ok := c["req_hide_headers"]; ok && v != nil {
-		if b, err := json.Marshal(v); err == nil {
-			// Keep the current value when it is the same JSON written differently
-			// (whitespace, key order); a genuinely different value shows as drift.
-			var cur interface{}
-			same := !m.ReqHideHeaders.IsNull() && !m.ReqHideHeaders.IsUnknown() &&
-				json.Unmarshal([]byte(m.ReqHideHeaders.ValueString()), &cur) == nil
-			if same {
-				cb, _ := json.Marshal(cur)
-				same = string(cb) == string(b)
-			}
-			if !same {
-				m.ReqHideHeaders = types.StringValue(string(b))
-			}
-		}
 	} else {
-		m.ReqHideHeaders = types.StringNull()
+		// Equivalent JSON keeps the current value; a genuinely different one shows as drift.
+		m.ReqHideHeaders = client.JSONString(m.ReqHideHeaders, c["req_hide_headers"])
 	}
-	if keepConfiguredJSON && !m.ResHideHeaders.IsNull() && !m.ResHideHeaders.IsUnknown() {
+	if keepConfigured && !m.ResHideHeaders.IsNull() && !m.ResHideHeaders.IsUnknown() {
 		// Configured JSON kept verbatim; replacing it with the server's
 		// normalised form would produce a permanent diff.
-	} else if v, ok := c["res_hide_headers"]; ok && v != nil {
-		if b, err := json.Marshal(v); err == nil {
-			// Keep the current value when it is the same JSON written differently
-			// (whitespace, key order); a genuinely different value shows as drift.
-			var cur interface{}
-			same := !m.ResHideHeaders.IsNull() && !m.ResHideHeaders.IsUnknown() &&
-				json.Unmarshal([]byte(m.ResHideHeaders.ValueString()), &cur) == nil
-			if same {
-				cb, _ := json.Marshal(cur)
-				same = string(cb) == string(b)
-			}
-			if !same {
-				m.ResHideHeaders = types.StringValue(string(b))
-			}
-		}
 	} else {
-		m.ResHideHeaders = types.StringNull()
+		// Equivalent JSON keeps the current value; a genuinely different one shows as drift.
+		m.ResHideHeaders = client.JSONString(m.ResHideHeaders, c["res_hide_headers"])
 	}
 	if v, ok := c["change_host_header_for_cname_records"].(string); ok {
 		m.ChangeHostHeaderForCnameRecords = types.StringValue(v)
-	} else {
+	} else if !keepConfigured || m.ChangeHostHeaderForCnameRecords.IsUnknown() {
 		m.ChangeHostHeaderForCnameRecords = types.StringNull()
 	}
-	if keepConfiguredJSON && !m.Redirect.IsNull() && !m.Redirect.IsUnknown() {
+	if keepConfigured && !m.Redirect.IsNull() && !m.Redirect.IsUnknown() {
 		// Configured JSON kept verbatim; replacing it with the server's
 		// normalised form would produce a permanent diff.
-	} else if v, ok := c["redirect"]; ok && v != nil {
-		if b, err := json.Marshal(v); err == nil {
-			// Keep the current value when it is the same JSON written differently
-			// (whitespace, key order); a genuinely different value shows as drift.
-			var cur interface{}
-			same := !m.Redirect.IsNull() && !m.Redirect.IsUnknown() &&
-				json.Unmarshal([]byte(m.Redirect.ValueString()), &cur) == nil
-			if same {
-				cb, _ := json.Marshal(cur)
-				same = string(cb) == string(b)
-			}
-			if !same {
-				m.Redirect = types.StringValue(string(b))
-			}
-		}
 	} else {
-		m.Redirect = types.StringNull()
+		// Equivalent JSON keeps the current value; a genuinely different one shows as drift.
+		m.Redirect = client.JSONString(m.Redirect, c["redirect"])
 	}
 }

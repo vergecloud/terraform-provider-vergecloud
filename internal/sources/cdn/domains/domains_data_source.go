@@ -2,8 +2,8 @@ package domains
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
+	"net/url"
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
@@ -119,15 +119,20 @@ func (d *DomainsDataSource) Read(ctx context.Context, req datasource.ReadRequest
 		return
 	}
 
-	respBody, err := d.client.DoRequest(ctx, "GET", fmt.Sprintf("/domains/%v", config.Domain.ValueString()), nil)
+	respBody, err := d.client.DoRequest(ctx, "GET", fmt.Sprintf("/domains/%v", url.PathEscape(config.Domain.ValueString())), nil)
 	if err != nil {
 		resp.Diagnostics.AddError("Error reading domains", err.Error())
 		return
 	}
 
 	var result map[string]interface{}
-	if err := json.Unmarshal(client.Unwrap(respBody), &result); err != nil {
+	found, err := client.DecodeOne(respBody, true, &result)
+	if err != nil {
 		resp.Diagnostics.AddError("Error parsing response", err.Error())
+		return
+	}
+	if !found {
+		resp.Diagnostics.AddError("Not Found", "The API returned no domains.")
 		return
 	}
 

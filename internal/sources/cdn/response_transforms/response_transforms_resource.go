@@ -2,8 +2,8 @@ package response_transforms
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
+	"net/url"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -105,24 +105,20 @@ func (r *ResponseTransformsResource) Create(ctx context.Context, req resource.Cr
 		return
 	}
 
-	respBody, err := r.client.DoRequest(ctx, "POST", fmt.Sprintf("/response-transforms/%v", plan.Domain.ValueString()), reqBody)
+	respBody, err := r.client.DoRequest(ctx, "POST", fmt.Sprintf("/response-transforms/%v", url.PathEscape(plan.Domain.ValueString())), reqBody)
 	if err != nil {
 		resp.Diagnostics.AddError("Error creating response_transforms", err.Error())
 		return
 	}
 
 	// Write responses may be empty or message-only: tolerate that, then refresh via GET.
-	result, decErr := client.DecodeObject(respBody)
+	result, decErr := client.DecodeObject(respBody, true)
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected create response", fmt.Sprintf("Could not parse the response_transforms create response: %s", decErr))
 	}
 	plan.FromMap(result)
-	if rb, rerr := r.client.DoRequest(ctx, "GET", fmt.Sprintf("/response-transforms/%v/%v", plan.Domain.ValueString(), plan.Id.ValueString()), nil); rerr != nil {
-		resp.Diagnostics.AddWarning("Could not refresh response_transforms", rerr.Error())
-	} else if fresh, ferr := client.DecodeObject(rb); ferr != nil {
-		resp.Diagnostics.AddWarning("Could not refresh response_transforms", ferr.Error())
-	} else if fresh != nil {
-		plan.FromReadMap(fresh, true)
+	if err := r.refresh(ctx, &plan); err != nil {
+		resp.Diagnostics.AddWarning("Could not refresh response_transforms", err.Error())
 	}
 	if plan.Id.IsNull() || plan.Id.IsUnknown() {
 		resp.Diagnostics.AddError(
@@ -144,7 +140,7 @@ func (r *ResponseTransformsResource) Read(ctx context.Context, req resource.Read
 		return
 	}
 
-	respBody, err := r.client.DoRequest(ctx, "GET", fmt.Sprintf("/response-transforms/%v/%v", state.Domain.ValueString(), state.Id.ValueString()), nil)
+	respBody, err := r.client.DoRequest(ctx, "GET", fmt.Sprintf("/response-transforms/%v/%v", url.PathEscape(state.Domain.ValueString()), url.PathEscape(state.Id.ValueString())), nil)
 	if client.IsNotFound(err) {
 		resp.State.RemoveResource(ctx)
 		return
@@ -155,14 +151,35 @@ func (r *ResponseTransformsResource) Read(ctx context.Context, req resource.Read
 	}
 
 	var result map[string]interface{}
-	if err := json.Unmarshal(client.Unwrap(respBody), &result); err != nil {
+	found, err := client.DecodeOne(respBody, true, &result)
+	if err != nil {
 		resp.Diagnostics.AddError("Error parsing response", err.Error())
+		return
+	}
+	if !found {
+		// An empty body or empty list: the resource no longer exists.
+		resp.State.RemoveResource(ctx)
 		return
 	}
 
 	state.FromReadMap(result, false)
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
+}
+
+// refresh reads the response_transforms back after a write, so state holds what the API
+// stored; m keeps its values when the API returns nothing.
+func (r *ResponseTransformsResource) refresh(ctx context.Context, m *ResponseTransformsModel) error {
+	respBody, err := r.client.DoRequest(ctx, "GET", fmt.Sprintf("/response-transforms/%v/%v", url.PathEscape(m.Domain.ValueString()), url.PathEscape(m.Id.ValueString())), nil)
+	if err != nil {
+		return err
+	}
+	var result map[string]interface{}
+	found, err := client.DecodeOne(respBody, true, &result)
+	if found && err == nil {
+		m.FromReadMap(result, true)
+	}
+	return err
 }
 
 func (r *ResponseTransformsResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
@@ -179,24 +196,20 @@ func (r *ResponseTransformsResource) Update(ctx context.Context, req resource.Up
 		return
 	}
 
-	respBody, err := r.client.DoRequest(ctx, "PATCH", fmt.Sprintf("/response-transforms/%v/%v", plan.Domain.ValueString(), plan.Id.ValueString()), reqBody)
+	respBody, err := r.client.DoRequest(ctx, "PATCH", fmt.Sprintf("/response-transforms/%v/%v", url.PathEscape(plan.Domain.ValueString()), url.PathEscape(plan.Id.ValueString())), reqBody)
 	if err != nil {
 		resp.Diagnostics.AddError("Error updating response_transforms", err.Error())
 		return
 	}
 
 	// Write responses may be empty or message-only: tolerate that, then refresh via GET.
-	result, decErr := client.DecodeObject(respBody)
+	result, decErr := client.DecodeObject(respBody, true)
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected update response", fmt.Sprintf("Could not parse the response_transforms update response: %s", decErr))
 	}
 	plan.FromMap(result)
-	if rb, rerr := r.client.DoRequest(ctx, "GET", fmt.Sprintf("/response-transforms/%v/%v", plan.Domain.ValueString(), plan.Id.ValueString()), nil); rerr != nil {
-		resp.Diagnostics.AddWarning("Could not refresh response_transforms", rerr.Error())
-	} else if fresh, ferr := client.DecodeObject(rb); ferr != nil {
-		resp.Diagnostics.AddWarning("Could not refresh response_transforms", ferr.Error())
-	} else if fresh != nil {
-		plan.FromReadMap(fresh, true)
+	if err := r.refresh(ctx, &plan); err != nil {
+		resp.Diagnostics.AddWarning("Could not refresh response_transforms", err.Error())
 	}
 
 	tflog.Trace(ctx, "updated response_transforms resource")
@@ -211,7 +224,7 @@ func (r *ResponseTransformsResource) Delete(ctx context.Context, req resource.De
 		return
 	}
 
-	_, err := r.client.DoRequest(ctx, "DELETE", fmt.Sprintf("/response-transforms/%v/%v", state.Domain.ValueString(), state.Id.ValueString()), nil)
+	_, err := r.client.DoRequest(ctx, "DELETE", fmt.Sprintf("/response-transforms/%v/%v", url.PathEscape(state.Domain.ValueString()), url.PathEscape(state.Id.ValueString())), nil)
 	if err != nil && !client.IsNotFound(err) {
 		resp.Diagnostics.AddError("Error deleting response_transforms", err.Error())
 		return

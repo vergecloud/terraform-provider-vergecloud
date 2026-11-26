@@ -2,8 +2,8 @@ package rate_limit
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
+	"net/url"
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
@@ -111,15 +111,20 @@ func (d *RateLimitingRulesDataSource) Read(ctx context.Context, req datasource.R
 		return
 	}
 
-	respBody, err := d.client.DoRequest(ctx, "GET", fmt.Sprintf("/rate-limit/%v/rules/%v", config.Domain.ValueString(), config.Id.ValueString()), nil)
+	respBody, err := d.client.DoRequest(ctx, "GET", fmt.Sprintf("/rate-limit/%v/rules/%v", url.PathEscape(config.Domain.ValueString()), url.PathEscape(config.Id.ValueString())), nil)
 	if err != nil {
 		resp.Diagnostics.AddError("Error reading rate_limiting_rules", err.Error())
 		return
 	}
 
 	var result map[string]interface{}
-	if err := json.Unmarshal(client.Unwrap(respBody), &result); err != nil {
+	found, err := client.DecodeOne(respBody, true, &result)
+	if err != nil {
 		resp.Diagnostics.AddError("Error parsing response", err.Error())
+		return
+	}
+	if !found {
+		resp.Diagnostics.AddError("Not Found", "The API returned no rate_limiting_rules.")
 		return
 	}
 

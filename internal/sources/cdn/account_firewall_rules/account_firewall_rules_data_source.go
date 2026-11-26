@@ -2,8 +2,8 @@ package account_firewall_rules
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
+	"net/url"
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
@@ -99,15 +99,20 @@ func (d *AccountFirewallRulesDataSource) Read(ctx context.Context, req datasourc
 		return
 	}
 
-	respBody, err := d.client.DoRequest(ctx, "GET", fmt.Sprintf("/account/firewall-rules/%v", config.Id.ValueString()), nil)
+	respBody, err := d.client.DoRequest(ctx, "GET", fmt.Sprintf("/account/firewall-rules/%v", url.PathEscape(config.Id.ValueString())), nil)
 	if err != nil {
 		resp.Diagnostics.AddError("Error reading account_firewall_rules", err.Error())
 		return
 	}
 
 	var result map[string]interface{}
-	if err := json.Unmarshal(client.Unwrap(respBody), &result); err != nil {
+	found, err := client.DecodeOne(respBody, true, &result)
+	if err != nil {
 		resp.Diagnostics.AddError("Error parsing response", err.Error())
+		return
+	}
+	if !found {
+		resp.Diagnostics.AddError("Not Found", "The API returned no account_firewall_rules.")
 		return
 	}
 

@@ -9,6 +9,8 @@ import (
 	"io"
 	"net/http"
 	"strings"
+
+	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
 // APIError is a non-2xx HTTP response returned by DoRequest.
@@ -26,9 +28,6 @@ type Client struct {
 	BaseURL    string
 	HTTPClient *http.Client
 	ApiKey     string
-	Token      string
-	Username   string
-	Password   string
 }
 
 // NewClient creates a new API client with the given base URL.
@@ -83,13 +82,9 @@ func (c *Client) DoRequest(ctx context.Context, method, path string, body interf
 	}
 	req.Header.Set("Accept", "application/json")
 
-	// Authentication
-	if c.Token != "" {
-		req.Header.Set("Authorization", "Bearer "+c.Token)
-	} else if c.ApiKey != "" {
+	// Authentication: the provider configures an API key.
+	if c.ApiKey != "" {
 		req.Header.Set("X-API-Key", c.ApiKey)
-	} else if c.Username != "" {
-		req.SetBasicAuth(c.Username, c.Password)
 	}
 
 	resp, err := c.HTTPClient.Do(req)
@@ -128,17 +123,51 @@ func Unwrap(body []byte) []byte {
 	return env.Data
 }
 
-// DecodeObject decodes an (optionally enveloped) response body into a JSON object.
-// An array response must hold at most one object, which is returned. An empty
-// body, null or empty array yields a nil map, so the caller decides whether
-// absence is acceptable.
-func DecodeObject(body []byte) (map[string]interface{}, error) {
-	body = Unwrap(body)
+// Int64 reads a number decoded by DecodeObject without going through float64.
+func Int64(v interface{}) (int64, bool) {
+	switch n := v.(type) {
+	case json.Number:
+		if i, err := n.Int64(); err == nil {
+			return i, true
+		}
+		if f, err := n.Float64(); err == nil {
+			return int64(f), true
+		}
+	case float64:
+		return int64(n), true
+	}
+	return 0, false
+}
+
+// Float64 reads a number decoded by DecodeObject.
+func Float64(v interface{}) (float64, bool) {
+	switch n := v.(type) {
+	case json.Number:
+		if f, err := n.Float64(); err == nil {
+			return f, true
+		}
+	case float64:
+		return n, true
+	}
+	return 0, false
+}
+
+// DecodeObject decodes a response body into a JSON object, first unwrapping a
+// {"data": ...} envelope when unwrap is set. An array response must hold at most
+// one object, which is returned. An empty body, null or empty array yields a nil
+// map, so the caller decides whether absence is acceptable.
+func DecodeObject(body []byte, unwrap bool) (map[string]interface{}, error) {
+	if unwrap {
+		body = Unwrap(body)
+	}
 	if len(bytes.TrimSpace(body)) == 0 {
 		return nil, nil
 	}
+	// UseNumber keeps integers beyond 2^53 exact; read them with Int64/Float64.
+	dec := json.NewDecoder(bytes.NewReader(body))
+	dec.UseNumber()
 	var v interface{}
-	if err := json.Unmarshal(body, &v); err != nil {
+	if err := dec.Decode(&v); err != nil {
 		return nil, err
 	}
 	if arr, ok := v.([]interface{}); ok {
@@ -158,4 +187,55 @@ func DecodeObject(body []byte) (map[string]interface{}, error) {
 		return nil, fmt.Errorf("expected a JSON object, got %T", v)
 	}
 	return obj, nil
+}
+
+// JSONString maps an API value to a jsonencode-style string attribute. The current
+// value is kept when it encodes the same JSON (only formatting or key order differ),
+// so a configured value shows no permanent diff; a nil value is null.
+func JSONString(cur types.String, v interface{}) types.String {
+	b, err := json.Marshal(v)
+	if err != nil || string(b) == "null" {
+		return types.StringNull()
+	}
+	if !cur.IsNull() && !cur.IsUnknown() {
+		dec := json.NewDecoder(strings.NewReader(cur.ValueString()))
+		dec.UseNumber()
+		var c interface{}
+		if dec.Decode(&c) == nil {
+			if cb, _ := json.Marshal(c); string(cb) == string(b) {
+				return cur
+			}
+		}
+	}
+	return types.StringValue(string(b))
+}
+
+// DecodeOne decodes a response holding one object, or an array of exactly one,
+// into out, first unwrapping a {"data": ...} envelope when unwrap is set. found is
+// false for an empty body, null or an empty array, leaving out untouched.
+func DecodeOne(body []byte, unwrap bool, out interface{}) (found bool, err error) {
+	if unwrap {
+		body = Unwrap(body)
+	}
+	body = bytes.TrimSpace(body)
+	if len(body) == 0 || bytes.Equal(body, []byte("null")) {
+		return false, nil
+	}
+	if body[0] == '[' {
+		var items []json.RawMessage
+		if err := json.Unmarshal(body, &items); err != nil {
+			return false, err
+		}
+		if len(items) > 1 {
+			return false, fmt.Errorf("expected a single object, the API returned %d", len(items))
+		}
+		if len(items) == 0 {
+			return false, nil
+		}
+		body = bytes.TrimSpace(items[0])
+		if bytes.Equal(body, []byte("null")) {
+			return false, nil
+		}
+	}
+	return true, json.Unmarshal(body, out)
 }

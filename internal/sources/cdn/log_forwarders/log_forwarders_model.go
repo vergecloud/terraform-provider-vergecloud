@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/sources/cdn/client"
 )
 
 // LogForwardersModel is the Terraform model for log_forwarders.
@@ -41,21 +43,21 @@ func (m *LogForwardersModel) ToBody() (map[string]interface{}, error) {
 		out["data_format_expr"] = m.DataFormatExpr.ValueString()
 	}
 	if !m.DataFields.IsNull() && !m.DataFields.IsUnknown() {
-		var v interface{}
+		var v json.RawMessage
 		if err := json.Unmarshal([]byte(m.DataFields.ValueString()), &v); err != nil {
 			return nil, fmt.Errorf("data_fields: invalid JSON: %w", err)
 		}
 		out["data_fields"] = v
 	}
 	if !m.MaskRules.IsNull() && !m.MaskRules.IsUnknown() {
-		var v interface{}
+		var v json.RawMessage
 		if err := json.Unmarshal([]byte(m.MaskRules.ValueString()), &v); err != nil {
 			return nil, fmt.Errorf("mask_rules: invalid JSON: %w", err)
 		}
 		out["mask_rules"] = v
 	}
 	if !m.Settings.IsNull() && !m.Settings.IsUnknown() {
-		var v interface{}
+		var v json.RawMessage
 		if err := json.Unmarshal([]byte(m.Settings.ValueString()), &v); err != nil {
 			return nil, fmt.Errorf("settings: invalid JSON: %w", err)
 		}
@@ -142,104 +144,63 @@ func (m *LogForwardersModel) FromMap(c map[string]interface{}) {
 }
 
 // FromReadMap applies an authoritative GET response: every attribute the API
-// owns is replaced by the response value, and an omitted or null key clears the
-// attribute so drift is reported instead of hidden behind stale state.
+// returns is replaced by the response value, and an omitted or null key clears the
+// attribute so drift is reported instead of hidden behind stale state. Write-only
+// attributes the GET never returns are left alone.
 //
-// keepConfiguredJSON is set by the refresh that follows a create/update, where a
-// JSON attribute the practitioner configured must survive the server's
-// normalisation; a plain read passes false so drift stays visible.
-func (m *LogForwardersModel) FromReadMap(c map[string]interface{}, keepConfiguredJSON bool) {
+// keepConfigured is set by the refresh that follows a create/update, where a value
+// the practitioner configured must survive both the server's JSON normalisation
+// and a key the response omits; a plain read passes false so drift stays visible.
+func (m *LogForwardersModel) FromReadMap(c map[string]interface{}, keepConfigured bool) {
 	if v, ok := c["name"].(string); ok {
 		m.Name = types.StringValue(v)
-	} else {
+	} else if !keepConfigured || m.Name.IsUnknown() {
 		m.Name = types.StringNull()
 	}
 	if v, ok := c["description"].(string); ok {
 		m.Description = types.StringValue(v)
-	} else {
+	} else if !keepConfigured || m.Description.IsUnknown() {
 		m.Description = types.StringNull()
 	}
 	if v, ok := c["type"].(string); ok {
 		m.Type = types.StringValue(v)
-	} else {
+	} else if !keepConfigured || m.Type.IsUnknown() {
 		m.Type = types.StringNull()
 	}
 	if v, ok := c["connection_type"].(string); ok {
 		m.ConnectionType = types.StringValue(v)
-	} else {
+	} else if !keepConfigured || m.ConnectionType.IsUnknown() {
 		m.ConnectionType = types.StringNull()
 	}
 	if v, ok := c["data_format_expr"].(string); ok {
 		m.DataFormatExpr = types.StringValue(v)
-	} else {
+	} else if !keepConfigured || m.DataFormatExpr.IsUnknown() {
 		m.DataFormatExpr = types.StringNull()
 	}
-	if keepConfiguredJSON && !m.DataFields.IsNull() && !m.DataFields.IsUnknown() {
+	if keepConfigured && !m.DataFields.IsNull() && !m.DataFields.IsUnknown() {
 		// Configured JSON kept verbatim; replacing it with the server's
 		// normalised form would produce a permanent diff.
-	} else if v, ok := c["data_fields"]; ok && v != nil {
-		if b, err := json.Marshal(v); err == nil {
-			// Keep the current value when it is the same JSON written differently
-			// (whitespace, key order); a genuinely different value shows as drift.
-			var cur interface{}
-			same := !m.DataFields.IsNull() && !m.DataFields.IsUnknown() &&
-				json.Unmarshal([]byte(m.DataFields.ValueString()), &cur) == nil
-			if same {
-				cb, _ := json.Marshal(cur)
-				same = string(cb) == string(b)
-			}
-			if !same {
-				m.DataFields = types.StringValue(string(b))
-			}
-		}
 	} else {
-		m.DataFields = types.StringNull()
+		// Equivalent JSON keeps the current value; a genuinely different one shows as drift.
+		m.DataFields = client.JSONString(m.DataFields, c["data_fields"])
 	}
-	if keepConfiguredJSON && !m.MaskRules.IsNull() && !m.MaskRules.IsUnknown() {
+	if keepConfigured && !m.MaskRules.IsNull() && !m.MaskRules.IsUnknown() {
 		// Configured JSON kept verbatim; replacing it with the server's
 		// normalised form would produce a permanent diff.
-	} else if v, ok := c["mask_rules"]; ok && v != nil {
-		if b, err := json.Marshal(v); err == nil {
-			// Keep the current value when it is the same JSON written differently
-			// (whitespace, key order); a genuinely different value shows as drift.
-			var cur interface{}
-			same := !m.MaskRules.IsNull() && !m.MaskRules.IsUnknown() &&
-				json.Unmarshal([]byte(m.MaskRules.ValueString()), &cur) == nil
-			if same {
-				cb, _ := json.Marshal(cur)
-				same = string(cb) == string(b)
-			}
-			if !same {
-				m.MaskRules = types.StringValue(string(b))
-			}
-		}
 	} else {
-		m.MaskRules = types.StringNull()
+		// Equivalent JSON keeps the current value; a genuinely different one shows as drift.
+		m.MaskRules = client.JSONString(m.MaskRules, c["mask_rules"])
 	}
-	if keepConfiguredJSON && !m.Settings.IsNull() && !m.Settings.IsUnknown() {
+	if keepConfigured && !m.Settings.IsNull() && !m.Settings.IsUnknown() {
 		// Configured JSON kept verbatim; replacing it with the server's
 		// normalised form would produce a permanent diff.
-	} else if v, ok := c["settings"]; ok && v != nil {
-		if b, err := json.Marshal(v); err == nil {
-			// Keep the current value when it is the same JSON written differently
-			// (whitespace, key order); a genuinely different value shows as drift.
-			var cur interface{}
-			same := !m.Settings.IsNull() && !m.Settings.IsUnknown() &&
-				json.Unmarshal([]byte(m.Settings.ValueString()), &cur) == nil
-			if same {
-				cb, _ := json.Marshal(cur)
-				same = string(cb) == string(b)
-			}
-			if !same {
-				m.Settings = types.StringValue(string(b))
-			}
-		}
 	} else {
-		m.Settings = types.StringNull()
+		// Equivalent JSON keeps the current value; a genuinely different one shows as drift.
+		m.Settings = client.JSONString(m.Settings, c["settings"])
 	}
 	if v, ok := c["status"].(bool); ok {
 		m.Status = types.BoolValue(v)
-	} else {
+	} else if !keepConfigured || m.Status.IsUnknown() {
 		m.Status = types.BoolNull()
 	}
 }

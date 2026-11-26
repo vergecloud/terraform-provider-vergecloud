@@ -2,6 +2,8 @@ package domains
 
 import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
+
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/sources/cdn/client"
 )
 
 // DomainsModel is the Terraform model for domains.
@@ -73,8 +75,8 @@ func (m *DomainsModel) FromMap(c map[string]interface{}) {
 	} else if m.Name.IsUnknown() {
 		m.Name = types.StringNull()
 	}
-	if v, ok := c["custom_ns_limit"].(float64); ok {
-		m.CustomNsLimit = types.Int64Value(int64(v))
+	if v, ok := client.Int64(c["custom_ns_limit"]); ok {
+		m.CustomNsLimit = types.Int64Value(v)
 	} else if m.CustomNsLimit.IsUnknown() {
 		m.CustomNsLimit = types.Int64Null()
 	}
@@ -121,81 +123,72 @@ func (m *DomainsModel) FromMap(c map[string]interface{}) {
 }
 
 // FromReadMap applies an authoritative GET response: every attribute the API
-// owns is replaced by the response value, and an omitted or null key clears the
-// attribute so drift is reported instead of hidden behind stale state.
+// returns is replaced by the response value, and an omitted or null key clears the
+// attribute so drift is reported instead of hidden behind stale state. Write-only
+// attributes the GET never returns are left alone.
 //
-// keepConfiguredJSON is set by the refresh that follows a create/update, where a
-// JSON attribute the practitioner configured must survive the server's
-// normalisation; a plain read passes false so drift stays visible.
-func (m *DomainsModel) FromReadMap(c map[string]interface{}, keepConfiguredJSON bool) {
-	if v, ok := c["domain_type"].(string); ok {
-		m.DomainType = types.StringValue(v)
-	} else {
-		m.DomainType = types.StringNull()
-	}
-	if v, ok := c["import_dns_records"].(bool); ok {
-		m.ImportDnsRecords = types.BoolValue(v)
-	} else {
-		m.ImportDnsRecords = types.BoolNull()
-	}
+// keepConfigured is set by the refresh that follows a create/update, where a value
+// the practitioner configured must survive both the server's JSON normalisation
+// and a key the response omits; a plain read passes false so drift stays visible.
+func (m *DomainsModel) FromReadMap(c map[string]interface{}, keepConfigured bool) {
 	if v, ok := c["id"].(string); ok {
 		m.Id = types.StringValue(v)
-	} else {
+	} else if !keepConfigured || m.Id.IsUnknown() {
 		m.Id = types.StringNull()
 	}
 	if v, ok := c["account_id"].(string); ok {
 		m.AccountId = types.StringValue(v)
-	} else {
+	} else if !keepConfigured || m.AccountId.IsUnknown() {
 		m.AccountId = types.StringNull()
 	}
 	if v, ok := c["name"].(string); ok {
 		m.Name = types.StringValue(v)
-	} else {
+	} else if !keepConfigured || m.Name.IsUnknown() {
 		m.Name = types.StringNull()
 	}
-	if v, ok := c["custom_ns_limit"].(float64); ok {
-		m.CustomNsLimit = types.Int64Value(int64(v))
-	} else {
+	if v, ok := client.Int64(c["custom_ns_limit"]); ok {
+		m.CustomNsLimit = types.Int64Value(v)
+	} else if !keepConfigured || m.CustomNsLimit.IsUnknown() {
 		m.CustomNsLimit = types.Int64Null()
 	}
 	if v, ok := c["cname_target"].(string); ok {
 		m.CnameTarget = types.StringValue(v)
-	} else {
+	} else if !keepConfigured || m.CnameTarget.IsUnknown() {
 		m.CnameTarget = types.StringNull()
 	}
 	if v, ok := c["custom_cname"].(string); ok {
 		m.CustomCname = types.StringValue(v)
-	} else {
+	} else if !keepConfigured || m.CustomCname.IsUnknown() {
 		m.CustomCname = types.StringNull()
 	}
 	if v, ok := c["type"].(string); ok {
 		m.Type = types.StringValue(v)
-	} else {
+	} else if !keepConfigured || m.Type.IsUnknown() {
 		m.Type = types.StringNull()
 	}
 	if v, ok := c["status"].(string); ok {
 		m.Status = types.StringValue(v)
-	} else {
+	} else if !keepConfigured || m.Status.IsUnknown() {
 		m.Status = types.StringNull()
 	}
 	if v, ok := c["dns_cloud"].(bool); ok {
 		m.DnsCloud = types.BoolValue(v)
-	} else {
+	} else if !keepConfigured || m.DnsCloud.IsUnknown() {
 		m.DnsCloud = types.BoolNull()
 	}
 	if v, ok := c["fingerprint_status"].(bool); ok {
 		m.FingerprintStatus = types.BoolValue(v)
-	} else {
+	} else if !keepConfigured || m.FingerprintStatus.IsUnknown() {
 		m.FingerprintStatus = types.BoolNull()
 	}
 	if v, ok := c["created_at"].(string); ok {
 		m.CreatedAt = types.StringValue(v)
-	} else {
+	} else if !keepConfigured || m.CreatedAt.IsUnknown() {
 		m.CreatedAt = types.StringNull()
 	}
 	if v, ok := c["updated_at"].(string); ok {
 		m.UpdatedAt = types.StringValue(v)
-	} else {
+	} else if !keepConfigured || m.UpdatedAt.IsUnknown() {
 		m.UpdatedAt = types.StringNull()
 	}
 }

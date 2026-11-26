@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/sources/cdn/client"
 )
 
 // WafSettingsModel is the Terraform model for waf_settings.
@@ -23,7 +25,7 @@ func (m *WafSettingsModel) ToBody() (map[string]interface{}, error) {
 		out["mode"] = m.Mode.ValueString()
 	}
 	if !m.LogRedaction.IsNull() && !m.LogRedaction.IsUnknown() {
-		var v interface{}
+		var v json.RawMessage
 		if err := json.Unmarshal([]byte(m.LogRedaction.ValueString()), &v); err != nil {
 			return nil, fmt.Errorf("log_redaction: invalid JSON: %w", err)
 		}
@@ -71,63 +73,36 @@ func (m *WafSettingsModel) FromMap(c map[string]interface{}) {
 }
 
 // FromReadMap applies an authoritative GET response: every attribute the API
-// owns is replaced by the response value, and an omitted or null key clears the
-// attribute so drift is reported instead of hidden behind stale state.
+// returns is replaced by the response value, and an omitted or null key clears the
+// attribute so drift is reported instead of hidden behind stale state. Write-only
+// attributes the GET never returns are left alone.
 //
-// keepConfiguredJSON is set by the refresh that follows a create/update, where a
-// JSON attribute the practitioner configured must survive the server's
-// normalisation; a plain read passes false so drift stays visible.
-func (m *WafSettingsModel) FromReadMap(c map[string]interface{}, keepConfiguredJSON bool) {
+// keepConfigured is set by the refresh that follows a create/update, where a value
+// the practitioner configured must survive both the server's JSON normalisation
+// and a key the response omits; a plain read passes false so drift stays visible.
+func (m *WafSettingsModel) FromReadMap(c map[string]interface{}, keepConfigured bool) {
 	if v, ok := c["is_enabled"].(bool); ok {
 		m.IsEnabled = types.BoolValue(v)
-	} else {
+	} else if !keepConfigured || m.IsEnabled.IsUnknown() {
 		m.IsEnabled = types.BoolNull()
 	}
 	if v, ok := c["mode"].(string); ok {
 		m.Mode = types.StringValue(v)
-	} else {
+	} else if !keepConfigured || m.Mode.IsUnknown() {
 		m.Mode = types.StringNull()
 	}
-	if keepConfiguredJSON && !m.LogRedaction.IsNull() && !m.LogRedaction.IsUnknown() {
+	if keepConfigured && !m.LogRedaction.IsNull() && !m.LogRedaction.IsUnknown() {
 		// Configured JSON kept verbatim; replacing it with the server's
 		// normalised form would produce a permanent diff.
-	} else if v, ok := c["log_redaction"]; ok && v != nil {
-		if b, err := json.Marshal(v); err == nil {
-			// Keep the current value when it is the same JSON written differently
-			// (whitespace, key order); a genuinely different value shows as drift.
-			var cur interface{}
-			same := !m.LogRedaction.IsNull() && !m.LogRedaction.IsUnknown() &&
-				json.Unmarshal([]byte(m.LogRedaction.ValueString()), &cur) == nil
-			if same {
-				cb, _ := json.Marshal(cur)
-				same = string(cb) == string(b)
-			}
-			if !same {
-				m.LogRedaction = types.StringValue(string(b))
-			}
-		}
 	} else {
-		m.LogRedaction = types.StringNull()
+		// Equivalent JSON keeps the current value; a genuinely different one shows as drift.
+		m.LogRedaction = client.JSONString(m.LogRedaction, c["log_redaction"])
 	}
-	if keepConfiguredJSON && !m.Packages.IsNull() && !m.Packages.IsUnknown() {
+	if keepConfigured && !m.Packages.IsNull() && !m.Packages.IsUnknown() {
 		// Configured JSON kept verbatim; replacing it with the server's
 		// normalised form would produce a permanent diff.
-	} else if v, ok := c["packages"]; ok && v != nil {
-		if b, err := json.Marshal(v); err == nil {
-			// Keep the current value when it is the same JSON written differently
-			// (whitespace, key order); a genuinely different value shows as drift.
-			var cur interface{}
-			same := !m.Packages.IsNull() && !m.Packages.IsUnknown() &&
-				json.Unmarshal([]byte(m.Packages.ValueString()), &cur) == nil
-			if same {
-				cb, _ := json.Marshal(cur)
-				same = string(cb) == string(b)
-			}
-			if !same {
-				m.Packages = types.StringValue(string(b))
-			}
-		}
 	} else {
-		m.Packages = types.StringNull()
+		// Equivalent JSON keeps the current value; a genuinely different one shows as drift.
+		m.Packages = client.JSONString(m.Packages, c["packages"])
 	}
 }
