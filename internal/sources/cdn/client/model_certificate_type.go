@@ -1,5 +1,4 @@
 package client
 
-// CertificateType - CertificateType struct
-type CertificateType struct {
-}
+// CertificateType - CertificateType type
+type CertificateType string

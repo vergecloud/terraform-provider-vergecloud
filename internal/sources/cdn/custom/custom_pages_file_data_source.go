@@ -2,8 +2,8 @@ package custom
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
+	"net/url"
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
@@ -30,31 +30,25 @@ func (d *CustomPagesFileDataSource) Schema(_ context.Context, _ datasource.Schem
 	resp.Schema = schema.Schema{
 		Description: "Fetches a custom_pages_file data source.",
 		Attributes: map[string]schema.Attribute{
-			"data": schema.SingleNestedAttribute{
-				Computed: true,
-				Attributes: map[string]schema.Attribute{
-					"id": schema.StringAttribute{
-						Computed: true,
-					},
-					"name": schema.StringAttribute{
-						Computed: true,
-					},
-					"active": schema.BoolAttribute{
-						Computed: true,
-					},
-					"value": schema.StringAttribute{
-						Computed: true,
-					},
-				},
+			"id": schema.StringAttribute{
+				Required:    true,
 				Description: "",
+			},
+			"name": schema.StringAttribute{
+				Computed:    true,
+				Description: "",
+			},
+			"active": schema.BoolAttribute{
+				Computed:    true,
+				Description: "",
+			},
+			"value": schema.StringAttribute{
+				Computed:    true,
+				Description: "The HTML content of the file",
 			},
 			"domain": schema.StringAttribute{
 				Required:    true,
 				Description: "Domain name",
-			},
-			"id": schema.StringAttribute{
-				Required:    true,
-				Description: "The ID of the custom page file",
 			},
 		},
 	}
@@ -85,15 +79,20 @@ func (d *CustomPagesFileDataSource) Read(ctx context.Context, req datasource.Rea
 		return
 	}
 
-	respBody, err := d.client.DoRequest(ctx, "GET", fmt.Sprintf("/custom-pages/%v/%v", config.Domain.ValueString(), config.Id.ValueString()), nil)
+	respBody, err := d.client.DoRequest(ctx, "GET", fmt.Sprintf("/custom-pages/%v/%v", url.PathEscape(config.Domain.ValueString()), url.PathEscape(config.Id.ValueString())), nil)
 	if err != nil {
 		resp.Diagnostics.AddError("Error reading custom_pages_file", err.Error())
 		return
 	}
 
-	var result client.CustomPageFileData
-	if err := json.Unmarshal(respBody, &result); err != nil {
+	var result client.CustomPageFileDataAllOfData
+	found, err := client.DecodeOne(respBody, true, &result)
+	if err != nil {
 		resp.Diagnostics.AddError("Error parsing response", err.Error())
+		return
+	}
+	if !found {
+		resp.Diagnostics.AddError("Not Found", "The API returned no custom_pages_file.")
 		return
 	}
 

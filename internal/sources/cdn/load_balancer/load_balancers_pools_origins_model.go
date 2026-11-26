@@ -2,6 +2,8 @@ package load_balancer
 
 import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
+
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/sources/cdn/client"
 )
 
 // LoadBalancersPoolsOriginsModel is the Terraform model for load_balancers_pools_origins.
@@ -74,13 +76,13 @@ func (m *LoadBalancersPoolsOriginsModel) FromMap(c map[string]interface{}) {
 	} else if m.Address.IsUnknown() {
 		m.Address = types.StringNull()
 	}
-	if v, ok := c["port"].(float64); ok {
-		m.Port = types.Int64Value(int64(v))
+	if v, ok := client.Int64(c["port"]); ok {
+		m.Port = types.Int64Value(v)
 	} else if m.Port.IsUnknown() {
 		m.Port = types.Int64Null()
 	}
-	if v, ok := c["weight"].(float64); ok {
-		m.Weight = types.Int64Value(int64(v))
+	if v, ok := client.Int64(c["weight"]); ok {
+		m.Weight = types.Int64Value(v)
 	} else if m.Weight.IsUnknown() {
 		m.Weight = types.Int64Null()
 	}
@@ -112,61 +114,62 @@ func (m *LoadBalancersPoolsOriginsModel) FromMap(c map[string]interface{}) {
 }
 
 // FromReadMap applies an authoritative GET response: every attribute the API
-// owns is replaced by the response value, and an omitted or null key clears the
-// attribute so drift is reported instead of hidden behind stale state.
+// returns is replaced by the response value, and an omitted or null key clears the
+// attribute so drift is reported instead of hidden behind stale state. Write-only
+// attributes the GET never returns are left alone.
 //
-// keepConfiguredJSON is set by the refresh that follows a create/update, where a
-// JSON attribute the practitioner configured must survive the server's
-// normalisation; a plain read passes false so drift stays visible.
-func (m *LoadBalancersPoolsOriginsModel) FromReadMap(c map[string]interface{}, keepConfiguredJSON bool) {
+// keepConfigured is set by the refresh that follows a create/update, where a value
+// the practitioner configured must survive both the server's JSON normalisation
+// and a key the response omits; a plain read passes false so drift stays visible.
+func (m *LoadBalancersPoolsOriginsModel) FromReadMap(c map[string]interface{}, keepConfigured bool) {
 	if v, ok := c["name"].(string); ok {
 		m.Name = types.StringValue(v)
-	} else {
+	} else if !keepConfigured || m.Name.IsUnknown() {
 		m.Name = types.StringNull()
 	}
 	if v, ok := c["status"].(bool); ok {
 		m.Status = types.BoolValue(v)
-	} else {
+	} else if !keepConfigured || m.Status.IsUnknown() {
 		m.Status = types.BoolNull()
 	}
 	if v, ok := c["address"].(string); ok {
 		m.Address = types.StringValue(v)
-	} else {
+	} else if !keepConfigured || m.Address.IsUnknown() {
 		m.Address = types.StringNull()
 	}
-	if v, ok := c["port"].(float64); ok {
-		m.Port = types.Int64Value(int64(v))
-	} else {
+	if v, ok := client.Int64(c["port"]); ok {
+		m.Port = types.Int64Value(v)
+	} else if !keepConfigured || m.Port.IsUnknown() {
 		m.Port = types.Int64Null()
 	}
-	if v, ok := c["weight"].(float64); ok {
-		m.Weight = types.Int64Value(int64(v))
-	} else {
+	if v, ok := client.Int64(c["weight"]); ok {
+		m.Weight = types.Int64Value(v)
+	} else if !keepConfigured || m.Weight.IsUnknown() {
 		m.Weight = types.Int64Null()
 	}
 	if v, ok := c["protocol"].(string); ok {
 		m.Protocol = types.StringValue(v)
-	} else {
+	} else if !keepConfigured || m.Protocol.IsUnknown() {
 		m.Protocol = types.StringNull()
 	}
 	if v, ok := c["host_header"].(string); ok {
 		m.HostHeader = types.StringValue(v)
-	} else {
+	} else if !keepConfigured || m.HostHeader.IsUnknown() {
 		m.HostHeader = types.StringNull()
 	}
 	if v, ok := c["health_check_status"].(string); ok {
 		m.HealthCheckStatus = types.StringValue(v)
-	} else {
+	} else if !keepConfigured || m.HealthCheckStatus.IsUnknown() {
 		m.HealthCheckStatus = types.StringNull()
 	}
 	if v, ok := c["created_at"].(string); ok {
 		m.CreatedAt = types.StringValue(v)
-	} else {
+	} else if !keepConfigured || m.CreatedAt.IsUnknown() {
 		m.CreatedAt = types.StringNull()
 	}
 	if v, ok := c["updated_at"].(string); ok {
 		m.UpdatedAt = types.StringValue(v)
-	} else {
+	} else if !keepConfigured || m.UpdatedAt.IsUnknown() {
 		m.UpdatedAt = types.StringNull()
 	}
 }

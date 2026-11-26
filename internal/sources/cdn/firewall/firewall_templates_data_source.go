@@ -2,8 +2,8 @@ package firewall
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
+	"net/url"
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
@@ -30,42 +30,69 @@ func (d *FirewallTemplatesDataSource) Schema(_ context.Context, _ datasource.Sch
 	resp.Schema = schema.Schema{
 		Description: "Fetches a firewall_templates data source.",
 		Attributes: map[string]schema.Attribute{
-			"data": schema.SingleNestedAttribute{
+			"id": schema.StringAttribute{
+				Required:    true,
+				Description: "",
+			},
+			"name": schema.StringAttribute{
+				Computed:    true,
+				Description: "",
+			},
+			"description": schema.StringAttribute{
+				Computed:    true,
+				Description: "",
+			},
+			"category": schema.StringAttribute{
+				Computed:    true,
+				Description: "",
+			},
+			"regular_expression": schema.StringAttribute{
+				Computed:    true,
+				Description: "Wireshark display filter / firewall filter expression",
+			},
+			"action": schema.StringAttribute{
+				Computed:    true,
+				Description: "",
+			},
+			"action_details": schema.SingleNestedAttribute{
 				Computed: true,
 				Attributes: map[string]schema.Attribute{
-					"id": schema.StringAttribute{
+					"mode": schema.Int64Attribute{
 						Computed: true,
 					},
-					"name": schema.StringAttribute{
+					"ttl": schema.Int64Attribute{
 						Computed: true,
 					},
-					"description": schema.StringAttribute{
+					"https_only": schema.BoolAttribute{
 						Computed: true,
 					},
-					"category": schema.StringAttribute{
+					"rlimit": schema.BoolAttribute{
 						Computed: true,
 					},
-					"regular_expression": schema.StringAttribute{
+					"challenge": schema.BoolAttribute{
 						Computed: true,
 					},
-					"action": schema.StringAttribute{
-						Computed: true,
-					},
-					"action_details": schema.StringAttribute{
-						Computed: true,
-					},
-					"meta": schema.StringAttribute{
-						Computed: true,
-					},
-					"status": schema.StringAttribute{
+					"waf": schema.BoolAttribute{
 						Computed: true,
 					},
 				},
 				Description: "",
 			},
-			"id": schema.StringAttribute{
-				Required:    true,
-				Description: "Firewall template UUID",
+			"meta": schema.SingleNestedAttribute{
+				Computed: true,
+				Attributes: map[string]schema.Attribute{
+					"icon": schema.StringAttribute{
+						Computed: true,
+					},
+					"color": schema.StringAttribute{
+						Computed: true,
+					},
+				},
+				Description: "",
+			},
+			"status": schema.StringAttribute{
+				Computed:    true,
+				Description: "",
 			},
 		},
 	}
@@ -96,15 +123,20 @@ func (d *FirewallTemplatesDataSource) Read(ctx context.Context, req datasource.R
 		return
 	}
 
-	respBody, err := d.client.DoRequest(ctx, "GET", fmt.Sprintf("/firewall-templates/%v", config.Id.ValueString()), nil)
+	respBody, err := d.client.DoRequest(ctx, "GET", fmt.Sprintf("/firewall-templates/%v", url.PathEscape(config.Id.ValueString())), nil)
 	if err != nil {
 		resp.Diagnostics.AddError("Error reading firewall_templates", err.Error())
 		return
 	}
 
-	var result client.FirewallTemplatesShow200Response
-	if err := json.Unmarshal(respBody, &result); err != nil {
+	var result client.FirewallTemplate
+	found, err := client.DecodeOne(respBody, true, &result)
+	if err != nil {
 		resp.Diagnostics.AddError("Error parsing response", err.Error())
+		return
+	}
+	if !found {
+		resp.Diagnostics.AddError("Not Found", "The API returned no firewall_templates.")
 		return
 	}
 

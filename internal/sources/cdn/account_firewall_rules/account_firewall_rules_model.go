@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/sources/cdn/client"
 )
 
 // AccountFirewallRulesModel is the Terraform model for account_firewall_rules.
@@ -43,7 +45,7 @@ func (m *AccountFirewallRulesModel) ToBody() (map[string]interface{}, error) {
 		out["note"] = m.Note.ValueString()
 	}
 	if !m.ActionDetails.IsNull() && !m.ActionDetails.IsUnknown() {
-		var v interface{}
+		var v json.RawMessage
 		if err := json.Unmarshal([]byte(m.ActionDetails.ValueString()), &v); err != nil {
 			return nil, fmt.Errorf("action_details: invalid JSON: %w", err)
 		}
@@ -53,7 +55,7 @@ func (m *AccountFirewallRulesModel) ToBody() (map[string]interface{}, error) {
 		out["domain_selection_type"] = m.DomainSelectionType.ValueString()
 	}
 	if !m.DomainIds.IsNull() && !m.DomainIds.IsUnknown() {
-		var v interface{}
+		var v json.RawMessage
 		if err := json.Unmarshal([]byte(m.DomainIds.ValueString()), &v); err != nil {
 			return nil, fmt.Errorf("domain_ids: invalid JSON: %w", err)
 		}
@@ -86,8 +88,8 @@ func (m *AccountFirewallRulesModel) FromMap(c map[string]interface{}) {
 	} else if m.Action.IsUnknown() {
 		m.Action = types.StringNull()
 	}
-	if v, ok := c["priority"].(float64); ok {
-		m.Priority = types.Int64Value(int64(v))
+	if v, ok := client.Int64(c["priority"]); ok {
+		m.Priority = types.Int64Value(v)
 	} else if m.Priority.IsUnknown() {
 		m.Priority = types.Int64Null()
 	}
@@ -131,88 +133,49 @@ func (m *AccountFirewallRulesModel) FromMap(c map[string]interface{}) {
 }
 
 // FromReadMap applies an authoritative GET response: every attribute the API
-// owns is replaced by the response value, and an omitted or null key clears the
-// attribute so drift is reported instead of hidden behind stale state.
+// returns is replaced by the response value, and an omitted or null key clears the
+// attribute so drift is reported instead of hidden behind stale state. Write-only
+// attributes the GET never returns are left alone.
 //
-// keepConfiguredJSON is set by the refresh that follows a create/update, where a
-// JSON attribute the practitioner configured must survive the server's
-// normalisation; a plain read passes false so drift stays visible.
-func (m *AccountFirewallRulesModel) FromReadMap(c map[string]interface{}, keepConfiguredJSON bool) {
+// keepConfigured is set by the refresh that follows a create/update, where a value
+// the practitioner configured must survive both the server's JSON normalisation
+// and a key the response omits; a plain read passes false so drift stays visible.
+func (m *AccountFirewallRulesModel) FromReadMap(c map[string]interface{}, keepConfigured bool) {
 	if v, ok := c["name"].(string); ok {
 		m.Name = types.StringValue(v)
-	} else {
+	} else if !keepConfigured || m.Name.IsUnknown() {
 		m.Name = types.StringNull()
 	}
 	if v, ok := c["filter_expr"].(string); ok {
 		m.FilterExpr = types.StringValue(v)
-	} else {
+	} else if !keepConfigured || m.FilterExpr.IsUnknown() {
 		m.FilterExpr = types.StringNull()
 	}
 	if v, ok := c["action"].(string); ok {
 		m.Action = types.StringValue(v)
-	} else {
+	} else if !keepConfigured || m.Action.IsUnknown() {
 		m.Action = types.StringNull()
 	}
-	if v, ok := c["priority"].(float64); ok {
-		m.Priority = types.Int64Value(int64(v))
-	} else {
+	if v, ok := client.Int64(c["priority"]); ok {
+		m.Priority = types.Int64Value(v)
+	} else if !keepConfigured || m.Priority.IsUnknown() {
 		m.Priority = types.Int64Null()
 	}
 	if v, ok := c["is_enabled"].(bool); ok {
 		m.IsEnabled = types.BoolValue(v)
-	} else {
+	} else if !keepConfigured || m.IsEnabled.IsUnknown() {
 		m.IsEnabled = types.BoolNull()
 	}
 	if v, ok := c["note"].(string); ok {
 		m.Note = types.StringValue(v)
-	} else {
+	} else if !keepConfigured || m.Note.IsUnknown() {
 		m.Note = types.StringNull()
 	}
-	if keepConfiguredJSON && !m.ActionDetails.IsNull() && !m.ActionDetails.IsUnknown() {
+	if keepConfigured && !m.ActionDetails.IsNull() && !m.ActionDetails.IsUnknown() {
 		// Configured JSON kept verbatim; replacing it with the server's
 		// normalised form would produce a permanent diff.
-	} else if v, ok := c["action_details"]; ok && v != nil {
-		if b, err := json.Marshal(v); err == nil {
-			// Keep the current value when it is the same JSON written differently
-			// (whitespace, key order); a genuinely different value shows as drift.
-			var cur interface{}
-			same := !m.ActionDetails.IsNull() && !m.ActionDetails.IsUnknown() &&
-				json.Unmarshal([]byte(m.ActionDetails.ValueString()), &cur) == nil
-			if same {
-				cb, _ := json.Marshal(cur)
-				same = string(cb) == string(b)
-			}
-			if !same {
-				m.ActionDetails = types.StringValue(string(b))
-			}
-		}
 	} else {
-		m.ActionDetails = types.StringNull()
-	}
-	if v, ok := c["domain_selection_type"].(string); ok {
-		m.DomainSelectionType = types.StringValue(v)
-	} else {
-		m.DomainSelectionType = types.StringNull()
-	}
-	if keepConfiguredJSON && !m.DomainIds.IsNull() && !m.DomainIds.IsUnknown() {
-		// Configured JSON kept verbatim; replacing it with the server's
-		// normalised form would produce a permanent diff.
-	} else if v, ok := c["domain_ids"]; ok && v != nil {
-		if b, err := json.Marshal(v); err == nil {
-			// Keep the current value when it is the same JSON written differently
-			// (whitespace, key order); a genuinely different value shows as drift.
-			var cur interface{}
-			same := !m.DomainIds.IsNull() && !m.DomainIds.IsUnknown() &&
-				json.Unmarshal([]byte(m.DomainIds.ValueString()), &cur) == nil
-			if same {
-				cb, _ := json.Marshal(cur)
-				same = string(cb) == string(b)
-			}
-			if !same {
-				m.DomainIds = types.StringValue(string(b))
-			}
-		}
-	} else {
-		m.DomainIds = types.StringNull()
+		// Equivalent JSON keeps the current value; a genuinely different one shows as drift.
+		m.ActionDetails = client.JSONString(m.ActionDetails, c["action_details"])
 	}
 }

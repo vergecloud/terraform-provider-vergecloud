@@ -16,13 +16,29 @@ Fetches a global_waf data source.
 
 ### Read-Only
 
-- `data` (Attributes) (see [below for nested schema](#nestedatt--data))
+- `packages` (Attributes List) (see [below for nested schema](#nestedatt--packages))
+- `presets` (Attributes List) (see [below for nested schema](#nestedatt--presets))
 
-<a id="nestedatt--data"></a>
-### Nested Schema for `data`
+<a id="nestedatt--packages"></a>
+### Nested Schema for `packages`
 
 Read-Only:
 
+- `disabled_rules` (List of String)
+- `disabled_rulesets` (List of String)
+- `id` (String)
+- `name` (String)
+- `params_schema` (String)
+- `provider` (String)
+
+
+<a id="nestedatt--presets"></a>
+### Nested Schema for `presets`
+
+Read-Only:
+
+- `description` (String)
+- `id` (String)
+- `name` (String)
 - `packages` (String)
-- `presets` (String)
 
