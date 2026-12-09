@@ -27,6 +27,7 @@ Fetches a load_balancers_pools data source.
 - `id` (String) The ID of this resource.
 - `keepalive` (String)
 - `method` (String)
+- `monitoring_status` (String)
 - `name` (String)
 - `next_upstream_tcp` (String) Try another server when the first one failed if on
 - `next_upstream_tcp_codes` (String) JSON-encoded value (use jsonencode).

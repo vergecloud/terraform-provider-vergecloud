@@ -37,5 +37,6 @@ Manages a load_balancers_pools resource.
 
 - `created_at` (String)
 - `id` (String) The ID of this resource.
+- `monitoring_status` (String)
 - `updated_at` (String)
 
