@@ -18,22 +18,113 @@ Manages a custom_pages resource.
 
 - `domain` (String) Domain name
 
-### Optional
+### Read-Only
 
-- `data` (Attributes) (see [below for nested schema](#nestedatt--data))
+- `ddos_captcha` (Attributes) (see [below for nested schema](#nestedatt--ddos_captcha))
+- `ddos_js` (Attributes) (see [below for nested schema](#nestedatt--ddos_js))
+- `error_500` (Attributes) (see [below for nested schema](#nestedatt--error_500))
+- `firewall_error` (Attributes) (see [below for nested schema](#nestedatt--firewall_error))
+- `rate_limit_exceeded` (Attributes) (see [below for nested schema](#nestedatt--rate_limit_exceeded))
+- `secure_link_expired` (Attributes) (see [below for nested schema](#nestedatt--secure_link_expired))
+- `secure_link_invalid` (Attributes) (see [below for nested schema](#nestedatt--secure_link_invalid))
+- `under_construction` (Attributes) (see [below for nested schema](#nestedatt--under_construction))
+- `waf_protection` (Attributes) (see [below for nested schema](#nestedatt--waf_protection))
 
-<a id="nestedatt--data"></a>
-### Nested Schema for `data`
+<a id="nestedatt--ddos_captcha"></a>
+### Nested Schema for `ddos_captcha`
 
 Read-Only:
 
-- `ddos_captcha` (String)
-- `ddos_js` (String)
-- `error_500` (String)
-- `firewall_error` (String)
-- `rate_limit_exceeded` (String)
-- `secure_link_expired` (String)
-- `secure_link_invalid` (String)
-- `under_construction` (String)
-- `waf_protection` (String)
+- `file` (String)
+- `status_code` (Number)
+- `type` (String)
+- `url` (String)
+
+
+<a id="nestedatt--ddos_js"></a>
+### Nested Schema for `ddos_js`
+
+Read-Only:
+
+- `file` (String)
+- `status_code` (Number)
+- `type` (String)
+- `url` (String)
+
+
+<a id="nestedatt--error_500"></a>
+### Nested Schema for `error_500`
+
+Read-Only:
+
+- `file` (String)
+- `status_code` (Number)
+- `type` (String)
+- `url` (String)
+
+
+<a id="nestedatt--firewall_error"></a>
+### Nested Schema for `firewall_error`
+
+Read-Only:
+
+- `file` (String)
+- `status_code` (Number)
+- `type` (String)
+- `url` (String)
+
+
+<a id="nestedatt--rate_limit_exceeded"></a>
+### Nested Schema for `rate_limit_exceeded`
+
+Read-Only:
+
+- `file` (String)
+- `status_code` (Number)
+- `type` (String)
+- `url` (String)
+
+
+<a id="nestedatt--secure_link_expired"></a>
+### Nested Schema for `secure_link_expired`
+
+Read-Only:
+
+- `file` (String)
+- `status_code` (Number)
+- `type` (String)
+- `url` (String)
+
+
+<a id="nestedatt--secure_link_invalid"></a>
+### Nested Schema for `secure_link_invalid`
+
+Read-Only:
+
+- `file` (String)
+- `status_code` (Number)
+- `type` (String)
+- `url` (String)
+
+
+<a id="nestedatt--under_construction"></a>
+### Nested Schema for `under_construction`
+
+Read-Only:
+
+- `file` (String)
+- `status_code` (Number)
+- `type` (String)
+- `url` (String)
+
+
+<a id="nestedatt--waf_protection"></a>
+### Nested Schema for `waf_protection`
+
+Read-Only:
+
+- `file` (String)
+- `status_code` (Number)
+- `type` (String)
+- `url` (String)
 

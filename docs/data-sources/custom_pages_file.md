@@ -17,19 +17,11 @@ Fetches a custom_pages_file data source.
 ### Required
 
 - `domain` (String) Domain name
-- `id` (String) The ID of the custom page file
 
 ### Read-Only
 
-- `data` (Attributes) (see [below for nested schema](#nestedatt--data))
-
-<a id="nestedatt--data"></a>
-### Nested Schema for `data`
-
-Read-Only:
-
 - `active` (Boolean)
-- `id` (String)
+- `id` (String) The ID of this resource.
 - `name` (String)
-- `value` (String)
+- `value` (String) The HTML content of the file
 

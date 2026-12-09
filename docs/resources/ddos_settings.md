@@ -24,8 +24,6 @@ Manages a ddos_settings resource.
 - `https_only` (Boolean) Adds "SameSite=None; Secure" to set-cookie header
 - `preflight` (String) JSON-encoded value (use jsonencode).
 - `protection_mode` (String)
-- `secret_key` (String) it can be configured when the captcha_service is set to arcaptcha
-- `site_key` (String) it can be configured when the captcha_service is set to arcaptcha
 - `ttl` (Number) Time in seconds for cookie max-age
 
 ### Read-Only
