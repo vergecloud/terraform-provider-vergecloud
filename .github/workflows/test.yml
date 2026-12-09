@@ -53,8 +53,8 @@ jobs:
       go: ${{ steps.changes.outputs.go }}
       workflows: ${{ steps.changes.outputs.workflows }}
     steps:
-      - uses: actions/checkout@v5
-      - uses: dorny/paths-filter@v3
+      - uses: actions/checkout@v7
+      - uses: dorny/paths-filter@v4
         id: changes
         with:
           filters: |
@@ -75,7 +75,7 @@ jobs:
     if: needs.changes.outputs.go == 'true' || needs.changes.outputs.workflows == 'true'
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - uses: ./.github/actions/setup-go-private
         with:
@@ -102,7 +102,7 @@ jobs:
     if: needs.changes.outputs.go == 'true' || needs.changes.outputs.workflows == 'true'
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - uses: ./.github/actions/setup-go-private
         with:
@@ -122,7 +122,7 @@ jobs:
 
       - name: Upload SARIF file
         if: always() && hashFiles('gosec.sarif') != ''
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: gosec.sarif
           category: gosec
@@ -140,14 +140,14 @@ jobs:
     if: needs.changes.outputs.go == 'true' || needs.changes.outputs.workflows == 'true'
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - uses: ./.github/actions/setup-go-private
         with:
           go-version: ${{ env.GO_VERSION }}
 
 
-      - uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@v4
         with:
           terraform_version: '1.9.*'
           terraform_wrapper: false
@@ -195,14 +195,14 @@ jobs:
             go: '1.26'
             os: windows-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - uses: ./.github/actions/setup-go-private
         with:
           go-version: ${{ matrix.go }}
 
 
-      - uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@v4
         with:
           terraform_version: ${{ matrix.terraform }}
           terraform_wrapper: false
@@ -231,14 +231,14 @@ jobs:
     runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - uses: ./.github/actions/setup-go-private
         with:
           go-version: ${{ env.GO_VERSION }}
 
 
-      - uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@v4
         with:
           terraform_version: '1.9.*'
           terraform_wrapper: false

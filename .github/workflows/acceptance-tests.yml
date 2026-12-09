@@ -51,7 +51,7 @@ jobs:
     outputs:
       should_run: ${{ steps.check.outputs.should_run }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Check if acceptance tests should run
         id: check
         run: |
@@ -91,13 +91,13 @@ jobs:
       VERGECLOUD_TEST_DOMAIN: ${{ secrets.VERGECLOUD_TEST_DOMAIN }}
       TF_ACC_TERRAFORM_VERSION: ${{ matrix.terraform }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - uses: ./.github/actions/setup-go-private
         with:
           go-version: ${{ env.GO_VERSION }}
 
-      - uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@v4
         with:
           terraform_version: ${{ matrix.terraform }}
           terraform_wrapper: false
@@ -144,13 +144,13 @@ jobs:
       VERGECLOUD_TEST_DOMAIN: ${{ secrets.VERGECLOUD_TEST_DOMAIN }}
       TF_ACC_TERRAFORM_VERSION: ${{ matrix.terraform }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - uses: ./.github/actions/setup-go-private
         with:
           go-version: ${{ env.GO_VERSION }}
 
-      - uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@v4
         with:
           terraform_version: ${{ matrix.terraform }}
           terraform_wrapper: false
@@ -188,13 +188,13 @@ jobs:
       VERGECLOUD_TEST_DOMAIN: ${{ secrets.VERGECLOUD_TEST_DOMAIN }}
       TF_ACC_TERRAFORM_VERSION: ${{ github.event.inputs.terraform_version }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - uses: ./.github/actions/setup-go-private
         with:
           go-version: ${{ env.GO_VERSION }}
 
-      - uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@v4
         with:
           terraform_version: ${{ github.event.inputs.terraform_version }}
           terraform_wrapper: false
@@ -228,7 +228,7 @@ jobs:
           fi
       - name: Create issue on failure
         if: failure() && github.event_name == 'schedule'
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           script: |
             github.rest.issues.create({
