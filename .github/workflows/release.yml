@@ -104,18 +104,26 @@ jobs:
           semver="^v$n\.$n\.$n(-$id(\.$id)*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$"
           [[ $tag =~ $semver ]] || { echo "::error::$tag is not a full SemVer tag"; exit 1; }
 
-          assets=$(gh release view "$tag" --json isDraft,assets \
-            --jq 'select(.isDraft | not) | .assets[].name' 2>/dev/null || true)
-          if [[ $(grep -cE "_${tag#v}_(SHA256SUMS|SHA256SUMS\.sig|manifest\.json)$" <<< "$assets") == 3 ]]; then
-            echo "$tag already released."; exit 0
-          fi
-
           # Manual beta tags: record the dev channel note semantic-release uses to count betas,
           # so the next automatic beta continues after this one instead of colliding with it.
+          # Runs before the completed-release check so a dispatch can repair missing metadata.
+          # Note goes on the commit (^{commit}): semantic-release reads commit notes, not tag-object notes.
           if [[ $GITHUB_REF_TYPE == tag && $tag == *-beta.* ]]; then
             git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-              notes --ref "semantic-release-$tag" add -f -m '{"channels":["dev"]}' "$tag"
+              notes --ref "semantic-release-$tag" add -f -m '{"channels":["dev"]}' "${tag}^{commit}"
             git push -f origin "refs/notes/semantic-release-$tag"
+          fi
+
+          release=$(gh release view "$tag" --json isDraft,assets 2>/dev/null || true)
+          published=$(jq -r '.isDraft | not' <<< "$release")
+          if [[ $published == true ]]; then
+            if [[ $(jq -r '.assets[].name' <<< "$release" |
+                  grep -cE "_${tag#v}_(SHA256SUMS|SHA256SUMS\.sig|manifest\.json)$") == 3 ]]; then
+              echo "$tag already released."; exit 0
+            fi
+            # Published but incomplete: GoReleaser's use_existing_draft only finds drafts, so turn
+            # it back into a draft; GoReleaser adopts it, replaces assets and publishes it again.
+            gh release edit "$tag" --draft=true
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
