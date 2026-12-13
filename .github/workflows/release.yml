@@ -17,6 +17,7 @@ on:
 concurrency:
   group: release
   cancel-in-progress: false
+  queue: max  # keep every waiting run (default keeps only one pending)
 
 # Pushing tags and creating releases both need contents: write.
 permissions:
@@ -77,15 +78,46 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      # Picks the tag to publish: pushed tag, new semantic-release tag, or (rerun after a failed
+      # publish) the existing branch tag at HEAD. Skips releases that are already complete.
       - name: Resolve tag
         id: tag
-        if: github.ref_type == 'tag' || steps.semver.outputs.new_release_published == 'true'
         env:
-          TAG: ${{ github.ref_type == 'tag' && github.ref_name || steps.semver.outputs.new_release_git_tag }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PUBLISHED: ${{ steps.semver.outputs.new_release_published }}
+          NEW_TAG: ${{ steps.semver.outputs.new_release_git_tag }}
           NOTES: ${{ steps.semver.outputs.new_release_notes }}
         run: |
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          printf '%s\n' "$NOTES" > "$RUNNER_TEMP/notes.md"
+          if [[ $GITHUB_REF_TYPE == tag ]]; then
+            tag=$GITHUB_REF_NAME
+          elif [[ $PUBLISHED == true ]]; then
+            tag=$NEW_TAG
+            printf '%s\n' "$NOTES" > "$RUNNER_TEMP/notes.md"
+          else
+            [[ $GITHUB_REF_NAME == dev ]] && filter='-beta\.' || filter='^v[^-]*$'
+            tag=$(git tag --points-at HEAD --list 'v*' | grep -E -- "$filter" | sort -V | tail -n1 || true)
+            [[ -n $tag ]] || { echo "No release for this commit."; exit 0; }
+          fi
+
+          # Terraform Registry needs full SemVer (v1.2.3 or v1.2.3-beta.1).
+          n='(0|[1-9][0-9]*)'; id='(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)'
+          semver="^v$n\.$n\.$n(-$id(\.$id)*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$"
+          [[ $tag =~ $semver ]] || { echo "::error::$tag is not a full SemVer tag"; exit 1; }
+
+          assets=$(gh release view "$tag" --json isDraft,assets \
+            --jq 'select(.isDraft | not) | .assets[].name' 2>/dev/null || true)
+          if [[ $(grep -cE "_${tag#v}_(SHA256SUMS|SHA256SUMS\.sig|manifest\.json)$" <<< "$assets") == 3 ]]; then
+            echo "$tag already released."; exit 0
+          fi
+
+          # Manual beta tags: record the dev channel note semantic-release uses to count betas,
+          # so the next automatic beta continues after this one instead of colliding with it.
+          if [[ $GITHUB_REF_TYPE == tag && $tag == *-beta.* ]]; then
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              notes --ref "semantic-release-$tag" add -f -m '{"channels":["dev"]}' "$tag"
+            git push -f origin "refs/notes/semantic-release-$tag"
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
       - uses: ./.github/actions/setup-go-private
         if: steps.tag.outputs.tag
@@ -105,7 +137,8 @@ jobs:
         uses: goreleaser/goreleaser-action@v7
         with:
           version: '~> v2'
-          args: release --clean --timeout 30m ${{ steps.semver.outputs.new_release_notes && format('--release-notes={0}/notes.md', runner.temp) || '' }}
+          # semantic-release notes when it just tagged; otherwise GoReleaser's git changelog.
+          args: release --clean --timeout 30m ${{ steps.semver.outputs.new_release_published == 'true' && format('--release-notes={0}/notes.md', runner.temp) || '' }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GPG_FINGERPRINT: ${{ steps.import_gpg.outputs.fingerprint }}
