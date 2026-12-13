@@ -29,7 +29,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Mark stale issues and PRs
-        uses: actions/stale@v9
+        uses: actions/stale@v11
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
           
@@ -97,7 +97,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Close answered discussions
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           script: |
             // Get discussions that have been answered for more than 30 days
@@ -116,7 +116,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Remove stale labels from active issues
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           script: |
             const { data: issues } = await github.rest.issues.listForRepo({

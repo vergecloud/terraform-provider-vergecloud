@@ -69,12 +69,21 @@ release:
       name_template: '{{ .ProjectName }}_{{ .Version }}_manifest.json'
   # Set to true if you want to manually review releases before publishing
   draft: false
+  # Retry after a failed upload: reuse the leftover draft and overwrite its assets.
+  use_existing_draft: true
+  replace_existing_artifacts: true
   # Prerelease detection
   prerelease: auto
 
+# Must stay enabled: `disable: true` also drops notes passed with --release-notes.
+# Used as the release body when no semantic-release notes are passed (manual tag, rerun).
 changelog:
-  # Disable changelog generation for cleaner releases
-  disable: true
+  use: git
+  sort: asc
+  filters:
+    exclude:
+      - '^(chore|ci|docs|style|test|build)(\(.*\))?:'
+      - '^Merge '
 
 # Terraform Registry publishing metadata
 metadata:
