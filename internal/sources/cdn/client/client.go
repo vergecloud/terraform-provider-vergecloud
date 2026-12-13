@@ -7,7 +7,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"mime/multipart"
 	"net/http"
+	"net/textproto"
+	"reflect"
+	"slices"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -80,6 +84,65 @@ func (c *Client) DoRequest(ctx context.Context, method, path string, body interf
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
+	return c.do(req)
+}
+
+// DoMultipart sends fields as multipart/form-data. Keys listed in files are sent
+// as file parts whose content is the (string) value; the rest are form fields.
+func (c *Client) DoMultipart(ctx context.Context, method, path string, fields map[string]interface{}, files ...string) ([]byte, error) {
+	var buf bytes.Buffer
+	w := multipart.NewWriter(&buf)
+	for k, v := range fields {
+		if slices.Contains(files, k) {
+			content := []byte(fmt.Sprint(v))
+			h := make(textproto.MIMEHeader)
+			h.Set("Content-Disposition", fmt.Sprintf(`form-data; name=%q; filename=%q`, k, k))
+			h.Set("Content-Type", http.DetectContentType(content))
+			part, err := w.CreatePart(h)
+			if err != nil {
+				return nil, err
+			}
+			if _, err := part.Write(content); err != nil {
+				return nil, err
+			}
+			continue
+		}
+		switch reflect.ValueOf(v).Kind() {
+		case reflect.Map, reflect.Slice, reflect.Array, reflect.Struct:
+			// Objects/arrays go as JSON parts.
+			b, err := json.Marshal(v)
+			if err != nil {
+				return nil, fmt.Errorf("error marshaling form field %s: %w", k, err)
+			}
+			h := make(textproto.MIMEHeader)
+			h.Set("Content-Disposition", fmt.Sprintf(`form-data; name=%q`, k))
+			h.Set("Content-Type", "application/json")
+			part, err := w.CreatePart(h)
+			if err != nil {
+				return nil, err
+			}
+			if _, err := part.Write(b); err != nil {
+				return nil, err
+			}
+		default:
+			if err := w.WriteField(k, fmt.Sprint(v)); err != nil {
+				return nil, err
+			}
+		}
+	}
+	if err := w.Close(); err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequestWithContext(ctx, method, strings.TrimRight(c.BaseURL, "/")+"/cdn/v1"+path, &buf)
+	if err != nil {
+		return nil, fmt.Errorf("error creating request: %w", err)
+	}
+	req.Header.Set("Content-Type", w.FormDataContentType())
+	return c.do(req)
+}
+
+func (c *Client) do(req *http.Request) ([]byte, error) {
 	req.Header.Set("Accept", "application/json")
 
 	// Authentication: the provider configures an API key.

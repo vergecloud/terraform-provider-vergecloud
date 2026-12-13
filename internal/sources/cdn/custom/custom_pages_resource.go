@@ -34,167 +34,24 @@ func (r *CustomPagesResource) Schema(_ context.Context, _ resource.SchemaRequest
 	resp.Schema = schema.Schema{
 		Description: "Manages a custom_pages resource.",
 		Attributes: map[string]schema.Attribute{
-			"under_construction": schema.SingleNestedAttribute{
-				Computed: true,
-				Attributes: map[string]schema.Attribute{
-					"status_code": schema.Int64Attribute{
-						Computed: true,
-					},
-					"type": schema.StringAttribute{
-						Computed: true,
-					},
-					"url": schema.StringAttribute{
-						Computed: true,
-					},
-					"file": schema.StringAttribute{
-						Computed: true,
-					},
-				},
+			"type": schema.StringAttribute{
+				Required:    true,
 				Description: "",
 			},
-			"firewall_error": schema.SingleNestedAttribute{
-				Computed: true,
-				Attributes: map[string]schema.Attribute{
-					"status_code": schema.Int64Attribute{
-						Computed: true,
-					},
-					"type": schema.StringAttribute{
-						Computed: true,
-					},
-					"url": schema.StringAttribute{
-						Computed: true,
-					},
-					"file": schema.StringAttribute{
-						Computed: true,
-					},
-				},
+			"page": schema.StringAttribute{
+				Required:    true,
+				Description: "ddos_js and ddos_captcha can only be used with file type",
+			},
+			"url": schema.StringAttribute{
+				Computed:    true,
+				Optional:    true,
 				Description: "",
 			},
-			"waf_protection": schema.SingleNestedAttribute{
-				Computed: true,
-				Attributes: map[string]schema.Attribute{
-					"status_code": schema.Int64Attribute{
-						Computed: true,
-					},
-					"type": schema.StringAttribute{
-						Computed: true,
-					},
-					"url": schema.StringAttribute{
-						Computed: true,
-					},
-					"file": schema.StringAttribute{
-						Computed: true,
-					},
-				},
-				Description: "",
-			},
-			"rate_limit_exceeded": schema.SingleNestedAttribute{
-				Computed: true,
-				Attributes: map[string]schema.Attribute{
-					"status_code": schema.Int64Attribute{
-						Computed: true,
-					},
-					"type": schema.StringAttribute{
-						Computed: true,
-					},
-					"url": schema.StringAttribute{
-						Computed: true,
-					},
-					"file": schema.StringAttribute{
-						Computed: true,
-					},
-				},
-				Description: "",
-			},
-			"secure_link_expired": schema.SingleNestedAttribute{
-				Computed: true,
-				Attributes: map[string]schema.Attribute{
-					"status_code": schema.Int64Attribute{
-						Computed: true,
-					},
-					"type": schema.StringAttribute{
-						Computed: true,
-					},
-					"url": schema.StringAttribute{
-						Computed: true,
-					},
-					"file": schema.StringAttribute{
-						Computed: true,
-					},
-				},
-				Description: "",
-			},
-			"secure_link_invalid": schema.SingleNestedAttribute{
-				Computed: true,
-				Attributes: map[string]schema.Attribute{
-					"status_code": schema.Int64Attribute{
-						Computed: true,
-					},
-					"type": schema.StringAttribute{
-						Computed: true,
-					},
-					"url": schema.StringAttribute{
-						Computed: true,
-					},
-					"file": schema.StringAttribute{
-						Computed: true,
-					},
-				},
-				Description: "",
-			},
-			"error_500": schema.SingleNestedAttribute{
-				Computed: true,
-				Attributes: map[string]schema.Attribute{
-					"status_code": schema.Int64Attribute{
-						Computed: true,
-					},
-					"type": schema.StringAttribute{
-						Computed: true,
-					},
-					"url": schema.StringAttribute{
-						Computed: true,
-					},
-					"file": schema.StringAttribute{
-						Computed: true,
-					},
-				},
-				Description: "",
-			},
-			"ddos_js": schema.SingleNestedAttribute{
-				Computed: true,
-				Attributes: map[string]schema.Attribute{
-					"status_code": schema.Int64Attribute{
-						Computed: true,
-					},
-					"type": schema.StringAttribute{
-						Computed: true,
-					},
-					"url": schema.StringAttribute{
-						Computed: true,
-					},
-					"file": schema.StringAttribute{
-						Computed: true,
-					},
-				},
-				Description: "",
-			},
-			"ddos_captcha": schema.SingleNestedAttribute{
-				Computed: true,
-				Attributes: map[string]schema.Attribute{
-					"status_code": schema.Int64Attribute{
-						Computed: true,
-					},
-					"type": schema.StringAttribute{
-						Computed: true,
-					},
-					"url": schema.StringAttribute{
-						Computed: true,
-					},
-					"file": schema.StringAttribute{
-						Computed: true,
-					},
-				},
-				Description: "",
+			"file": schema.StringAttribute{
+				Computed:    true,
+				Optional:    true,
+				Sensitive:   true,
+				Description: "HTML file to upload (required when type is file). Each upload creates a new file entry.",
 			},
 			"domain": schema.StringAttribute{
 				Required:      true,
@@ -230,24 +87,27 @@ func (r *CustomPagesResource) Create(ctx context.Context, req resource.CreateReq
 		return
 	}
 
-	// The endpoint declares no request body.
-	var reqBody interface{}
+	reqBody, bodyErr := plan.ToBody()
+	if bodyErr != nil {
+		resp.Diagnostics.AddError("Invalid configuration", bodyErr.Error())
+		return
+	}
 
-	respBody, err := r.client.DoRequest(ctx, "POST", fmt.Sprintf("/custom-pages/%v", url.PathEscape(plan.Domain.ValueString())), reqBody)
+	respBody, err := r.client.DoMultipart(ctx, "POST", fmt.Sprintf("/custom-pages/%v", url.PathEscape(plan.Domain.ValueString())), reqBody, "file")
 	if err != nil {
 		resp.Diagnostics.AddError("Error creating custom_pages", err.Error())
 		return
 	}
 
-	// The create response does not describe the custom_pages; it is read back below.
-	_ = respBody
-	found := false
-	if !found {
-		if err := r.refresh(ctx, &plan); err != nil {
-			resp.Diagnostics.AddWarning("Could not refresh custom_pages", err.Error())
-		}
+	// Write responses may be empty or message-only: tolerate that, then refresh via GET.
+	result, decErr := client.DecodeObject(respBody, false)
+	if decErr != nil {
+		resp.Diagnostics.AddWarning("Unexpected create response", fmt.Sprintf("Could not parse the custom_pages create response: %s", decErr))
 	}
-	plan.fillUnknowns()
+	plan.FromMap(result)
+	if err := r.refresh(ctx, &plan); err != nil {
+		resp.Diagnostics.AddWarning("Could not refresh custom_pages", err.Error())
+	}
 
 	tflog.Trace(ctx, "created custom_pages resource")
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
@@ -271,7 +131,7 @@ func (r *CustomPagesResource) Read(ctx context.Context, req resource.ReadRequest
 		return
 	}
 
-	var result client.CustomPages
+	var result map[string]interface{}
 	found, err := client.DecodeOne(respBody, true, &result)
 	if err != nil {
 		resp.Diagnostics.AddError("Error parsing response", err.Error())
@@ -283,7 +143,7 @@ func (r *CustomPagesResource) Read(ctx context.Context, req resource.ReadRequest
 		return
 	}
 
-	state.FromClientModel(&result)
+	state.FromReadMap(result, false)
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
@@ -295,10 +155,10 @@ func (r *CustomPagesResource) refresh(ctx context.Context, m *CustomPagesModel) 
 	if err != nil {
 		return err
 	}
-	var result client.CustomPages
+	var result map[string]interface{}
 	found, err := client.DecodeOne(respBody, true, &result)
 	if found && err == nil {
-		m.FromClientModel(&result)
+		m.FromReadMap(result, true)
 	}
 	return err
 }
@@ -311,24 +171,27 @@ func (r *CustomPagesResource) Update(ctx context.Context, req resource.UpdateReq
 		return
 	}
 
-	// The endpoint declares no request body.
-	var reqBody interface{}
+	reqBody, bodyErr := plan.ToBody()
+	if bodyErr != nil {
+		resp.Diagnostics.AddError("Invalid configuration", bodyErr.Error())
+		return
+	}
 
-	respBody, err := r.client.DoRequest(ctx, "POST", fmt.Sprintf("/custom-pages/%v", url.PathEscape(plan.Domain.ValueString())), reqBody)
+	respBody, err := r.client.DoMultipart(ctx, "POST", fmt.Sprintf("/custom-pages/%v", url.PathEscape(plan.Domain.ValueString())), reqBody, "file")
 	if err != nil {
 		resp.Diagnostics.AddError("Error updating custom_pages", err.Error())
 		return
 	}
 
-	// The update response does not describe the custom_pages; it is read back below.
-	_ = respBody
-	found := false
-	if !found {
-		if err := r.refresh(ctx, &plan); err != nil {
-			resp.Diagnostics.AddWarning("Could not refresh custom_pages", err.Error())
-		}
+	// Write responses may be empty or message-only: tolerate that, then refresh via GET.
+	result, decErr := client.DecodeObject(respBody, false)
+	if decErr != nil {
+		resp.Diagnostics.AddWarning("Unexpected update response", fmt.Sprintf("Could not parse the custom_pages update response: %s", decErr))
 	}
-	plan.fillUnknowns()
+	plan.FromMap(result)
+	if err := r.refresh(ctx, &plan); err != nil {
+		resp.Diagnostics.AddWarning("Could not refresh custom_pages", err.Error())
+	}
 
 	tflog.Trace(ctx, "updated custom_pages resource")
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
