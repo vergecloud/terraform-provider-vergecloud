@@ -30,167 +30,21 @@ func (d *CustomPagesDataSource) Schema(_ context.Context, _ datasource.SchemaReq
 	resp.Schema = schema.Schema{
 		Description: "Fetches a custom_pages data source.",
 		Attributes: map[string]schema.Attribute{
-			"under_construction": schema.SingleNestedAttribute{
-				Computed: true,
-				Attributes: map[string]schema.Attribute{
-					"status_code": schema.Int64Attribute{
-						Computed: true,
-					},
-					"type": schema.StringAttribute{
-						Computed: true,
-					},
-					"url": schema.StringAttribute{
-						Computed: true,
-					},
-					"file": schema.StringAttribute{
-						Computed: true,
-					},
-				},
+			"type": schema.StringAttribute{
+				Computed:    true,
 				Description: "",
 			},
-			"firewall_error": schema.SingleNestedAttribute{
-				Computed: true,
-				Attributes: map[string]schema.Attribute{
-					"status_code": schema.Int64Attribute{
-						Computed: true,
-					},
-					"type": schema.StringAttribute{
-						Computed: true,
-					},
-					"url": schema.StringAttribute{
-						Computed: true,
-					},
-					"file": schema.StringAttribute{
-						Computed: true,
-					},
-				},
+			"page": schema.StringAttribute{
+				Computed:    true,
+				Description: "ddos_js and ddos_captcha can only be used with file type",
+			},
+			"url": schema.StringAttribute{
+				Computed:    true,
 				Description: "",
 			},
-			"waf_protection": schema.SingleNestedAttribute{
-				Computed: true,
-				Attributes: map[string]schema.Attribute{
-					"status_code": schema.Int64Attribute{
-						Computed: true,
-					},
-					"type": schema.StringAttribute{
-						Computed: true,
-					},
-					"url": schema.StringAttribute{
-						Computed: true,
-					},
-					"file": schema.StringAttribute{
-						Computed: true,
-					},
-				},
-				Description: "",
-			},
-			"rate_limit_exceeded": schema.SingleNestedAttribute{
-				Computed: true,
-				Attributes: map[string]schema.Attribute{
-					"status_code": schema.Int64Attribute{
-						Computed: true,
-					},
-					"type": schema.StringAttribute{
-						Computed: true,
-					},
-					"url": schema.StringAttribute{
-						Computed: true,
-					},
-					"file": schema.StringAttribute{
-						Computed: true,
-					},
-				},
-				Description: "",
-			},
-			"secure_link_expired": schema.SingleNestedAttribute{
-				Computed: true,
-				Attributes: map[string]schema.Attribute{
-					"status_code": schema.Int64Attribute{
-						Computed: true,
-					},
-					"type": schema.StringAttribute{
-						Computed: true,
-					},
-					"url": schema.StringAttribute{
-						Computed: true,
-					},
-					"file": schema.StringAttribute{
-						Computed: true,
-					},
-				},
-				Description: "",
-			},
-			"secure_link_invalid": schema.SingleNestedAttribute{
-				Computed: true,
-				Attributes: map[string]schema.Attribute{
-					"status_code": schema.Int64Attribute{
-						Computed: true,
-					},
-					"type": schema.StringAttribute{
-						Computed: true,
-					},
-					"url": schema.StringAttribute{
-						Computed: true,
-					},
-					"file": schema.StringAttribute{
-						Computed: true,
-					},
-				},
-				Description: "",
-			},
-			"error_500": schema.SingleNestedAttribute{
-				Computed: true,
-				Attributes: map[string]schema.Attribute{
-					"status_code": schema.Int64Attribute{
-						Computed: true,
-					},
-					"type": schema.StringAttribute{
-						Computed: true,
-					},
-					"url": schema.StringAttribute{
-						Computed: true,
-					},
-					"file": schema.StringAttribute{
-						Computed: true,
-					},
-				},
-				Description: "",
-			},
-			"ddos_js": schema.SingleNestedAttribute{
-				Computed: true,
-				Attributes: map[string]schema.Attribute{
-					"status_code": schema.Int64Attribute{
-						Computed: true,
-					},
-					"type": schema.StringAttribute{
-						Computed: true,
-					},
-					"url": schema.StringAttribute{
-						Computed: true,
-					},
-					"file": schema.StringAttribute{
-						Computed: true,
-					},
-				},
-				Description: "",
-			},
-			"ddos_captcha": schema.SingleNestedAttribute{
-				Computed: true,
-				Attributes: map[string]schema.Attribute{
-					"status_code": schema.Int64Attribute{
-						Computed: true,
-					},
-					"type": schema.StringAttribute{
-						Computed: true,
-					},
-					"url": schema.StringAttribute{
-						Computed: true,
-					},
-					"file": schema.StringAttribute{
-						Computed: true,
-					},
-				},
-				Description: "",
+			"file": schema.StringAttribute{
+				Computed:    true,
+				Description: "HTML file to upload (required when type is file). Each upload creates a new file entry.",
 			},
 			"domain": schema.StringAttribute{
 				Required:    true,
@@ -231,7 +85,7 @@ func (d *CustomPagesDataSource) Read(ctx context.Context, req datasource.ReadReq
 		return
 	}
 
-	var result client.CustomPages
+	var result map[string]interface{}
 	found, err := client.DecodeOne(respBody, true, &result)
 	if err != nil {
 		resp.Diagnostics.AddError("Error parsing response", err.Error())
@@ -242,7 +96,7 @@ func (d *CustomPagesDataSource) Read(ctx context.Context, req datasource.ReadReq
 		return
 	}
 
-	config.FromClientModel(&result)
+	config.FromReadMap(result, false)
 
 	tflog.Trace(ctx, "read custom_pages data source")
 	resp.Diagnostics.Append(resp.State.Set(ctx, &config)...)

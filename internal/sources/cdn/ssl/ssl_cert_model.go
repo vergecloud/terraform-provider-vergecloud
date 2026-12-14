@@ -1,138 +1,146 @@
 package ssl
 
 import (
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-
-	"github.com/vergecloud/terraform-provider-vergecloud/internal/sources/cdn/client"
 )
 
 // SslCertModel is the Terraform model for ssl_cert.
 type SslCertModel struct {
+	Certificate types.String `tfsdk:"certificate"`
+	PrivateKey  types.String `tfsdk:"private_key"`
 	Id          types.String `tfsdk:"id"`
 	Type        types.String `tfsdk:"type"`
 	Active      types.Bool   `tfsdk:"active"`
 	KeyType     types.String `tfsdk:"key_type"`
-	DomainNames types.List   `tfsdk:"domain_names"`
 	Issuer      types.String `tfsdk:"issuer"`
 	IsRevoked   types.Bool   `tfsdk:"is_revoked"`
 	ExpiryDate  types.String `tfsdk:"expiry_date"`
 	CreatedAt   types.String `tfsdk:"created_at"`
 	UpdatedAt   types.String `tfsdk:"updated_at"`
-	Certificate types.String `tfsdk:"certificate"`
-	PrivateKey  types.String `tfsdk:"private_key"`
 	Domain      types.String `tfsdk:"domain"`
 }
 
-// FromClientModel updates the Terraform model from a client model.
-func (m *SslCertModel) FromClientModel(c *client.SslCertGet200ResponseAllOfData) {
-	m.Id = types.StringValue(c.Id)
-	m.Type = types.StringValue(c.Type)
-	m.Active = types.BoolValue(c.Active)
-	m.KeyType = types.StringValue(c.KeyType)
-	m.DomainNames = func() types.List {
-		vs := make([]attr.Value, len(c.DomainNames))
-		for i, x := range c.DomainNames {
-			vs[i] = types.StringValue(x)
-		}
-		return types.ListValueMust(types.StringType, vs)
-	}()
-	m.Issuer = types.StringValue(c.Issuer)
-	m.IsRevoked = types.BoolValue(c.IsRevoked)
-	m.ExpiryDate = types.StringValue(c.ExpiryDate)
-	m.CreatedAt = types.StringValue(c.CreatedAt)
-	m.UpdatedAt = types.StringValue(c.UpdatedAt)
-	m.Certificate = types.StringValue(c.Certificate)
-	m.PrivateKey = types.StringValue(c.PrivateKey)
+// ToBody builds the JSON request body; `value` is decoded from its JSON string.
+// Invalid JSON in a jsonencode attribute is an error, never silently dropped.
+func (m *SslCertModel) ToBody() (map[string]interface{}, error) {
+	out := map[string]interface{}{}
+	if !m.Certificate.IsNull() && !m.Certificate.IsUnknown() {
+		out["certificate"] = m.Certificate.ValueString()
+	}
+	if !m.PrivateKey.IsNull() && !m.PrivateKey.IsUnknown() {
+		out["private_key"] = m.PrivateKey.ValueString()
+	}
+	return out, nil
 }
 
-// keepPlanned restores every value that was known in the plan after a write response
-// was applied: Terraform requires applied values to equal planned ones, and a partial
-// or defaulting response must not overwrite them. Unknown values keep the response's.
-func (m *SslCertModel) keepPlanned(planned *SslCertModel) {
-	if !planned.Id.IsUnknown() {
-		m.Id = planned.Id
+// FromMap merges a write (create/update) response into the model. Write responses
+// may be partial, so a configured `value` is kept rather than replaced by the
+// server's normalized form; keys the response omits leave the model untouched.
+func (m *SslCertModel) FromMap(c map[string]interface{}) {
+	if v, ok := c["certificate"].(string); ok {
+		m.Certificate = types.StringValue(v)
+	} else if m.Certificate.IsUnknown() {
+		m.Certificate = types.StringNull()
 	}
-	if !planned.Type.IsUnknown() {
-		m.Type = planned.Type
+	if v, ok := c["private_key"].(string); ok {
+		m.PrivateKey = types.StringValue(v)
+	} else if m.PrivateKey.IsUnknown() {
+		m.PrivateKey = types.StringNull()
 	}
-	if !planned.Active.IsUnknown() {
-		m.Active = planned.Active
+	if v, ok := c["id"].(string); ok {
+		m.Id = types.StringValue(v)
+	} else if m.Id.IsUnknown() {
+		m.Id = types.StringNull()
 	}
-	if !planned.KeyType.IsUnknown() {
-		m.KeyType = planned.KeyType
+	if v, ok := c["type"].(string); ok {
+		m.Type = types.StringValue(v)
+	} else if m.Type.IsUnknown() {
+		m.Type = types.StringNull()
 	}
-	if !planned.DomainNames.IsUnknown() {
-		m.DomainNames = planned.DomainNames
+	if v, ok := c["active"].(bool); ok {
+		m.Active = types.BoolValue(v)
+	} else if m.Active.IsUnknown() {
+		m.Active = types.BoolNull()
 	}
-	if !planned.Issuer.IsUnknown() {
-		m.Issuer = planned.Issuer
+	if v, ok := c["key_type"].(string); ok {
+		m.KeyType = types.StringValue(v)
+	} else if m.KeyType.IsUnknown() {
+		m.KeyType = types.StringNull()
 	}
-	if !planned.IsRevoked.IsUnknown() {
-		m.IsRevoked = planned.IsRevoked
+	if v, ok := c["issuer"].(string); ok {
+		m.Issuer = types.StringValue(v)
+	} else if m.Issuer.IsUnknown() {
+		m.Issuer = types.StringNull()
 	}
-	if !planned.ExpiryDate.IsUnknown() {
-		m.ExpiryDate = planned.ExpiryDate
+	if v, ok := c["is_revoked"].(bool); ok {
+		m.IsRevoked = types.BoolValue(v)
+	} else if m.IsRevoked.IsUnknown() {
+		m.IsRevoked = types.BoolNull()
 	}
-	if !planned.CreatedAt.IsUnknown() {
-		m.CreatedAt = planned.CreatedAt
+	if v, ok := c["expiry_date"].(string); ok {
+		m.ExpiryDate = types.StringValue(v)
+	} else if m.ExpiryDate.IsUnknown() {
+		m.ExpiryDate = types.StringNull()
 	}
-	if !planned.UpdatedAt.IsUnknown() {
-		m.UpdatedAt = planned.UpdatedAt
+	if v, ok := c["created_at"].(string); ok {
+		m.CreatedAt = types.StringValue(v)
+	} else if m.CreatedAt.IsUnknown() {
+		m.CreatedAt = types.StringNull()
 	}
-	if !planned.Certificate.IsUnknown() {
-		m.Certificate = planned.Certificate
-	}
-	if !planned.PrivateKey.IsUnknown() {
-		m.PrivateKey = planned.PrivateKey
-	}
-	if !planned.Domain.IsUnknown() {
-		m.Domain = planned.Domain
+	if v, ok := c["updated_at"].(string); ok {
+		m.UpdatedAt = types.StringValue(v)
+	} else if m.UpdatedAt.IsUnknown() {
+		m.UpdatedAt = types.StringNull()
 	}
 }
 
-// fillUnknowns gives attributes still unknown after a write (no usable response and
-// no read back) the value an empty API object maps to, so no unknown reaches state.
-func (m *SslCertModel) fillUnknowns() {
-	var zero SslCertModel
-	zero.FromClientModel(&client.SslCertGet200ResponseAllOfData{})
-	if m.Id.IsUnknown() {
-		m.Id = zero.Id
+// FromReadMap applies an authoritative GET response: every attribute the API
+// returns is replaced by the response value, and an omitted or null key clears the
+// attribute so drift is reported instead of hidden behind stale state. Write-only
+// attributes the GET never returns are left alone.
+//
+// keepConfigured is set by the refresh that follows a create/update, where a value
+// the practitioner configured must survive both the server's JSON normalisation
+// and a key the response omits; a plain read passes false so drift stays visible.
+func (m *SslCertModel) FromReadMap(c map[string]interface{}, keepConfigured bool) {
+	if v, ok := c["type"].(string); ok {
+		m.Type = types.StringValue(v)
+	} else if !keepConfigured || m.Type.IsUnknown() {
+		m.Type = types.StringNull()
 	}
-	if m.Type.IsUnknown() {
-		m.Type = zero.Type
+	if v, ok := c["active"].(bool); ok {
+		m.Active = types.BoolValue(v)
+	} else if !keepConfigured || m.Active.IsUnknown() {
+		m.Active = types.BoolNull()
 	}
-	if m.Active.IsUnknown() {
-		m.Active = zero.Active
+	if v, ok := c["key_type"].(string); ok {
+		m.KeyType = types.StringValue(v)
+	} else if !keepConfigured || m.KeyType.IsUnknown() {
+		m.KeyType = types.StringNull()
 	}
-	if m.KeyType.IsUnknown() {
-		m.KeyType = zero.KeyType
+	if v, ok := c["issuer"].(string); ok {
+		m.Issuer = types.StringValue(v)
+	} else if !keepConfigured || m.Issuer.IsUnknown() {
+		m.Issuer = types.StringNull()
 	}
-	if m.DomainNames.IsUnknown() {
-		m.DomainNames = zero.DomainNames
+	if v, ok := c["is_revoked"].(bool); ok {
+		m.IsRevoked = types.BoolValue(v)
+	} else if !keepConfigured || m.IsRevoked.IsUnknown() {
+		m.IsRevoked = types.BoolNull()
 	}
-	if m.Issuer.IsUnknown() {
-		m.Issuer = zero.Issuer
+	if v, ok := c["expiry_date"].(string); ok {
+		m.ExpiryDate = types.StringValue(v)
+	} else if !keepConfigured || m.ExpiryDate.IsUnknown() {
+		m.ExpiryDate = types.StringNull()
 	}
-	if m.IsRevoked.IsUnknown() {
-		m.IsRevoked = zero.IsRevoked
+	if v, ok := c["created_at"].(string); ok {
+		m.CreatedAt = types.StringValue(v)
+	} else if !keepConfigured || m.CreatedAt.IsUnknown() {
+		m.CreatedAt = types.StringNull()
 	}
-	if m.ExpiryDate.IsUnknown() {
-		m.ExpiryDate = zero.ExpiryDate
-	}
-	if m.CreatedAt.IsUnknown() {
-		m.CreatedAt = zero.CreatedAt
-	}
-	if m.UpdatedAt.IsUnknown() {
-		m.UpdatedAt = zero.UpdatedAt
-	}
-	if m.Certificate.IsUnknown() {
-		m.Certificate = zero.Certificate
-	}
-	if m.PrivateKey.IsUnknown() {
-		m.PrivateKey = zero.PrivateKey
-	}
-	if m.Domain.IsUnknown() {
-		m.Domain = zero.Domain
+	if v, ok := c["updated_at"].(string); ok {
+		m.UpdatedAt = types.StringValue(v)
+	} else if !keepConfigured || m.UpdatedAt.IsUnknown() {
+		m.UpdatedAt = types.StringNull()
 	}
 }
