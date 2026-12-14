@@ -279,20 +279,18 @@ jobs:
   ci-success:
     name: CI Success
     runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
-    needs: [build, lint, generate, test, integration]
+    needs: [changes, build, lint, generate, test, integration]
     if: always()
     steps:
       - name: Check all jobs
+        # Skipped jobs (no Go/workflow changes) count as passing.
         run: |
-          if [[ "${{ needs.build.result }}" == "success" && \
-                "${{ needs.lint.result }}" == "success" && \
-                "${{ needs.generate.result }}" == "success" && \
-                "${{ needs.test.result }}" == "success" && \
-                "${{ needs.integration.result }}" == "success" ]]; then
-            echo "All CI jobs passed!"
+          if [[ "${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}" == "false" ]]; then
+            echo "All CI jobs passed or were skipped!"
             exit 0
           else
             echo "Some CI jobs failed!"
+            echo "Changes: ${{ needs.changes.result }}"
             echo "Build: ${{ needs.build.result }}"
             echo "Lint: ${{ needs.lint.result }}"
             echo "Generate: ${{ needs.generate.result }}"
