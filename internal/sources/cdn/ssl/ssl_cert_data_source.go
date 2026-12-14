@@ -7,7 +7,6 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sources/cdn/client"
@@ -31,6 +30,14 @@ func (d *SslCertDataSource) Schema(_ context.Context, _ datasource.SchemaRequest
 	resp.Schema = schema.Schema{
 		Description: "Fetches a ssl_cert data source.",
 		Attributes: map[string]schema.Attribute{
+			"certificate": schema.StringAttribute{
+				Computed:    true,
+				Description: "",
+			},
+			"private_key": schema.StringAttribute{
+				Computed:    true,
+				Description: "",
+			},
 			"id": schema.StringAttribute{
 				Required:    true,
 				Description: "",
@@ -45,11 +52,6 @@ func (d *SslCertDataSource) Schema(_ context.Context, _ datasource.SchemaRequest
 			},
 			"key_type": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
-			},
-			"domain_names": schema.ListAttribute{
-				Computed:    true,
-				ElementType: types.StringType,
 				Description: "",
 			},
 			"issuer": schema.StringAttribute{
@@ -71,14 +73,6 @@ func (d *SslCertDataSource) Schema(_ context.Context, _ datasource.SchemaRequest
 			"updated_at": schema.StringAttribute{
 				Computed:    true,
 				Description: "",
-			},
-			"certificate": schema.StringAttribute{
-				Computed:    true,
-				Description: "The certificate in base64-encoded",
-			},
-			"private_key": schema.StringAttribute{
-				Computed:    true,
-				Description: "The private key in base64-encoded",
 			},
 			"domain": schema.StringAttribute{
 				Required:    true,
@@ -119,7 +113,7 @@ func (d *SslCertDataSource) Read(ctx context.Context, req datasource.ReadRequest
 		return
 	}
 
-	var result client.SslCertGet200ResponseAllOfData
+	var result map[string]interface{}
 	found, err := client.DecodeOne(respBody, true, &result)
 	if err != nil {
 		resp.Diagnostics.AddError("Error parsing response", err.Error())
@@ -130,7 +124,7 @@ func (d *SslCertDataSource) Read(ctx context.Context, req datasource.ReadRequest
 		return
 	}
 
-	config.FromClientModel(&result)
+	config.FromReadMap(result, false)
 
 	tflog.Trace(ctx, "read ssl_cert data source")
 	resp.Diagnostics.Append(resp.State.Set(ctx, &config)...)

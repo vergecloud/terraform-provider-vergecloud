@@ -21,15 +21,14 @@ Fetches a ssl_cert data source.
 ### Read-Only
 
 - `active` (Boolean)
-- `certificate` (String) The certificate in base64-encoded
+- `certificate` (String)
 - `created_at` (String)
-- `domain_names` (List of String)
 - `expiry_date` (String)
 - `id` (String) The ID of this resource.
 - `is_revoked` (Boolean)
 - `issuer` (String)
 - `key_type` (String)
-- `private_key` (String) The private key in base64-encoded
+- `private_key` (String)
 - `type` (String)
 - `updated_at` (String)
 

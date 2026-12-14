@@ -11,7 +11,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sources/cdn/client"
@@ -36,6 +35,16 @@ func (r *SslCertResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 	resp.Schema = schema.Schema{
 		Description: "Manages a ssl_cert resource.",
 		Attributes: map[string]schema.Attribute{
+			"certificate": schema.StringAttribute{
+				Required:    true,
+				Sensitive:   true,
+				Description: "",
+			},
+			"private_key": schema.StringAttribute{
+				Required:    true,
+				Sensitive:   true,
+				Description: "",
+			},
 			"id": schema.StringAttribute{
 				Computed:      true,
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
@@ -51,11 +60,6 @@ func (r *SslCertResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 			},
 			"key_type": schema.StringAttribute{
 				Computed:    true,
-				Description: "",
-			},
-			"domain_names": schema.ListAttribute{
-				Computed:    true,
-				ElementType: types.StringType,
 				Description: "",
 			},
 			"issuer": schema.StringAttribute{
@@ -77,14 +81,6 @@ func (r *SslCertResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 			"updated_at": schema.StringAttribute{
 				Computed:    true,
 				Description: "",
-			},
-			"certificate": schema.StringAttribute{
-				Computed:    true,
-				Description: "The certificate in base64-encoded",
-			},
-			"private_key": schema.StringAttribute{
-				Computed:    true,
-				Description: "The private key in base64-encoded",
 			},
 			"domain": schema.StringAttribute{
 				Required:      true,
@@ -120,31 +116,34 @@ func (r *SslCertResource) Create(ctx context.Context, req resource.CreateRequest
 		return
 	}
 
-	// The endpoint declares no request body.
-	var reqBody interface{}
+	reqBody, bodyErr := plan.ToBody()
+	if bodyErr != nil {
+		resp.Diagnostics.AddError("Invalid configuration", bodyErr.Error())
+		return
+	}
 
-	respBody, err := r.client.DoRequest(ctx, "POST", fmt.Sprintf("/ssl/%v/certificates", url.PathEscape(plan.Domain.ValueString())), reqBody)
+	respBody, err := r.client.DoMultipart(ctx, "POST", fmt.Sprintf("/ssl/%v/certificates", url.PathEscape(plan.Domain.ValueString())), reqBody, "certificate", "private_key")
 	if err != nil {
 		resp.Diagnostics.AddError("Error creating ssl_cert", err.Error())
 		return
 	}
 
-	// The create response does not describe the ssl_cert; it is read back below.
-	_ = respBody
-	found := false
-	if !found {
-		if plan.Id.IsNull() || plan.Id.IsUnknown() {
-			resp.Diagnostics.AddError(
-				"Missing ssl_cert ID",
-				"The API response did not contain id; the resource cannot be read back or saved to state.",
-			)
-			return
-		}
-		if err := r.refresh(ctx, &plan); err != nil {
-			resp.Diagnostics.AddWarning("Could not refresh ssl_cert", err.Error())
-		}
+	// Write responses may be empty or message-only: tolerate that, then refresh via GET.
+	result, decErr := client.DecodeObject(respBody, false)
+	if decErr != nil {
+		resp.Diagnostics.AddWarning("Unexpected create response", fmt.Sprintf("Could not parse the ssl_cert create response: %s", decErr))
 	}
-	plan.fillUnknowns()
+	plan.FromMap(result)
+	if err := r.refresh(ctx, &plan); err != nil {
+		resp.Diagnostics.AddWarning("Could not refresh ssl_cert", err.Error())
+	}
+	if plan.Id.IsNull() || plan.Id.IsUnknown() {
+		resp.Diagnostics.AddError(
+			"Missing ssl_cert ID",
+			"The API response did not contain id; the resource cannot be saved to state.",
+		)
+		return
+	}
 
 	tflog.Trace(ctx, "created ssl_cert resource")
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
@@ -168,7 +167,7 @@ func (r *SslCertResource) Read(ctx context.Context, req resource.ReadRequest, re
 		return
 	}
 
-	var result client.SslCertGet200ResponseAllOfData
+	var result map[string]interface{}
 	found, err := client.DecodeOne(respBody, true, &result)
 	if err != nil {
 		resp.Diagnostics.AddError("Error parsing response", err.Error())
@@ -180,7 +179,7 @@ func (r *SslCertResource) Read(ctx context.Context, req resource.ReadRequest, re
 		return
 	}
 
-	state.FromClientModel(&result)
+	state.FromReadMap(result, false)
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
@@ -192,10 +191,10 @@ func (r *SslCertResource) refresh(ctx context.Context, m *SslCertModel) error {
 	if err != nil {
 		return err
 	}
-	var result client.SslCertGet200ResponseAllOfData
+	var result map[string]interface{}
 	found, err := client.DecodeOne(respBody, true, &result)
 	if found && err == nil {
-		m.FromClientModel(&result)
+		m.FromReadMap(result, true)
 	}
 	return err
 }
