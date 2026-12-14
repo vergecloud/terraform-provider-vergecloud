@@ -14,7 +14,7 @@ The official Terraform/OpenTofu provider for [VergeCloud](https://vergecloud.com
 - [Installation](#installation)
 - [Configuration](#configuration)
 - [Usage](#usage)
-- [How the Code Is Generated](#how-the-code-is-generated)
+- [Project Structure](#project-structure)
 - [Local Development](#local-development)
 - [Testing](#testing)
 - [Releasing](#releasing)
