@@ -18,7 +18,7 @@ info:
 
     Treat API keys like passwords: keep them out of source control and revoke any key you
     no longer use or suspect has leaked.
-  version: 1.74.1-beta.8
+  version: 1.75.0-beta.0
   x-logo:
     url: "https://www.vergecloud.com/wp-content/uploads/2025/01/VergeCloud-Logo.svg"
     backgroundColor: "white"
@@ -139,10 +139,16 @@ paths:
     post:
       summary: Clone a domain config from another one
       description: |
-        Copies configuration (caching, page rules, firewall, WAF, rate limit, SSL, DNS, etc.) from
-        a source domain to the target `{domain}` in the path. You select which configuration
-        sections to clone via the request body; existing settings on the target domain are
-        overwritten for the chosen sections.
+        Copies the configuration of the `from` domain onto the target `{domain}` in the path: DNS
+        records, settings, page rules, firewall, DDoS, WAF, rate-limit and response-transform rules,
+        and load balancers. Both domains must belong to the same account, and the target's plan must
+        not be lower than the source's.
+
+        A domain cannot be cloned onto itself, the source must have finished its setup, and
+        neither domain can be a customer domain.
+
+        `data.warnings` reports things the clone did not copy, or copied differently, such as DNS
+        names served by an advanced load balancer. Not every gap is reported yet.
       operationId: domains.clone
       x-terraform-exclude: true
       tags: [Domain]
@@ -154,7 +160,11 @@ paths:
               $ref: "#/components/schemas/CloneDomain"
       responses:
         '200':
-          $ref: "#/components/responses/OK"
+          description: The domain was cloned
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CloneDomainResponse"
         '400':
           $ref: "#/components/responses/Error"
         '401':
@@ -11438,6 +11448,48 @@ components:
         from:
           type: string
           format: hostname
+    CloneDomainResponse:
+      allOf:
+        - $ref: "#/components/schemas/DataWithMessageResponse"
+        - type: object
+          properties:
+            data:
+              $ref: "#/components/schemas/CloneDomainResult"
+    CloneDomainResult:
+      type: object
+      required:
+        - warnings
+      properties:
+        warnings:
+          description: Things the clone did not copy, or copied differently. More codes are added over time.
+          type: array
+          items:
+            $ref: "#/components/schemas/CloneWarning"
+    CloneWarning:
+      type: object
+      required:
+        - code
+        - section
+      properties:
+        code:
+          description: |
+            What happened. New codes are added over time; ignore codes you don't know.
+
+            - `alb_records_not_cloned`: the source has DNS names served by an advanced load
+              balancer. Advanced load balancers are not cloned, so these names are missing on
+              the target; `items` lists them.
+          type: string
+          enum:
+            - alb_records_not_cloned
+        section:
+          description: The part of the domain the warning is about.
+          type: string
+          example: dns_records
+        items:
+          description: What the warning is about, for example DNS record names.
+          type: array
+          items:
+            type: string
     BypassAction:
       type: object
       properties:
