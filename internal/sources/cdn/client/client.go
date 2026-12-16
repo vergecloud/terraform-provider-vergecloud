@@ -410,8 +410,11 @@ func fromAPI(t attr.Type, cur attr.Value, v interface{}, keep bool, path string,
 		case types.List:
 			// A response list of another length (defaulted or dropped elements)
 			// must not replace the known planned one: match it element by element.
+			// Response elements fill the planned positions they reach; extras are dropped.
 			if vs, ok := v.([]interface{}); !ok || len(vs) != len(c.Elements()) {
-				v = make([]interface{}, len(c.Elements()))
+				out := make([]interface{}, len(c.Elements()))
+				copy(out, vs)
+				v = out
 			}
 		case types.Object:
 			if v == nil {
@@ -439,12 +442,13 @@ func fromAPI(t attr.Type, cur attr.Value, v interface{}, keep bool, path string,
 			return path == "" || strings.HasPrefix(w, path+".")
 		})
 		elems := make([]attr.Value, len(vs))
+		used := make([]bool, len(curElems)) // each prior element is matched at most once
 		for i, e := range vs {
 			var ce attr.Value
 			if matchWO {
-				for _, c := range curElems {
-					if fromAPI(tt.ElemType, c, e, false, path, p).Equal(c) {
-						ce = c
+				for j, c := range curElems {
+					if !used[j] && fromAPI(tt.ElemType, c, e, false, path, p).Equal(c) {
+						ce, used[j] = c, true
 						break
 					}
 				}
