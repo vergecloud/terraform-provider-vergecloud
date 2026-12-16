@@ -21,15 +21,24 @@ Fetches a rate_limiting_rules data source.
 ### Read-Only
 
 - `action` (String)
-- `action_details` (String) JSON-encoded value (use jsonencode).
-- `allowed_methods` (String) JSON-encoded value (use jsonencode).
+- `action_details` (Attributes) (see [below for nested schema](#nestedatt--action_details))
+- `allowed_methods` (List of String)
 - `block_duration` (Number)
 - `burst` (Number)
 - `description` (String)
-- `exclude_sources` (String) JSON-encoded value (use jsonencode).
+- `exclude_sources` (List of String)
 - `id` (String) The ID of this resource.
 - `is_enabled` (Boolean)
 - `rate` (Number)
 - `time_duration` (Number)
 - `url_pattern` (String) - `?` matches any single character. - `*` matches any (possibly empty) sequence of characters. - `**` matches the current directory and arbitrary subdirectories. This sequence must form a single path component, so both `**a` and `b**` are invalid and will result in an error. A sequence of more than two consecutive `*` characters is also invalid. - `[...]` matches any character inside the brackets. Character sequences can also specify ranges of characters, as ordered by Unicode, so e.g. `[0-9]` specifies any character between 0 and 9 inclusive. An unclosed bracket is invalid. - `[!...]` is the negation of `[...]`, i.e. it matches any characters not in the brackets. - The metacharacters `?`, `*`, `[`, `] `can be matched by using brackets (e.g. `[?]`). When a `]` occurs immediately following `[` or `[!` then it is interpreted as being part of, rather then ending, the character set, so `]` and NOT `]` can be matched by `[]]` and `[!]]` respectively. The - character can be specified inside a character sequence pattern by placing it at the start or the end, e.g. `[abc-]`.
+
+<a id="nestedatt--action_details"></a>
+### Nested Schema for `action_details`
+
+Read-Only:
+
+- `https_only` (Boolean)
+- `mode` (Number)
+- `ttl` (Number)
 

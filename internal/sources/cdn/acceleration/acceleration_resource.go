@@ -10,6 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sources/cdn/client"
@@ -39,10 +40,12 @@ func (r *AccelerationResource) Schema(_ context.Context, _ resource.SchemaReques
 				Optional:    true,
 				Description: "",
 			},
-			"extensions": schema.StringAttribute{
+			"extensions": schema.ListAttribute{
 				Computed:    true,
 				Optional:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+				ElementType: types.StringType,
+
+				Description: "",
 			},
 			"domain": schema.StringAttribute{
 				Required:      true,
@@ -95,10 +98,12 @@ func (r *AccelerationResource) Create(ctx context.Context, req resource.CreateRe
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected create response", fmt.Sprintf("Could not parse the acceleration create response: %s", decErr))
 	}
+	planned := plan
 	plan.FromMap(result)
 	if err := r.refresh(ctx, &plan); err != nil {
 		resp.Diagnostics.AddWarning("Could not refresh acceleration", err.Error())
 	}
+	plan.keepPlanned(&planned)
 
 	tflog.Trace(ctx, "created acceleration resource")
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
@@ -179,10 +184,12 @@ func (r *AccelerationResource) Update(ctx context.Context, req resource.UpdateRe
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected update response", fmt.Sprintf("Could not parse the acceleration update response: %s", decErr))
 	}
+	planned := plan
 	plan.FromMap(result)
 	if err := r.refresh(ctx, &plan); err != nil {
 		resp.Diagnostics.AddWarning("Could not refresh acceleration", err.Error())
 	}
+	plan.keepPlanned(&planned)
 
 	tflog.Trace(ctx, "updated acceleration resource")
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)

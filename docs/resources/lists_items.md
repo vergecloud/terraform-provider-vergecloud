@@ -20,10 +20,18 @@ Manages a lists_items resource.
 
 ### Optional
 
-- `values` (String) JSON-encoded value (use jsonencode).
+- `values` (Attributes List) (see [below for nested schema](#nestedatt--values))
 
 ### Read-Only
 
 - `id` (String) The ID of this resource.
 - `message` (String)
+
+<a id="nestedatt--values"></a>
+### Nested Schema for `values`
+
+Optional:
+
+- `desc` (String)
+- `value` (String)
 

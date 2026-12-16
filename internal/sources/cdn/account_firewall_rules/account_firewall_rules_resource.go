@@ -10,6 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sources/cdn/client"
@@ -75,10 +76,12 @@ func (r *AccountFirewallRulesResource) Schema(_ context.Context, _ resource.Sche
 				Required:    true,
 				Description: "",
 			},
-			"domain_ids": schema.StringAttribute{
+			"domain_ids": schema.ListAttribute{
 				Computed:    true,
 				Optional:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+				ElementType: types.StringType,
+
+				Description: "Required unless `domain_selection_type` is `all`. When `include`, only these domains are targeted; when `exclude`, these domains are skipped. ",
 			},
 		},
 	}
@@ -126,10 +129,12 @@ func (r *AccountFirewallRulesResource) Create(ctx context.Context, req resource.
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected create response", fmt.Sprintf("Could not parse the account_firewall_rules create response: %s", decErr))
 	}
+	planned := plan
 	plan.FromMap(result)
 	if err := r.refresh(ctx, &plan); err != nil {
 		resp.Diagnostics.AddWarning("Could not refresh account_firewall_rules", err.Error())
 	}
+	plan.keepPlanned(&planned)
 	if plan.Id.IsNull() || plan.Id.IsUnknown() {
 		resp.Diagnostics.AddError(
 			"Missing account_firewall_rules ID",
@@ -217,10 +222,12 @@ func (r *AccountFirewallRulesResource) Update(ctx context.Context, req resource.
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected update response", fmt.Sprintf("Could not parse the account_firewall_rules update response: %s", decErr))
 	}
+	planned := plan
 	plan.FromMap(result)
 	if err := r.refresh(ctx, &plan); err != nil {
 		resp.Diagnostics.AddWarning("Could not refresh account_firewall_rules", err.Error())
 	}
+	plan.keepPlanned(&planned)
 
 	tflog.Trace(ctx, "updated account_firewall_rules resource")
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)

@@ -79,35 +79,18 @@ func (m *FirewallTemplatesModel) FromClientModel(c *client.FirewallTemplate) {
 
 // keepPlanned restores every value that was known in the plan after a write response
 // was applied: Terraform requires applied values to equal planned ones, and a partial
-// or defaulting response must not overwrite them. Unknown values keep the response's.
+// or defaulting response must not overwrite them. Unknown values, nested ones too,
+// take the response's (see client.KeepKnown).
 func (m *FirewallTemplatesModel) keepPlanned(planned *FirewallTemplatesModel) {
-	if !planned.Id.IsUnknown() {
-		m.Id = planned.Id
-	}
-	if !planned.Name.IsUnknown() {
-		m.Name = planned.Name
-	}
-	if !planned.Description.IsUnknown() {
-		m.Description = planned.Description
-	}
-	if !planned.Category.IsUnknown() {
-		m.Category = planned.Category
-	}
-	if !planned.RegularExpression.IsUnknown() {
-		m.RegularExpression = planned.RegularExpression
-	}
-	if !planned.Action.IsUnknown() {
-		m.Action = planned.Action
-	}
-	if !planned.ActionDetails.IsUnknown() {
-		m.ActionDetails = planned.ActionDetails
-	}
-	if !planned.Meta.IsUnknown() {
-		m.Meta = planned.Meta
-	}
-	if !planned.Status.IsUnknown() {
-		m.Status = planned.Status
-	}
+	m.Id = client.KeepKnown(planned.Id, m.Id).(types.String)
+	m.Name = client.KeepKnown(planned.Name, m.Name).(types.String)
+	m.Description = client.KeepKnown(planned.Description, m.Description).(types.String)
+	m.Category = client.KeepKnown(planned.Category, m.Category).(types.String)
+	m.RegularExpression = client.KeepKnown(planned.RegularExpression, m.RegularExpression).(types.String)
+	m.Action = client.KeepKnown(planned.Action, m.Action).(types.String)
+	m.ActionDetails = client.KeepKnown(planned.ActionDetails, m.ActionDetails).(types.Object)
+	m.Meta = client.KeepKnown(planned.Meta, m.Meta).(types.Object)
+	m.Status = client.KeepKnown(planned.Status, m.Status).(types.String)
 }
 
 // fillUnknowns gives attributes still unknown after a write (no usable response and
@@ -115,31 +98,13 @@ func (m *FirewallTemplatesModel) keepPlanned(planned *FirewallTemplatesModel) {
 func (m *FirewallTemplatesModel) fillUnknowns() {
 	var zero FirewallTemplatesModel
 	zero.FromClientModel(&client.FirewallTemplate{})
-	if m.Id.IsUnknown() {
-		m.Id = zero.Id
-	}
-	if m.Name.IsUnknown() {
-		m.Name = zero.Name
-	}
-	if m.Description.IsUnknown() {
-		m.Description = zero.Description
-	}
-	if m.Category.IsUnknown() {
-		m.Category = zero.Category
-	}
-	if m.RegularExpression.IsUnknown() {
-		m.RegularExpression = zero.RegularExpression
-	}
-	if m.Action.IsUnknown() {
-		m.Action = zero.Action
-	}
-	if m.ActionDetails.IsUnknown() {
-		m.ActionDetails = zero.ActionDetails
-	}
-	if m.Meta.IsUnknown() {
-		m.Meta = zero.Meta
-	}
-	if m.Status.IsUnknown() {
-		m.Status = zero.Status
-	}
+	m.Id = client.KeepKnown(m.Id, zero.Id).(types.String)
+	m.Name = client.KeepKnown(m.Name, zero.Name).(types.String)
+	m.Description = client.KeepKnown(m.Description, zero.Description).(types.String)
+	m.Category = client.KeepKnown(m.Category, zero.Category).(types.String)
+	m.RegularExpression = client.KeepKnown(m.RegularExpression, zero.RegularExpression).(types.String)
+	m.Action = client.KeepKnown(m.Action, zero.Action).(types.String)
+	m.ActionDetails = client.KeepKnown(m.ActionDetails, zero.ActionDetails).(types.Object)
+	m.Meta = client.KeepKnown(m.Meta, zero.Meta).(types.Object)
+	m.Status = client.KeepKnown(m.Status, zero.Status).(types.String)
 }

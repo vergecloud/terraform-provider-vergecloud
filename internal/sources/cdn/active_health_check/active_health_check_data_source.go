@@ -7,6 +7,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sources/cdn/client"
@@ -50,9 +51,11 @@ func (d *ActiveHealthCheckDataSource) Schema(_ context.Context, _ datasource.Sch
 				Computed:    true,
 				Description: "",
 			},
-			"upstreams": schema.StringAttribute{
+			"upstreams": schema.ListAttribute{
 				Computed:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+				ElementType: types.StringType,
+
+				Description: "",
 			},
 			"interval": schema.Int64Attribute{
 				Computed:    true,
@@ -74,9 +77,17 @@ func (d *ActiveHealthCheckDataSource) Schema(_ context.Context, _ datasource.Sch
 				Computed:    true,
 				Description: "Number of immediate retries in case of a timeout",
 			},
-			"zones": schema.StringAttribute{
-				Computed:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+			"zones": schema.ListNestedAttribute{
+				Computed: true,
+				NestedObject: schema.NestedAttributeObject{
+					Attributes: map[string]schema.Attribute{
+						"id":               schema.StringAttribute{Computed: true},
+						"name":             schema.StringAttribute{Computed: true},
+						"monitoring_level": schema.StringAttribute{Computed: true},
+					},
+				},
+
+				Description: "",
 			},
 			"monitoring_updated_at": schema.StringAttribute{
 				Computed:    true,

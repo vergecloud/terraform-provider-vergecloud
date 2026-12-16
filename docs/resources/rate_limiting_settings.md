@@ -21,5 +21,5 @@ Manages a rate_limiting_settings resource.
 ### Optional
 
 - `ddos_detection` (Boolean)
-- `exclude_sources` (String) JSON-encoded value (use jsonencode).
+- `exclude_sources` (List of String)
 

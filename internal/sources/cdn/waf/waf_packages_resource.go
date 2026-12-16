@@ -99,10 +99,12 @@ func (r *WafPackagesResource) Create(ctx context.Context, req resource.CreateReq
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected create response", fmt.Sprintf("Could not parse the waf_packages create response: %s", decErr))
 	}
+	planned := plan
 	plan.FromMap(result)
 	if err := r.refresh(ctx, &plan); err != nil {
 		resp.Diagnostics.AddWarning("Could not refresh waf_packages", err.Error())
 	}
+	plan.keepPlanned(&planned)
 
 	tflog.Trace(ctx, "created waf_packages resource")
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
@@ -183,10 +185,12 @@ func (r *WafPackagesResource) Update(ctx context.Context, req resource.UpdateReq
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected update response", fmt.Sprintf("Could not parse the waf_packages update response: %s", decErr))
 	}
+	planned := plan
 	plan.FromMap(result)
 	if err := r.refresh(ctx, &plan); err != nil {
 		resp.Diagnostics.AddWarning("Could not refresh waf_packages", err.Error())
 	}
+	plan.keepPlanned(&planned)
 
 	tflog.Trace(ctx, "updated waf_packages resource")
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)

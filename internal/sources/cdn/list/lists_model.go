@@ -3,6 +3,7 @@ package list
 import (
 	"encoding/json"
 	"fmt"
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sources/cdn/client"
@@ -16,7 +17,7 @@ type ListsModel struct {
 	Namespace    types.String `tfsdk:"namespace"`
 	Type         types.String `tfsdk:"type"`
 	Scope        types.String `tfsdk:"scope"`
-	Values       types.String `tfsdk:"values"`
+	Values       types.List   `tfsdk:"values"`
 	AllowedPlans types.String `tfsdk:"allowed_plans"`
 	CreatedAt    types.String `tfsdk:"created_at"`
 	UpdatedAt    types.String `tfsdk:"updated_at"`
@@ -36,9 +37,9 @@ func (m *ListsModel) ToBody() (map[string]interface{}, error) {
 		out["type"] = m.Type.ValueString()
 	}
 	if !m.Values.IsNull() && !m.Values.IsUnknown() {
-		var v json.RawMessage
-		if err := json.Unmarshal([]byte(m.Values.ValueString()), &v); err != nil {
-			return nil, fmt.Errorf("values: invalid JSON: %w", err)
+		v, err := client.ToAPI(m.Values, client.Paths{JSON: []string{"value"}})
+		if err != nil {
+			return nil, fmt.Errorf("values: %w", err)
 		}
 		out["values"] = v
 	}
@@ -79,17 +80,11 @@ func (m *ListsModel) FromMap(c map[string]interface{}) {
 	} else if m.Scope.IsUnknown() {
 		m.Scope = types.StringNull()
 	}
-	if v, ok := c["values"]; ok {
-		if m.Values.IsNull() || m.Values.IsUnknown() {
-			if b, err := json.Marshal(v); err == nil {
-				m.Values = types.StringValue(string(b))
-			}
-		}
-	} else if m.Values.IsUnknown() {
-		// No value can be derived for a computed attribute the response omits;
-		// leaving it unknown would fail the apply if no read refresh follows.
-		m.Values = types.StringNull()
-	}
+	// Known configured values win; only unknown (unset) ones take the response's.
+	m.Values = client.FromAPI(types.ListType{ElemType: types.ObjectType{AttrTypes: map[string]attr.Type{
+		"value": types.StringType,
+		"desc":  types.StringType,
+	}}}, m.Values, c["values"], true, client.Paths{JSON: []string{"value"}}).(types.List)
 	if v, ok := c["allowed_plans"]; ok {
 		if m.AllowedPlans.IsNull() || m.AllowedPlans.IsUnknown() {
 			if b, err := json.Marshal(v); err == nil {
@@ -147,13 +142,10 @@ func (m *ListsModel) FromReadMap(c map[string]interface{}, keepConfigured bool) 
 	} else if !keepConfigured || m.Scope.IsUnknown() {
 		m.Scope = types.StringNull()
 	}
-	if keepConfigured && !m.Values.IsNull() && !m.Values.IsUnknown() {
-		// Configured JSON kept verbatim; replacing it with the server's
-		// normalised form would produce a permanent diff.
-	} else {
-		// Equivalent JSON keeps the current value; a genuinely different one shows as drift.
-		m.Values = client.JSONString(m.Values, c["values"])
-	}
+	m.Values = client.FromAPI(types.ListType{ElemType: types.ObjectType{AttrTypes: map[string]attr.Type{
+		"value": types.StringType,
+		"desc":  types.StringType,
+	}}}, m.Values, c["values"], keepConfigured, client.Paths{JSON: []string{"value"}}).(types.List)
 	if keepConfigured && !m.AllowedPlans.IsNull() && !m.AllowedPlans.IsUnknown() {
 		// Configured JSON kept verbatim; replacing it with the server's
 		// normalised form would produce a permanent diff.
@@ -171,4 +163,20 @@ func (m *ListsModel) FromReadMap(c map[string]interface{}, keepConfigured bool) 
 	} else if !keepConfigured || m.UpdatedAt.IsUnknown() {
 		m.UpdatedAt = types.StringNull()
 	}
+}
+
+// keepPlanned restores every value that was known in the plan after a write and its
+// refresh: Terraform requires applied values to equal planned ones. Unknown values,
+// nested ones too, take the applied value's (see client.KeepKnown).
+func (m *ListsModel) keepPlanned(planned *ListsModel) {
+	m.Id = client.KeepKnown(planned.Id, m.Id).(types.String)
+	m.Name = client.KeepKnown(planned.Name, m.Name).(types.String)
+	m.Description = client.KeepKnown(planned.Description, m.Description).(types.String)
+	m.Namespace = client.KeepKnown(planned.Namespace, m.Namespace).(types.String)
+	m.Type = client.KeepKnown(planned.Type, m.Type).(types.String)
+	m.Scope = client.KeepKnown(planned.Scope, m.Scope).(types.String)
+	m.Values = client.KeepKnown(planned.Values, m.Values).(types.List)
+	m.AllowedPlans = client.KeepKnown(planned.AllowedPlans, m.AllowedPlans).(types.String)
+	m.CreatedAt = client.KeepKnown(planned.CreatedAt, m.CreatedAt).(types.String)
+	m.UpdatedAt = client.KeepKnown(planned.UpdatedAt, m.UpdatedAt).(types.String)
 }

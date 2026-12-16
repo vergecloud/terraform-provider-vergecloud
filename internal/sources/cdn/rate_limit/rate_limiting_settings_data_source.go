@@ -7,6 +7,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sources/cdn/client"
@@ -34,9 +35,11 @@ func (d *RateLimitingSettingsDataSource) Schema(_ context.Context, _ datasource.
 				Computed:    true,
 				Description: "",
 			},
-			"exclude_sources": schema.StringAttribute{
+			"exclude_sources": schema.ListAttribute{
 				Computed:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+				ElementType: types.StringType,
+
+				Description: "",
 			},
 			"domain": schema.StringAttribute{
 				Required:    true,

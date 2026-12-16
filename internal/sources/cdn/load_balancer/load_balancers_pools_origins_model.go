@@ -173,3 +173,23 @@ func (m *LoadBalancersPoolsOriginsModel) FromReadMap(c map[string]interface{}, k
 		m.UpdatedAt = types.StringNull()
 	}
 }
+
+// keepPlanned restores every value that was known in the plan after a write and its
+// refresh: Terraform requires applied values to equal planned ones. Unknown values,
+// nested ones too, take the applied value's (see client.KeepKnown).
+func (m *LoadBalancersPoolsOriginsModel) keepPlanned(planned *LoadBalancersPoolsOriginsModel) {
+	m.Id = client.KeepKnown(planned.Id, m.Id).(types.String)
+	m.Name = client.KeepKnown(planned.Name, m.Name).(types.String)
+	m.Status = client.KeepKnown(planned.Status, m.Status).(types.Bool)
+	m.Address = client.KeepKnown(planned.Address, m.Address).(types.String)
+	m.Port = client.KeepKnown(planned.Port, m.Port).(types.Int64)
+	m.Weight = client.KeepKnown(planned.Weight, m.Weight).(types.Int64)
+	m.Protocol = client.KeepKnown(planned.Protocol, m.Protocol).(types.String)
+	m.HostHeader = client.KeepKnown(planned.HostHeader, m.HostHeader).(types.String)
+	m.HealthCheckStatus = client.KeepKnown(planned.HealthCheckStatus, m.HealthCheckStatus).(types.String)
+	m.CreatedAt = client.KeepKnown(planned.CreatedAt, m.CreatedAt).(types.String)
+	m.UpdatedAt = client.KeepKnown(planned.UpdatedAt, m.UpdatedAt).(types.String)
+	m.Domain = client.KeepKnown(planned.Domain, m.Domain).(types.String)
+	m.LoadBalancerId = client.KeepKnown(planned.LoadBalancerId, m.LoadBalancerId).(types.String)
+	m.LoadBalancerPoolId = client.KeepKnown(planned.LoadBalancerPoolId, m.LoadBalancerPoolId).(types.String)
+}

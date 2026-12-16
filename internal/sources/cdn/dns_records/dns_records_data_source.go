@@ -50,9 +50,15 @@ func (d *DnsRecordsDataSource) Schema(_ context.Context, _ datasource.SchemaRequ
 				Computed:    true,
 				Description: "",
 			},
-			"ip_filter_mode": schema.StringAttribute{
-				Computed:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+			"ip_filter_mode": schema.SingleNestedAttribute{
+				Computed: true,
+				Attributes: map[string]schema.Attribute{
+					"count":      schema.StringAttribute{Computed: true},
+					"order":      schema.StringAttribute{Computed: true},
+					"geo_filter": schema.StringAttribute{Computed: true},
+				},
+
+				Description: "",
 			},
 			"is_protected": schema.BoolAttribute{
 				Computed:    true,
