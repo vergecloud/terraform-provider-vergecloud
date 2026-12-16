@@ -20,11 +20,23 @@ Manages a waf_settings resource.
 
 ### Optional
 
-- `log_redaction` (String) JSON-encoded value (use jsonencode).
+- `log_redaction` (Attributes) (see [below for nested schema](#nestedatt--log_redaction))
 - `mode` (String)
 
 ### Read-Only
 
 - `is_enabled` (Boolean)
 - `packages` (String) JSON-encoded value (use jsonencode).
+
+<a id="nestedatt--log_redaction"></a>
+### Nested Schema for `log_redaction`
+
+Optional:
+
+- `all_headers` (Boolean)
+- `body` (Boolean)
+- `cookies` (List of String)
+- `headers` (List of String)
+- `records` (Boolean)
+- `replacement_string` (String)
 

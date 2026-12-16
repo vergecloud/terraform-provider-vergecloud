@@ -67,19 +67,42 @@ func (r *TransportLayerProxiesResource) Schema(_ context.Context, _ resource.Sch
 				Required:    true,
 				Description: "",
 			},
-			"servers": schema.StringAttribute{
-				Computed:    true,
-				Optional:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+			"servers": schema.ListNestedAttribute{
+				Computed: true,
+				Optional: true,
+				NestedObject: schema.NestedAttributeObject{
+					Attributes: map[string]schema.Attribute{
+						"address": schema.StringAttribute{Optional: true, Computed: true},
+						"port":    schema.Int64Attribute{Optional: true, Computed: true},
+						"weight":  schema.Int64Attribute{Optional: true, Computed: true},
+						"check":   schema.StringAttribute{Optional: true, Computed: true},
+						"fall":    schema.Int64Attribute{Optional: true, Computed: true},
+						"inter":   schema.Int64Attribute{Optional: true, Computed: true},
+						"rise":    schema.Int64Attribute{Optional: true, Computed: true},
+					},
+				},
+
+				Description: "",
 			},
 			"firewall_default_action": schema.StringAttribute{
 				Required:    true,
 				Description: "",
 			},
-			"firewalls": schema.StringAttribute{
-				Computed:    true,
-				Optional:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+			"firewalls": schema.ListNestedAttribute{
+				Computed: true,
+				Optional: true,
+				NestedObject: schema.NestedAttributeObject{
+					Attributes: map[string]schema.Attribute{
+						"access":      schema.StringAttribute{Optional: true, Computed: true},
+						"name":        schema.StringAttribute{Optional: true, Computed: true},
+						"description": schema.StringAttribute{Optional: true, Computed: true},
+						"type":        schema.StringAttribute{Optional: true, Computed: true},
+						"match":       schema.StringAttribute{Optional: true, Computed: true},
+						"active":      schema.BoolAttribute{Optional: true, Computed: true},
+					},
+				},
+
+				Description: "",
 			},
 			"id": schema.StringAttribute{
 				Computed:      true,

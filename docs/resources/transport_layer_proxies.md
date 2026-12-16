@@ -25,13 +25,39 @@ Manages a transport_layer_proxies resource.
 ### Optional
 
 - `description` (String)
-- `firewalls` (String) JSON-encoded value (use jsonencode).
+- `firewalls` (Attributes List) (see [below for nested schema](#nestedatt--firewalls))
 - `ip` (String)
 - `port` (Number)
-- `servers` (String) JSON-encoded value (use jsonencode).
+- `servers` (Attributes List) (see [below for nested schema](#nestedatt--servers))
 
 ### Read-Only
 
 - `created_at` (String)
 - `id` (String) The ID of this resource.
+
+<a id="nestedatt--firewalls"></a>
+### Nested Schema for `firewalls`
+
+Optional:
+
+- `access` (String)
+- `active` (Boolean)
+- `description` (String)
+- `match` (String)
+- `name` (String)
+- `type` (String)
+
+
+<a id="nestedatt--servers"></a>
+### Nested Schema for `servers`
+
+Optional:
+
+- `address` (String)
+- `check` (String)
+- `fall` (Number)
+- `inter` (Number)
+- `port` (Number)
+- `rise` (Number)
+- `weight` (Number)
 

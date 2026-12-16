@@ -14,6 +14,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
@@ -271,6 +272,169 @@ func JSONString(cur types.String, v interface{}) types.String {
 		}
 	}
 	return types.StringValue(string(b))
+}
+
+// Paths names typed-value children by dotted path (list levels skipped).
+type Paths struct {
+	JSON      []string // jsonencode text, sent as the JSON it encodes
+	WriteOnly []string // never returned by a read; state keeps the configured value
+}
+
+// ToAPI converts a typed (list/object) attribute value into its JSON request form.
+// Null and unknown object children are omitted, so the API applies its defaults.
+func ToAPI(v attr.Value, p Paths) (interface{}, error) {
+	return toAPI(v, "", p.JSON)
+}
+
+func toAPI(v attr.Value, path string, jsonPaths []string) (interface{}, error) {
+	if v.IsNull() || v.IsUnknown() {
+		return nil, nil
+	}
+	switch x := v.(type) {
+	case types.String:
+		if slices.Contains(jsonPaths, path) {
+			var raw json.RawMessage
+			if err := json.Unmarshal([]byte(x.ValueString()), &raw); err != nil {
+				return nil, fmt.Errorf("%s: invalid JSON: %w", path, err)
+			}
+			return raw, nil
+		}
+		return x.ValueString(), nil
+	case types.Int64:
+		return x.ValueInt64(), nil
+	case types.Float64:
+		return x.ValueFloat64(), nil
+	case types.Bool:
+		return x.ValueBool(), nil
+	case types.List:
+		out := make([]interface{}, 0, len(x.Elements()))
+		for _, e := range x.Elements() {
+			ev, err := toAPI(e, path, jsonPaths)
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, ev)
+		}
+		return out, nil
+	case types.Object:
+		out := map[string]interface{}{}
+		for k, e := range x.Attributes() {
+			if e.IsNull() || e.IsUnknown() {
+				continue
+			}
+			ev, err := toAPI(e, joinPath(path, k), jsonPaths)
+			if err != nil {
+				return nil, err
+			}
+			out[k] = ev
+		}
+		return out, nil
+	}
+	return nil, fmt.Errorf("unsupported value type %T", v)
+}
+
+// FromAPI maps an API value (as decoded by DecodeObject) to a value of type t,
+// taking only the children t declares: keys the server adds (ids, timestamps)
+// cannot cause drift. A missing or null value is null, unless keep is set and cur
+// holds a known value at that place, which is then kept (see FromReadMap's
+// keepConfigured). Strings at p.JSON keep cur when it encodes the same JSON;
+// p.WriteOnly values always keep cur.
+func FromAPI(t attr.Type, cur attr.Value, v interface{}, keep bool, p Paths) attr.Value {
+	return fromAPI(t, cur, v, keep, "", p)
+}
+
+func fromAPI(t attr.Type, cur attr.Value, v interface{}, keep bool, path string, p Paths) attr.Value {
+	jsonPaths := p.JSON
+	known := cur != nil && !cur.IsNull() && !cur.IsUnknown()
+	if known && slices.Contains(p.WriteOnly, path) {
+		return cur
+	}
+	if keep && known {
+		// Kept values may still hold unknown children (unset Optional+Computed
+		// ones); they are resolved below instead of reaching state.
+		switch c := cur.(type) {
+		case types.List:
+			if v == nil {
+				v = make([]interface{}, len(c.Elements()))
+			}
+		case types.Object:
+			if v == nil {
+				v = map[string]interface{}{}
+			}
+		default:
+			// A known scalar was set by config: keep it, the server may normalize it.
+			return cur
+		}
+	}
+	switch tt := t.(type) {
+	case types.ListType:
+		vs, ok := v.([]interface{})
+		if !ok {
+			return types.ListNull(tt.ElemType)
+		}
+		var curElems []attr.Value
+		if c, ok := cur.(types.List); ok {
+			curElems = c.Elements()
+		}
+		elems := make([]attr.Value, len(vs))
+		for i, e := range vs {
+			var ce attr.Value
+			if i < len(curElems) {
+				ce = curElems[i]
+			}
+			elems[i] = fromAPI(tt.ElemType, ce, e, keep, path, p)
+		}
+		return types.ListValueMust(tt.ElemType, elems)
+	case types.ObjectType:
+		obj, ok := v.(map[string]interface{})
+		if !ok {
+			return types.ObjectNull(tt.AttrTypes)
+		}
+		var curAttrs map[string]attr.Value
+		if c, ok := cur.(types.Object); ok {
+			curAttrs = c.Attributes()
+		}
+		attrs := make(map[string]attr.Value, len(tt.AttrTypes))
+		for k, ct := range tt.AttrTypes {
+			attrs[k] = fromAPI(ct, curAttrs[k], obj[k], keep, joinPath(path, k), p)
+		}
+		return types.ObjectValueMust(tt.AttrTypes, attrs)
+	}
+	switch {
+	case t.Equal(types.Int64Type):
+		if n, ok := Int64(v); ok {
+			return types.Int64Value(n)
+		}
+		return types.Int64Null()
+	case t.Equal(types.Float64Type):
+		if n, ok := Float64(v); ok {
+			return types.Float64Value(n)
+		}
+		return types.Float64Null()
+	case t.Equal(types.BoolType):
+		if b, ok := v.(bool); ok {
+			return types.BoolValue(b)
+		}
+		return types.BoolNull()
+	}
+	if slices.Contains(jsonPaths, path) {
+		c, _ := cur.(types.String)
+		return JSONString(c, v)
+	}
+	switch s := v.(type) {
+	case string:
+		return types.StringValue(s)
+	case json.Number:
+		return types.StringValue(s.String())
+	}
+	return types.StringNull()
+}
+
+func joinPath(path, k string) string {
+	if path == "" {
+		return k
+	}
+	return path + "." + k
 }
 
 // DecodeOne decodes a response holding one object, or an array of exactly one,

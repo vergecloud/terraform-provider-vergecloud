@@ -1,8 +1,8 @@
 package rate_limit
 
 import (
-	"encoding/json"
 	"fmt"
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sources/cdn/client"
@@ -15,13 +15,13 @@ type RateLimitingRulesModel struct {
 	IsEnabled      types.Bool   `tfsdk:"is_enabled"`
 	UrlPattern     types.String `tfsdk:"url_pattern"`
 	Description    types.String `tfsdk:"description"`
-	ExcludeSources types.String `tfsdk:"exclude_sources"`
+	ExcludeSources types.List   `tfsdk:"exclude_sources"`
 	Rate           types.Int64  `tfsdk:"rate"`
 	Burst          types.Int64  `tfsdk:"burst"`
 	BlockDuration  types.Int64  `tfsdk:"block_duration"`
 	TimeDuration   types.Int64  `tfsdk:"time_duration"`
-	AllowedMethods types.String `tfsdk:"allowed_methods"`
-	ActionDetails  types.String `tfsdk:"action_details"`
+	AllowedMethods types.List   `tfsdk:"allowed_methods"`
+	ActionDetails  types.Object `tfsdk:"action_details"`
 	Domain         types.String `tfsdk:"domain"`
 }
 
@@ -42,9 +42,9 @@ func (m *RateLimitingRulesModel) ToBody() (map[string]interface{}, error) {
 		out["description"] = m.Description.ValueString()
 	}
 	if !m.ExcludeSources.IsNull() && !m.ExcludeSources.IsUnknown() {
-		var v json.RawMessage
-		if err := json.Unmarshal([]byte(m.ExcludeSources.ValueString()), &v); err != nil {
-			return nil, fmt.Errorf("exclude_sources: invalid JSON: %w", err)
+		v, err := client.ToAPI(m.ExcludeSources, client.Paths{})
+		if err != nil {
+			return nil, fmt.Errorf("exclude_sources: %w", err)
 		}
 		out["exclude_sources"] = v
 	}
@@ -61,16 +61,16 @@ func (m *RateLimitingRulesModel) ToBody() (map[string]interface{}, error) {
 		out["time_duration"] = m.TimeDuration.ValueInt64()
 	}
 	if !m.AllowedMethods.IsNull() && !m.AllowedMethods.IsUnknown() {
-		var v json.RawMessage
-		if err := json.Unmarshal([]byte(m.AllowedMethods.ValueString()), &v); err != nil {
-			return nil, fmt.Errorf("allowed_methods: invalid JSON: %w", err)
+		v, err := client.ToAPI(m.AllowedMethods, client.Paths{})
+		if err != nil {
+			return nil, fmt.Errorf("allowed_methods: %w", err)
 		}
 		out["allowed_methods"] = v
 	}
 	if !m.ActionDetails.IsNull() && !m.ActionDetails.IsUnknown() {
-		var v json.RawMessage
-		if err := json.Unmarshal([]byte(m.ActionDetails.ValueString()), &v); err != nil {
-			return nil, fmt.Errorf("action_details: invalid JSON: %w", err)
+		v, err := client.ToAPI(m.ActionDetails, client.Paths{})
+		if err != nil {
+			return nil, fmt.Errorf("action_details: %w", err)
 		}
 		out["action_details"] = v
 	}
@@ -106,17 +106,8 @@ func (m *RateLimitingRulesModel) FromMap(c map[string]interface{}) {
 	} else if m.Description.IsUnknown() {
 		m.Description = types.StringNull()
 	}
-	if v, ok := c["exclude_sources"]; ok {
-		if m.ExcludeSources.IsNull() || m.ExcludeSources.IsUnknown() {
-			if b, err := json.Marshal(v); err == nil {
-				m.ExcludeSources = types.StringValue(string(b))
-			}
-		}
-	} else if m.ExcludeSources.IsUnknown() {
-		// No value can be derived for a computed attribute the response omits;
-		// leaving it unknown would fail the apply if no read refresh follows.
-		m.ExcludeSources = types.StringNull()
-	}
+	// Known configured values win; only unknown (unset) ones take the response's.
+	m.ExcludeSources = client.FromAPI(types.ListType{ElemType: types.StringType}, m.ExcludeSources, c["exclude_sources"], true, client.Paths{}).(types.List)
 	if v, ok := client.Int64(c["rate"]); ok {
 		m.Rate = types.Int64Value(v)
 	} else if m.Rate.IsUnknown() {
@@ -137,28 +128,14 @@ func (m *RateLimitingRulesModel) FromMap(c map[string]interface{}) {
 	} else if m.TimeDuration.IsUnknown() {
 		m.TimeDuration = types.Int64Null()
 	}
-	if v, ok := c["allowed_methods"]; ok {
-		if m.AllowedMethods.IsNull() || m.AllowedMethods.IsUnknown() {
-			if b, err := json.Marshal(v); err == nil {
-				m.AllowedMethods = types.StringValue(string(b))
-			}
-		}
-	} else if m.AllowedMethods.IsUnknown() {
-		// No value can be derived for a computed attribute the response omits;
-		// leaving it unknown would fail the apply if no read refresh follows.
-		m.AllowedMethods = types.StringNull()
-	}
-	if v, ok := c["action_details"]; ok {
-		if m.ActionDetails.IsNull() || m.ActionDetails.IsUnknown() {
-			if b, err := json.Marshal(v); err == nil {
-				m.ActionDetails = types.StringValue(string(b))
-			}
-		}
-	} else if m.ActionDetails.IsUnknown() {
-		// No value can be derived for a computed attribute the response omits;
-		// leaving it unknown would fail the apply if no read refresh follows.
-		m.ActionDetails = types.StringNull()
-	}
+	// Known configured values win; only unknown (unset) ones take the response's.
+	m.AllowedMethods = client.FromAPI(types.ListType{ElemType: types.StringType}, m.AllowedMethods, c["allowed_methods"], true, client.Paths{}).(types.List)
+	// Known configured values win; only unknown (unset) ones take the response's.
+	m.ActionDetails = client.FromAPI(types.ObjectType{AttrTypes: map[string]attr.Type{
+		"mode":       types.Int64Type,
+		"ttl":        types.Int64Type,
+		"https_only": types.BoolType,
+	}}, m.ActionDetails, c["action_details"], true, client.Paths{}).(types.Object)
 }
 
 // FromReadMap applies an authoritative GET response: every attribute the API
@@ -190,13 +167,7 @@ func (m *RateLimitingRulesModel) FromReadMap(c map[string]interface{}, keepConfi
 	} else if !keepConfigured || m.Description.IsUnknown() {
 		m.Description = types.StringNull()
 	}
-	if keepConfigured && !m.ExcludeSources.IsNull() && !m.ExcludeSources.IsUnknown() {
-		// Configured JSON kept verbatim; replacing it with the server's
-		// normalised form would produce a permanent diff.
-	} else {
-		// Equivalent JSON keeps the current value; a genuinely different one shows as drift.
-		m.ExcludeSources = client.JSONString(m.ExcludeSources, c["exclude_sources"])
-	}
+	m.ExcludeSources = client.FromAPI(types.ListType{ElemType: types.StringType}, m.ExcludeSources, c["exclude_sources"], keepConfigured, client.Paths{}).(types.List)
 	if v, ok := client.Int64(c["rate"]); ok {
 		m.Rate = types.Int64Value(v)
 	} else if !keepConfigured || m.Rate.IsUnknown() {
@@ -217,18 +188,10 @@ func (m *RateLimitingRulesModel) FromReadMap(c map[string]interface{}, keepConfi
 	} else if !keepConfigured || m.TimeDuration.IsUnknown() {
 		m.TimeDuration = types.Int64Null()
 	}
-	if keepConfigured && !m.AllowedMethods.IsNull() && !m.AllowedMethods.IsUnknown() {
-		// Configured JSON kept verbatim; replacing it with the server's
-		// normalised form would produce a permanent diff.
-	} else {
-		// Equivalent JSON keeps the current value; a genuinely different one shows as drift.
-		m.AllowedMethods = client.JSONString(m.AllowedMethods, c["allowed_methods"])
-	}
-	if keepConfigured && !m.ActionDetails.IsNull() && !m.ActionDetails.IsUnknown() {
-		// Configured JSON kept verbatim; replacing it with the server's
-		// normalised form would produce a permanent diff.
-	} else {
-		// Equivalent JSON keeps the current value; a genuinely different one shows as drift.
-		m.ActionDetails = client.JSONString(m.ActionDetails, c["action_details"])
-	}
+	m.AllowedMethods = client.FromAPI(types.ListType{ElemType: types.StringType}, m.AllowedMethods, c["allowed_methods"], keepConfigured, client.Paths{}).(types.List)
+	m.ActionDetails = client.FromAPI(types.ObjectType{AttrTypes: map[string]attr.Type{
+		"mode":       types.Int64Type,
+		"ttl":        types.Int64Type,
+		"https_only": types.BoolType,
+	}}, m.ActionDetails, c["action_details"], keepConfigured, client.Paths{}).(types.Object)
 }

@@ -11,6 +11,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sources/cdn/client"
@@ -60,10 +61,12 @@ func (r *ActiveHealthCheckResource) Schema(_ context.Context, _ resource.SchemaR
 				Optional:    true,
 				Description: "",
 			},
-			"upstreams": schema.StringAttribute{
+			"upstreams": schema.ListAttribute{
 				Computed:    true,
 				Optional:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+				ElementType: types.StringType,
+
+				Description: "",
 			},
 			"interval": schema.Int64Attribute{
 				Computed:    true,
@@ -90,10 +93,18 @@ func (r *ActiveHealthCheckResource) Schema(_ context.Context, _ resource.SchemaR
 				Optional:    true,
 				Description: "Number of immediate retries in case of a timeout",
 			},
-			"zones": schema.StringAttribute{
-				Computed:    true,
-				Optional:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+			"zones": schema.ListNestedAttribute{
+				Computed: true,
+				Optional: true,
+				NestedObject: schema.NestedAttributeObject{
+					Attributes: map[string]schema.Attribute{
+						"id":               schema.StringAttribute{Optional: true, Computed: true},
+						"name":             schema.StringAttribute{Optional: true, Computed: true},
+						"monitoring_level": schema.StringAttribute{Optional: true, Computed: true},
+					},
+				},
+
+				Description: "",
 			},
 			"monitoring_updated_at": schema.StringAttribute{
 				Computed:    true,

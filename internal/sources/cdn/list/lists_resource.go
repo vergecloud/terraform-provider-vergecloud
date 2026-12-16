@@ -8,6 +8,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/listplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
@@ -40,29 +41,40 @@ func (r *ListsResource) Schema(_ context.Context, _ resource.SchemaRequest, resp
 				Description:   "",
 			},
 			"name": schema.StringAttribute{
-				Required:    true,
-				Description: "",
+				Required:      true,
+				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "",
 			},
 			"description": schema.StringAttribute{
-				Computed:    true,
-				Optional:    true,
-				Description: "",
+				Computed:      true,
+				Optional:      true,
+				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "",
 			},
 			"namespace": schema.StringAttribute{
 				Computed:    true,
 				Description: "",
 			},
 			"type": schema.StringAttribute{
-				Required:    true,
-				Description: "",
+				Required:      true,
+				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "",
 			},
 			"scope": schema.StringAttribute{
 				Computed:    true,
 				Description: "",
 			},
-			"values": schema.StringAttribute{
-				Required:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+			"values": schema.ListNestedAttribute{
+				Required:      true,
+				PlanModifiers: []planmodifier.List{listplanmodifier.RequiresReplace()},
+				NestedObject: schema.NestedAttributeObject{
+					Attributes: map[string]schema.Attribute{
+						"value": schema.StringAttribute{Optional: true, Computed: true},
+						"desc":  schema.StringAttribute{Optional: true, Computed: true},
+					},
+				},
+
+				Description: "",
 			},
 			"allowed_plans": schema.StringAttribute{
 				Computed:    true,
@@ -189,13 +201,9 @@ func (r *ListsResource) refresh(ctx context.Context, m *ListsModel) error {
 }
 
 func (r *ListsResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
-	// No update endpoint available; persist the planned values into state.
-	var plan ListsModel
-	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
-	if resp.Diagnostics.HasError() {
-		return
-	}
-	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
+	// Every configurable attribute requires replacement, so this is never planned;
+	// saving the plan would record changes the API never received.
+	resp.Diagnostics.AddError("Not Supported", "lists has no update endpoint; changes require replacement")
 }
 
 func (r *ListsResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {

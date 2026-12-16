@@ -7,6 +7,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/listplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
@@ -33,10 +34,18 @@ func (r *ListsItemsResource) Schema(_ context.Context, _ resource.SchemaRequest,
 	resp.Schema = schema.Schema{
 		Description: "Manages a lists_items resource.",
 		Attributes: map[string]schema.Attribute{
-			"values": schema.StringAttribute{
-				Computed:    true,
-				Optional:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+			"values": schema.ListNestedAttribute{
+				Computed:      true,
+				Optional:      true,
+				PlanModifiers: []planmodifier.List{listplanmodifier.RequiresReplace()},
+				NestedObject: schema.NestedAttributeObject{
+					Attributes: map[string]schema.Attribute{
+						"value": schema.StringAttribute{Optional: true, Computed: true},
+						"desc":  schema.StringAttribute{Optional: true, Computed: true},
+					},
+				},
+
+				Description: "",
 			},
 			"message": schema.StringAttribute{
 				Computed:    true,
@@ -109,13 +118,9 @@ func (r *ListsItemsResource) Read(ctx context.Context, req resource.ReadRequest,
 }
 
 func (r *ListsItemsResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
-	// No update endpoint available; persist the planned values into state.
-	var plan ListsItemsModel
-	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
-	if resp.Diagnostics.HasError() {
-		return
-	}
-	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
+	// Every configurable attribute requires replacement, so this is never planned;
+	// saving the plan would record changes the API never received.
+	resp.Diagnostics.AddError("Not Supported", "lists_items has no update endpoint; changes require replacement")
 }
 
 func (r *ListsItemsResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {

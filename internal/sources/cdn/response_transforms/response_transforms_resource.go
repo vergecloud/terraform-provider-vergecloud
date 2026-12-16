@@ -48,9 +48,24 @@ func (r *ResponseTransformsResource) Schema(_ context.Context, _ resource.Schema
 				Optional:    true,
 				Description: "",
 			},
-			"transforms": schema.StringAttribute{
-				Required:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+			"transforms": schema.ListNestedAttribute{
+				Required: true,
+				NestedObject: schema.NestedAttributeObject{
+					Attributes: map[string]schema.Attribute{
+						"condition": schema.StringAttribute{Required: true},
+						"actions": schema.ListNestedAttribute{Required: true, NestedObject: schema.NestedAttributeObject{
+							Attributes: map[string]schema.Attribute{
+								"type":  schema.StringAttribute{Required: true},
+								"mode":  schema.StringAttribute{Required: true},
+								"key":   schema.StringAttribute{Required: true},
+								"value": schema.StringAttribute{Required: true},
+							},
+						},
+						},
+					},
+				},
+
+				Description: "",
 			},
 			"id": schema.StringAttribute{
 				Computed:      true,

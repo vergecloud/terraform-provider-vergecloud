@@ -10,6 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sources/cdn/client"
@@ -43,10 +44,19 @@ func (r *WafSettingsResource) Schema(_ context.Context, _ resource.SchemaRequest
 				Optional:    true,
 				Description: "",
 			},
-			"log_redaction": schema.StringAttribute{
-				Computed:    true,
-				Optional:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+			"log_redaction": schema.SingleNestedAttribute{
+				Computed: true,
+				Optional: true,
+				Attributes: map[string]schema.Attribute{
+					"cookies":            schema.ListAttribute{Optional: true, Computed: true, ElementType: types.StringType},
+					"headers":            schema.ListAttribute{Optional: true, Computed: true, ElementType: types.StringType},
+					"all_headers":        schema.BoolAttribute{Optional: true, Computed: true},
+					"body":               schema.BoolAttribute{Optional: true, Computed: true},
+					"records":            schema.BoolAttribute{Optional: true, Computed: true},
+					"replacement_string": schema.StringAttribute{Optional: true, Computed: true},
+				},
+
+				Description: "",
 			},
 			"packages": schema.StringAttribute{
 				Computed:    true,

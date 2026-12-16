@@ -31,10 +31,19 @@ Manages a active_health_check resource.
 - `status` (Boolean) The health-check is off or on
 - `threshold` (Number)
 - `type` (String)
-- `upstreams` (String) JSON-encoded value (use jsonencode).
-- `zones` (String) JSON-encoded value (use jsonencode).
+- `upstreams` (List of String)
+- `zones` (Attributes List) (see [below for nested schema](#nestedatt--zones))
 
 ### Read-Only
 
 - `id` (String) The ID of this resource.
+
+<a id="nestedatt--zones"></a>
+### Nested Schema for `zones`
+
+Optional:
+
+- `id` (String)
+- `monitoring_level` (String)
+- `name` (String)
 

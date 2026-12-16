@@ -19,7 +19,7 @@ Manages a response_transforms resource.
 - `domain` (String) Domain name
 - `name` (String)
 - `seq` (Number) Priority of the preset within the domain; higher values are applied first
-- `transforms` (String) JSON-encoded value (use jsonencode).
+- `transforms` (Attributes List) (see [below for nested schema](#nestedatt--transforms))
 
 ### Optional
 
@@ -30,4 +30,22 @@ Manages a response_transforms resource.
 - `created_at` (String)
 - `id` (String) The ID of this resource.
 - `updated_at` (String)
+
+<a id="nestedatt--transforms"></a>
+### Nested Schema for `transforms`
+
+Required:
+
+- `actions` (Attributes List) (see [below for nested schema](#nestedatt--transforms--actions))
+- `condition` (String)
+
+<a id="nestedatt--transforms--actions"></a>
+### Nested Schema for `transforms.actions`
+
+Required:
+
+- `key` (String)
+- `mode` (String)
+- `type` (String)
+- `value` (String)
 

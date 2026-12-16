@@ -19,7 +19,7 @@ type AccountFirewallRulesModel struct {
 	Note                types.String `tfsdk:"note"`
 	ActionDetails       types.String `tfsdk:"action_details"`
 	DomainSelectionType types.String `tfsdk:"domain_selection_type"`
-	DomainIds           types.String `tfsdk:"domain_ids"`
+	DomainIds           types.List   `tfsdk:"domain_ids"`
 }
 
 // ToBody builds the JSON request body; `value` is decoded from its JSON string.
@@ -55,9 +55,9 @@ func (m *AccountFirewallRulesModel) ToBody() (map[string]interface{}, error) {
 		out["domain_selection_type"] = m.DomainSelectionType.ValueString()
 	}
 	if !m.DomainIds.IsNull() && !m.DomainIds.IsUnknown() {
-		var v json.RawMessage
-		if err := json.Unmarshal([]byte(m.DomainIds.ValueString()), &v); err != nil {
-			return nil, fmt.Errorf("domain_ids: invalid JSON: %w", err)
+		v, err := client.ToAPI(m.DomainIds, client.Paths{})
+		if err != nil {
+			return nil, fmt.Errorf("domain_ids: %w", err)
 		}
 		out["domain_ids"] = v
 	}
@@ -119,17 +119,8 @@ func (m *AccountFirewallRulesModel) FromMap(c map[string]interface{}) {
 	} else if m.DomainSelectionType.IsUnknown() {
 		m.DomainSelectionType = types.StringNull()
 	}
-	if v, ok := c["domain_ids"]; ok {
-		if m.DomainIds.IsNull() || m.DomainIds.IsUnknown() {
-			if b, err := json.Marshal(v); err == nil {
-				m.DomainIds = types.StringValue(string(b))
-			}
-		}
-	} else if m.DomainIds.IsUnknown() {
-		// No value can be derived for a computed attribute the response omits;
-		// leaving it unknown would fail the apply if no read refresh follows.
-		m.DomainIds = types.StringNull()
-	}
+	// Known configured values win; only unknown (unset) ones take the response's.
+	m.DomainIds = client.FromAPI(types.ListType{ElemType: types.StringType}, m.DomainIds, c["domain_ids"], true, client.Paths{}).(types.List)
 }
 
 // FromReadMap applies an authoritative GET response: every attribute the API

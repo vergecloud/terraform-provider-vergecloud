@@ -20,6 +20,6 @@ Fetches a acceleration data source.
 
 ### Read-Only
 
-- `extensions` (String) JSON-encoded value (use jsonencode).
+- `extensions` (List of String)
 - `status` (String)
 

@@ -1,8 +1,8 @@
 package customer_domains
 
 import (
-	"encoding/json"
 	"fmt"
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sources/cdn/client"
@@ -13,7 +13,7 @@ type CustomerDomainsModel struct {
 	Domain                types.String `tfsdk:"domain"`
 	Upstream              types.String `tfsdk:"upstream"`
 	Protocol              types.String `tfsdk:"protocol"`
-	Ssl                   types.String `tfsdk:"ssl"`
+	Ssl                   types.Object `tfsdk:"ssl"`
 	Id                    types.String `tfsdk:"id"`
 	Name                  types.String `tfsdk:"name"`
 	Status                types.String `tfsdk:"status"`
@@ -39,9 +39,9 @@ func (m *CustomerDomainsModel) ToBody() (map[string]interface{}, error) {
 		out["protocol"] = m.Protocol.ValueString()
 	}
 	if !m.Ssl.IsNull() && !m.Ssl.IsUnknown() {
-		var v json.RawMessage
-		if err := json.Unmarshal([]byte(m.Ssl.ValueString()), &v); err != nil {
-			return nil, fmt.Errorf("ssl: invalid JSON: %w", err)
+		v, err := client.ToAPI(m.Ssl, client.Paths{})
+		if err != nil {
+			return nil, fmt.Errorf("ssl: %w", err)
 		}
 		out["ssl"] = v
 	}
@@ -67,17 +67,20 @@ func (m *CustomerDomainsModel) FromMap(c map[string]interface{}) {
 	} else if m.Protocol.IsUnknown() {
 		m.Protocol = types.StringNull()
 	}
-	if v, ok := c["ssl"]; ok {
-		if m.Ssl.IsNull() || m.Ssl.IsUnknown() {
-			if b, err := json.Marshal(v); err == nil {
-				m.Ssl = types.StringValue(string(b))
-			}
-		}
-	} else if m.Ssl.IsUnknown() {
-		// No value can be derived for a computed attribute the response omits;
-		// leaving it unknown would fail the apply if no read refresh follows.
-		m.Ssl = types.StringNull()
-	}
+	// Known configured values win; only unknown (unset) ones take the response's.
+	m.Ssl = client.FromAPI(types.ObjectType{AttrTypes: map[string]attr.Type{
+		"ssl_status":           types.BoolType,
+		"fingerprint_status":   types.BoolType,
+		"hsts_status":          types.BoolType,
+		"hsts_subdomain":       types.BoolType,
+		"hsts_preload":         types.BoolType,
+		"https_redirect":       types.BoolType,
+		"replace_http":         types.BoolType,
+		"quic_status":          types.BoolType,
+		"tls_version":          types.StringType,
+		"hsts_max_age":         types.StringType,
+		"certificate_key_type": types.StringType,
+	}}, m.Ssl, c["ssl"], true, client.Paths{}).(types.Object)
 	if v, ok := c["id"].(string); ok {
 		m.Id = types.StringValue(v)
 	} else if m.Id.IsUnknown() {
@@ -144,13 +147,19 @@ func (m *CustomerDomainsModel) FromReadMap(c map[string]interface{}, keepConfigu
 	} else if !keepConfigured || m.Protocol.IsUnknown() {
 		m.Protocol = types.StringNull()
 	}
-	if keepConfigured && !m.Ssl.IsNull() && !m.Ssl.IsUnknown() {
-		// Configured JSON kept verbatim; replacing it with the server's
-		// normalised form would produce a permanent diff.
-	} else {
-		// Equivalent JSON keeps the current value; a genuinely different one shows as drift.
-		m.Ssl = client.JSONString(m.Ssl, c["ssl"])
-	}
+	m.Ssl = client.FromAPI(types.ObjectType{AttrTypes: map[string]attr.Type{
+		"ssl_status":           types.BoolType,
+		"fingerprint_status":   types.BoolType,
+		"hsts_status":          types.BoolType,
+		"hsts_subdomain":       types.BoolType,
+		"hsts_preload":         types.BoolType,
+		"https_redirect":       types.BoolType,
+		"replace_http":         types.BoolType,
+		"quic_status":          types.BoolType,
+		"tls_version":          types.StringType,
+		"hsts_max_age":         types.StringType,
+		"certificate_key_type": types.StringType,
+	}}, m.Ssl, c["ssl"], keepConfigured, client.Paths{}).(types.Object)
 	if v, ok := c["name"].(string); ok {
 		m.Name = types.StringValue(v)
 	} else if !keepConfigured || m.Name.IsUnknown() {

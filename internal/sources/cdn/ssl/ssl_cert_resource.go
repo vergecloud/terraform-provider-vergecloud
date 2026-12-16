@@ -36,14 +36,16 @@ func (r *SslCertResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 		Description: "Manages a ssl_cert resource.",
 		Attributes: map[string]schema.Attribute{
 			"certificate": schema.StringAttribute{
-				Required:    true,
-				Sensitive:   true,
-				Description: "",
+				Required:      true,
+				Sensitive:     true,
+				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "",
 			},
 			"private_key": schema.StringAttribute{
-				Required:    true,
-				Sensitive:   true,
-				Description: "",
+				Required:      true,
+				Sensitive:     true,
+				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "",
 			},
 			"id": schema.StringAttribute{
 				Computed:      true,
@@ -200,13 +202,9 @@ func (r *SslCertResource) refresh(ctx context.Context, m *SslCertModel) error {
 }
 
 func (r *SslCertResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
-	// No update endpoint available; persist the planned values into state.
-	var plan SslCertModel
-	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
-	if resp.Diagnostics.HasError() {
-		return
-	}
-	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
+	// Every configurable attribute requires replacement, so this is never planned;
+	// saving the plan would record changes the API never received.
+	resp.Diagnostics.AddError("Not Supported", "ssl_cert has no update endpoint; changes require replacement")
 }
 
 func (r *SslCertResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {

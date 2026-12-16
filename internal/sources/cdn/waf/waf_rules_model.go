@@ -1,8 +1,8 @@
 package waf
 
 import (
-	"encoding/json"
 	"fmt"
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sources/cdn/client"
@@ -12,11 +12,11 @@ import (
 type WafRulesModel struct {
 	Id          types.String `tfsdk:"id"`
 	UrlPattern  types.String `tfsdk:"url_pattern"`
-	Sources     types.String `tfsdk:"sources"`
+	Sources     types.List   `tfsdk:"sources"`
 	Action      types.String `tfsdk:"action"`
 	Description types.String `tfsdk:"description"`
 	IsEnabled   types.Bool   `tfsdk:"is_enabled"`
-	Exceptions  types.String `tfsdk:"exceptions"`
+	Exceptions  types.List   `tfsdk:"exceptions"`
 	Domain      types.String `tfsdk:"domain"`
 }
 
@@ -28,9 +28,9 @@ func (m *WafRulesModel) ToBody() (map[string]interface{}, error) {
 		out["url_pattern"] = m.UrlPattern.ValueString()
 	}
 	if !m.Sources.IsNull() && !m.Sources.IsUnknown() {
-		var v json.RawMessage
-		if err := json.Unmarshal([]byte(m.Sources.ValueString()), &v); err != nil {
-			return nil, fmt.Errorf("sources: invalid JSON: %w", err)
+		v, err := client.ToAPI(m.Sources, client.Paths{})
+		if err != nil {
+			return nil, fmt.Errorf("sources: %w", err)
 		}
 		out["sources"] = v
 	}
@@ -44,9 +44,9 @@ func (m *WafRulesModel) ToBody() (map[string]interface{}, error) {
 		out["is_enabled"] = m.IsEnabled.ValueBool()
 	}
 	if !m.Exceptions.IsNull() && !m.Exceptions.IsUnknown() {
-		var v json.RawMessage
-		if err := json.Unmarshal([]byte(m.Exceptions.ValueString()), &v); err != nil {
-			return nil, fmt.Errorf("exceptions: invalid JSON: %w", err)
+		v, err := client.ToAPI(m.Exceptions, client.Paths{})
+		if err != nil {
+			return nil, fmt.Errorf("exceptions: %w", err)
 		}
 		out["exceptions"] = v
 	}
@@ -67,17 +67,8 @@ func (m *WafRulesModel) FromMap(c map[string]interface{}) {
 	} else if m.UrlPattern.IsUnknown() {
 		m.UrlPattern = types.StringNull()
 	}
-	if v, ok := c["sources"]; ok {
-		if m.Sources.IsNull() || m.Sources.IsUnknown() {
-			if b, err := json.Marshal(v); err == nil {
-				m.Sources = types.StringValue(string(b))
-			}
-		}
-	} else if m.Sources.IsUnknown() {
-		// No value can be derived for a computed attribute the response omits;
-		// leaving it unknown would fail the apply if no read refresh follows.
-		m.Sources = types.StringNull()
-	}
+	// Known configured values win; only unknown (unset) ones take the response's.
+	m.Sources = client.FromAPI(types.ListType{ElemType: types.StringType}, m.Sources, c["sources"], true, client.Paths{}).(types.List)
 	if v, ok := c["action"].(string); ok {
 		m.Action = types.StringValue(v)
 	} else if m.Action.IsUnknown() {
@@ -93,17 +84,13 @@ func (m *WafRulesModel) FromMap(c map[string]interface{}) {
 	} else if m.IsEnabled.IsUnknown() {
 		m.IsEnabled = types.BoolNull()
 	}
-	if v, ok := c["exceptions"]; ok {
-		if m.Exceptions.IsNull() || m.Exceptions.IsUnknown() {
-			if b, err := json.Marshal(v); err == nil {
-				m.Exceptions = types.StringValue(string(b))
-			}
-		}
-	} else if m.Exceptions.IsUnknown() {
-		// No value can be derived for a computed attribute the response omits;
-		// leaving it unknown would fail the apply if no read refresh follows.
-		m.Exceptions = types.StringNull()
-	}
+	// Known configured values win; only unknown (unset) ones take the response's.
+	m.Exceptions = client.FromAPI(types.ListType{ElemType: types.ObjectType{AttrTypes: map[string]attr.Type{
+		"package": types.StringType,
+		"exceptions": types.ObjectType{AttrTypes: map[string]attr.Type{
+			"ids": types.ListType{ElemType: types.Int64Type},
+		}},
+	}}}, m.Exceptions, c["exceptions"], true, client.Paths{}).(types.List)
 }
 
 // FromReadMap applies an authoritative GET response: every attribute the API
@@ -120,13 +107,7 @@ func (m *WafRulesModel) FromReadMap(c map[string]interface{}, keepConfigured boo
 	} else if !keepConfigured || m.UrlPattern.IsUnknown() {
 		m.UrlPattern = types.StringNull()
 	}
-	if keepConfigured && !m.Sources.IsNull() && !m.Sources.IsUnknown() {
-		// Configured JSON kept verbatim; replacing it with the server's
-		// normalised form would produce a permanent diff.
-	} else {
-		// Equivalent JSON keeps the current value; a genuinely different one shows as drift.
-		m.Sources = client.JSONString(m.Sources, c["sources"])
-	}
+	m.Sources = client.FromAPI(types.ListType{ElemType: types.StringType}, m.Sources, c["sources"], keepConfigured, client.Paths{}).(types.List)
 	if v, ok := c["action"].(string); ok {
 		m.Action = types.StringValue(v)
 	} else if !keepConfigured || m.Action.IsUnknown() {
@@ -142,11 +123,10 @@ func (m *WafRulesModel) FromReadMap(c map[string]interface{}, keepConfigured boo
 	} else if !keepConfigured || m.IsEnabled.IsUnknown() {
 		m.IsEnabled = types.BoolNull()
 	}
-	if keepConfigured && !m.Exceptions.IsNull() && !m.Exceptions.IsUnknown() {
-		// Configured JSON kept verbatim; replacing it with the server's
-		// normalised form would produce a permanent diff.
-	} else {
-		// Equivalent JSON keeps the current value; a genuinely different one shows as drift.
-		m.Exceptions = client.JSONString(m.Exceptions, c["exceptions"])
-	}
+	m.Exceptions = client.FromAPI(types.ListType{ElemType: types.ObjectType{AttrTypes: map[string]attr.Type{
+		"package": types.StringType,
+		"exceptions": types.ObjectType{AttrTypes: map[string]attr.Type{
+			"ids": types.ListType{ElemType: types.Int64Type},
+		}},
+	}}}, m.Exceptions, c["exceptions"], keepConfigured, client.Paths{}).(types.List)
 }

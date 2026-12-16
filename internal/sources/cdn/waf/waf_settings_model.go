@@ -3,6 +3,7 @@ package waf
 import (
 	"encoding/json"
 	"fmt"
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sources/cdn/client"
@@ -12,7 +13,7 @@ import (
 type WafSettingsModel struct {
 	IsEnabled    types.Bool   `tfsdk:"is_enabled"`
 	Mode         types.String `tfsdk:"mode"`
-	LogRedaction types.String `tfsdk:"log_redaction"`
+	LogRedaction types.Object `tfsdk:"log_redaction"`
 	Packages     types.String `tfsdk:"packages"`
 	Domain       types.String `tfsdk:"domain"`
 }
@@ -25,9 +26,9 @@ func (m *WafSettingsModel) ToBody() (map[string]interface{}, error) {
 		out["mode"] = m.Mode.ValueString()
 	}
 	if !m.LogRedaction.IsNull() && !m.LogRedaction.IsUnknown() {
-		var v json.RawMessage
-		if err := json.Unmarshal([]byte(m.LogRedaction.ValueString()), &v); err != nil {
-			return nil, fmt.Errorf("log_redaction: invalid JSON: %w", err)
+		v, err := client.ToAPI(m.LogRedaction, client.Paths{})
+		if err != nil {
+			return nil, fmt.Errorf("log_redaction: %w", err)
 		}
 		out["log_redaction"] = v
 	}
@@ -48,17 +49,15 @@ func (m *WafSettingsModel) FromMap(c map[string]interface{}) {
 	} else if m.Mode.IsUnknown() {
 		m.Mode = types.StringNull()
 	}
-	if v, ok := c["log_redaction"]; ok {
-		if m.LogRedaction.IsNull() || m.LogRedaction.IsUnknown() {
-			if b, err := json.Marshal(v); err == nil {
-				m.LogRedaction = types.StringValue(string(b))
-			}
-		}
-	} else if m.LogRedaction.IsUnknown() {
-		// No value can be derived for a computed attribute the response omits;
-		// leaving it unknown would fail the apply if no read refresh follows.
-		m.LogRedaction = types.StringNull()
-	}
+	// Known configured values win; only unknown (unset) ones take the response's.
+	m.LogRedaction = client.FromAPI(types.ObjectType{AttrTypes: map[string]attr.Type{
+		"cookies":            types.ListType{ElemType: types.StringType},
+		"headers":            types.ListType{ElemType: types.StringType},
+		"all_headers":        types.BoolType,
+		"body":               types.BoolType,
+		"records":            types.BoolType,
+		"replacement_string": types.StringType,
+	}}, m.LogRedaction, c["log_redaction"], true, client.Paths{}).(types.Object)
 	if v, ok := c["packages"]; ok {
 		if m.Packages.IsNull() || m.Packages.IsUnknown() {
 			if b, err := json.Marshal(v); err == nil {
@@ -91,13 +90,14 @@ func (m *WafSettingsModel) FromReadMap(c map[string]interface{}, keepConfigured 
 	} else if !keepConfigured || m.Mode.IsUnknown() {
 		m.Mode = types.StringNull()
 	}
-	if keepConfigured && !m.LogRedaction.IsNull() && !m.LogRedaction.IsUnknown() {
-		// Configured JSON kept verbatim; replacing it with the server's
-		// normalised form would produce a permanent diff.
-	} else {
-		// Equivalent JSON keeps the current value; a genuinely different one shows as drift.
-		m.LogRedaction = client.JSONString(m.LogRedaction, c["log_redaction"])
-	}
+	m.LogRedaction = client.FromAPI(types.ObjectType{AttrTypes: map[string]attr.Type{
+		"cookies":            types.ListType{ElemType: types.StringType},
+		"headers":            types.ListType{ElemType: types.StringType},
+		"all_headers":        types.BoolType,
+		"body":               types.BoolType,
+		"records":            types.BoolType,
+		"replacement_string": types.StringType,
+	}}, m.LogRedaction, c["log_redaction"], keepConfigured, client.Paths{}).(types.Object)
 	if keepConfigured && !m.Packages.IsNull() && !m.Packages.IsUnknown() {
 		// Configured JSON kept verbatim; replacing it with the server's
 		// normalised form would produce a permanent diff.

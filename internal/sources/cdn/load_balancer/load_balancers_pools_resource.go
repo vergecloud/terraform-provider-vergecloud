@@ -11,6 +11,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sources/cdn/client"
@@ -75,20 +76,45 @@ func (r *LoadBalancersPoolsResource) Schema(_ context.Context, _ resource.Schema
 				Required:    true,
 				Description: "Try another server when the first one failed if on",
 			},
-			"next_upstream_tcp_codes": schema.StringAttribute{
-				Computed:    true,
-				Optional:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+			"next_upstream_tcp_codes": schema.SingleNestedAttribute{
+				Computed: true,
+				Optional: true,
+				Attributes: map[string]schema.Attribute{
+					"head":    schema.ListAttribute{Optional: true, Computed: true, ElementType: types.Int64Type},
+					"get":     schema.ListAttribute{Optional: true, Computed: true, ElementType: types.Int64Type},
+					"post":    schema.ListAttribute{Optional: true, Computed: true, ElementType: types.Int64Type},
+					"put":     schema.ListAttribute{Optional: true, Computed: true, ElementType: types.Int64Type},
+					"delete":  schema.ListAttribute{Optional: true, Computed: true, ElementType: types.Int64Type},
+					"options": schema.ListAttribute{Optional: true, Computed: true, ElementType: types.Int64Type},
+					"patch":   schema.ListAttribute{Optional: true, Computed: true, ElementType: types.Int64Type},
+				},
+
+				Description: "",
 			},
-			"regions": schema.StringAttribute{
+			"regions": schema.ListAttribute{
 				Computed:    true,
 				Optional:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+				ElementType: types.StringType,
+
+				Description: "",
 			},
-			"origins": schema.StringAttribute{
-				Computed:    true,
-				Optional:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+			"origins": schema.ListNestedAttribute{
+				Computed: true,
+				Optional: true,
+				NestedObject: schema.NestedAttributeObject{
+					Attributes: map[string]schema.Attribute{
+						"id":          schema.StringAttribute{Optional: true, Computed: true},
+						"name":        schema.StringAttribute{Optional: true, Computed: true},
+						"status":      schema.BoolAttribute{Optional: true, Computed: true},
+						"address":     schema.StringAttribute{Optional: true, Computed: true},
+						"port":        schema.Int64Attribute{Optional: true, Computed: true},
+						"weight":      schema.Int64Attribute{Optional: true, Computed: true},
+						"protocol":    schema.StringAttribute{Optional: true, Computed: true},
+						"host_header": schema.StringAttribute{Optional: true, Computed: true},
+					},
+				},
+
+				Description: "",
 			},
 			"monitoring_status": schema.StringAttribute{
 				Computed:    true,

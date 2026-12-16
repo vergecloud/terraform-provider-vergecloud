@@ -21,7 +21,7 @@ Manages a customer_domains resource.
 ### Optional
 
 - `protocol` (String) Optional edge-to-origin protocol. When omitted, inherits the provider domain's load balancing protocol.
-- `ssl` (String) JSON-encoded value (use jsonencode).
+- `ssl` (Attributes) (see [below for nested schema](#nestedatt--ssl))
 - `upstream` (String) Optional upstream host the customer's CNAME will target. When omitted, defaults to the provider apex. When supplied, must be either the provider apex or `<record>.<provider>` where `<record>` is a cloud-compatible DNS record (A / AAAA / CNAME / ANAME) that already exists in the provider zone.
 
 ### Read-Only
@@ -35,4 +35,21 @@ Manages a customer_domains resource.
 - `status` (String)
 - `type` (String) Always `partial` for customer domains (they use CNAME setup).
 - `updated_at` (String)
+
+<a id="nestedatt--ssl"></a>
+### Nested Schema for `ssl`
+
+Optional:
+
+- `certificate_key_type` (String)
+- `fingerprint_status` (Boolean)
+- `hsts_max_age` (String)
+- `hsts_preload` (Boolean)
+- `hsts_status` (Boolean)
+- `hsts_subdomain` (Boolean)
+- `https_redirect` (Boolean)
+- `quic_status` (Boolean)
+- `replace_http` (Boolean)
+- `ssl_status` (Boolean)
+- `tls_version` (String)
 

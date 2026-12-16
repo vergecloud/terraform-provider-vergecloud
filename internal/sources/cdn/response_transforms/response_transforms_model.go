@@ -1,8 +1,8 @@
 package response_transforms
 
 import (
-	"encoding/json"
 	"fmt"
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sources/cdn/client"
@@ -13,7 +13,7 @@ type ResponseTransformsModel struct {
 	Seq         types.Int64  `tfsdk:"seq"`
 	Name        types.String `tfsdk:"name"`
 	Description types.String `tfsdk:"description"`
-	Transforms  types.String `tfsdk:"transforms"`
+	Transforms  types.List   `tfsdk:"transforms"`
 	Id          types.String `tfsdk:"id"`
 	CreatedAt   types.String `tfsdk:"created_at"`
 	UpdatedAt   types.String `tfsdk:"updated_at"`
@@ -34,9 +34,9 @@ func (m *ResponseTransformsModel) ToBody() (map[string]interface{}, error) {
 		out["description"] = m.Description.ValueString()
 	}
 	if !m.Transforms.IsNull() && !m.Transforms.IsUnknown() {
-		var v json.RawMessage
-		if err := json.Unmarshal([]byte(m.Transforms.ValueString()), &v); err != nil {
-			return nil, fmt.Errorf("transforms: invalid JSON: %w", err)
+		v, err := client.ToAPI(m.Transforms, client.Paths{})
+		if err != nil {
+			return nil, fmt.Errorf("transforms: %w", err)
 		}
 		out["transforms"] = v
 	}
@@ -62,17 +62,16 @@ func (m *ResponseTransformsModel) FromMap(c map[string]interface{}) {
 	} else if m.Description.IsUnknown() {
 		m.Description = types.StringNull()
 	}
-	if v, ok := c["transforms"]; ok {
-		if m.Transforms.IsNull() || m.Transforms.IsUnknown() {
-			if b, err := json.Marshal(v); err == nil {
-				m.Transforms = types.StringValue(string(b))
-			}
-		}
-	} else if m.Transforms.IsUnknown() {
-		// No value can be derived for a computed attribute the response omits;
-		// leaving it unknown would fail the apply if no read refresh follows.
-		m.Transforms = types.StringNull()
-	}
+	// Known configured values win; only unknown (unset) ones take the response's.
+	m.Transforms = client.FromAPI(types.ListType{ElemType: types.ObjectType{AttrTypes: map[string]attr.Type{
+		"condition": types.StringType,
+		"actions": types.ListType{ElemType: types.ObjectType{AttrTypes: map[string]attr.Type{
+			"type":  types.StringType,
+			"mode":  types.StringType,
+			"key":   types.StringType,
+			"value": types.StringType,
+		}}},
+	}}}, m.Transforms, c["transforms"], true, client.Paths{}).(types.List)
 	if v, ok := c["id"].(string); ok {
 		m.Id = types.StringValue(v)
 	} else if m.Id.IsUnknown() {
@@ -114,13 +113,15 @@ func (m *ResponseTransformsModel) FromReadMap(c map[string]interface{}, keepConf
 	} else if !keepConfigured || m.Description.IsUnknown() {
 		m.Description = types.StringNull()
 	}
-	if keepConfigured && !m.Transforms.IsNull() && !m.Transforms.IsUnknown() {
-		// Configured JSON kept verbatim; replacing it with the server's
-		// normalised form would produce a permanent diff.
-	} else {
-		// Equivalent JSON keeps the current value; a genuinely different one shows as drift.
-		m.Transforms = client.JSONString(m.Transforms, c["transforms"])
-	}
+	m.Transforms = client.FromAPI(types.ListType{ElemType: types.ObjectType{AttrTypes: map[string]attr.Type{
+		"condition": types.StringType,
+		"actions": types.ListType{ElemType: types.ObjectType{AttrTypes: map[string]attr.Type{
+			"type":  types.StringType,
+			"mode":  types.StringType,
+			"key":   types.StringType,
+			"value": types.StringType,
+		}}},
+	}}}, m.Transforms, c["transforms"], keepConfigured, client.Paths{}).(types.List)
 	if v, ok := c["created_at"].(string); ok {
 		m.CreatedAt = types.StringValue(v)
 	} else if !keepConfigured || m.CreatedAt.IsUnknown() {

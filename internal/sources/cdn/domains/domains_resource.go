@@ -8,6 +8,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
@@ -40,14 +41,16 @@ func (r *DomainsResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 				Description:   "Name of the domain",
 			},
 			"domain_type": schema.StringAttribute{
-				Computed:    true,
-				Optional:    true,
-				Description: "If you want to register a subdomain, you can use cname setup by sending partial type",
+				Computed:      true,
+				Optional:      true,
+				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "If you want to register a subdomain, you can use cname setup by sending partial type",
 			},
 			"import_dns_records": schema.BoolAttribute{
-				Computed:    true,
-				Optional:    true,
-				Description: "If set to true, Automatically creates A records for the root (@) and www, and attempts to detect and add a wildcard (*) record based on DNS resolution.",
+				Computed:      true,
+				Optional:      true,
+				PlanModifiers: []planmodifier.Bool{boolplanmodifier.RequiresReplace()},
+				Description:   "If set to true, Automatically creates A records for the root (@) and www, and attempts to detect and add a wildcard (*) record based on DNS resolution.",
 			},
 			"id": schema.StringAttribute{
 				Computed:      true,
@@ -204,13 +207,9 @@ func (r *DomainsResource) refresh(ctx context.Context, m *DomainsModel) error {
 }
 
 func (r *DomainsResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
-	// No update endpoint available; persist the planned values into state.
-	var plan DomainsModel
-	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
-	if resp.Diagnostics.HasError() {
-		return
-	}
-	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
+	// Every configurable attribute requires replacement, so this is never planned;
+	// saving the plan would record changes the API never received.
+	resp.Diagnostics.AddError("Not Supported", "domains has no update endpoint; changes require replacement")
 }
 
 func (r *DomainsResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
