@@ -65,12 +65,28 @@ jobs:
         with:
           node-version: '24'
 
+      # semantic-release starts prereleases at beta.1; the first beta must be v1.0.0-beta.0.
+      # With no v* tag yet, a releasable commit (feat/fix/perf) on dev is tagged v1.0.0-beta.0
+      # with the dev channel note, so semantic-release continues from it (beta.1, ...).
+      - name: Bootstrap first beta
+        id: boot
+        if: github.ref_name == 'dev' && github.ref_type != 'tag'
+        run: |
+          [[ -z $(git tag --list 'v*') ]] || exit 0
+          git log -1 --format=%s | grep -qE '^(feat|fix|perf)(\(.+\))?!?:' || { echo "No releasable commit."; exit 0; }
+          tag=v1.0.0-beta.0
+          git tag "$tag" && git push origin "$tag"
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            notes --ref "semantic-release-$tag" add -f -m '{"channels":["dev"]}' HEAD
+          git push -f origin "refs/notes/semantic-release-$tag"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
       # Tag only (plugins in .releaserc.json): GoReleaser owns the GitHub release (signed Terraform assets).
       # Tags pushed with GITHUB_TOKEN do not re-trigger this workflow.
       # ponytail: semantic-release 26 needs Node >= 26.13 but the action runs on node24; bump when the action moves to node26.
       - name: Semantic Release
         id: semver
-        if: github.ref_type != 'tag'
+        if: github.ref_type != 'tag' && !steps.boot.outputs.tag
         uses: cycjimmy/semantic-release-action@v8.1.4 # no floating v8 tag upstream
         with:
           semantic_version: 25
@@ -87,8 +103,11 @@ jobs:
           PUBLISHED: ${{ steps.semver.outputs.new_release_published }}
           NEW_TAG: ${{ steps.semver.outputs.new_release_git_tag }}
           NOTES: ${{ steps.semver.outputs.new_release_notes }}
+          BOOT_TAG: ${{ steps.boot.outputs.tag }}
         run: |
-          if [[ $GITHUB_REF_TYPE == tag ]]; then
+          if [[ -n $BOOT_TAG ]]; then
+            tag=$BOOT_TAG
+          elif [[ $GITHUB_REF_TYPE == tag ]]; then
             tag=$GITHUB_REF_NAME
           elif [[ $PUBLISHED == true ]]; then
             tag=$NEW_TAG
