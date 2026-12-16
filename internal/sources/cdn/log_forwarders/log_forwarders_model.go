@@ -196,3 +196,20 @@ func (m *LogForwardersModel) FromReadMap(c map[string]interface{}, keepConfigure
 		m.Status = types.BoolNull()
 	}
 }
+
+// keepPlanned restores every value that was known in the plan after a write and its
+// refresh: Terraform requires applied values to equal planned ones. Unknown values,
+// nested ones too, take the applied value's (see client.KeepKnown).
+func (m *LogForwardersModel) keepPlanned(planned *LogForwardersModel) {
+	m.Name = client.KeepKnown(planned.Name, m.Name).(types.String)
+	m.Description = client.KeepKnown(planned.Description, m.Description).(types.String)
+	m.Type = client.KeepKnown(planned.Type, m.Type).(types.String)
+	m.ConnectionType = client.KeepKnown(planned.ConnectionType, m.ConnectionType).(types.String)
+	m.DataFormatExpr = client.KeepKnown(planned.DataFormatExpr, m.DataFormatExpr).(types.String)
+	m.DataFields = client.KeepKnown(planned.DataFields, m.DataFields).(types.String)
+	m.MaskRules = client.KeepKnown(planned.MaskRules, m.MaskRules).(types.List)
+	m.Settings = client.KeepKnown(planned.Settings, m.Settings).(types.String)
+	m.Status = client.KeepKnown(planned.Status, m.Status).(types.Bool)
+	m.Id = client.KeepKnown(planned.Id, m.Id).(types.String)
+	m.Domain = client.KeepKnown(planned.Domain, m.Domain).(types.String)
+}

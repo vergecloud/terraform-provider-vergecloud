@@ -60,3 +60,12 @@ func (m *AccelerationModel) FromReadMap(c map[string]interface{}, keepConfigured
 	}
 	m.Extensions = client.FromAPI(types.ListType{ElemType: types.StringType}, m.Extensions, c["extensions"], keepConfigured, client.Paths{}).(types.List)
 }
+
+// keepPlanned restores every value that was known in the plan after a write and its
+// refresh: Terraform requires applied values to equal planned ones. Unknown values,
+// nested ones too, take the applied value's (see client.KeepKnown).
+func (m *AccelerationModel) keepPlanned(planned *AccelerationModel) {
+	m.Status = client.KeepKnown(planned.Status, m.Status).(types.String)
+	m.Extensions = client.KeepKnown(planned.Extensions, m.Extensions).(types.List)
+	m.Domain = client.KeepKnown(planned.Domain, m.Domain).(types.String)
+}

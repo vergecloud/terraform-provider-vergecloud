@@ -167,10 +167,12 @@ func (r *ActiveHealthCheckResource) Create(ctx context.Context, req resource.Cre
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected create response", fmt.Sprintf("Could not parse the active_health_check create response: %s", decErr))
 	}
+	planned := plan
 	plan.FromMap(result)
 	if err := r.refresh(ctx, &plan); err != nil {
 		resp.Diagnostics.AddWarning("Could not refresh active_health_check", err.Error())
 	}
+	plan.keepPlanned(&planned)
 	if plan.Id.IsNull() || plan.Id.IsUnknown() {
 		resp.Diagnostics.AddError(
 			"Missing active_health_check ID",
@@ -258,10 +260,12 @@ func (r *ActiveHealthCheckResource) Update(ctx context.Context, req resource.Upd
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected update response", fmt.Sprintf("Could not parse the active_health_check update response: %s", decErr))
 	}
+	planned := plan
 	plan.FromMap(result)
 	if err := r.refresh(ctx, &plan); err != nil {
 		resp.Diagnostics.AddWarning("Could not refresh active_health_check", err.Error())
 	}
+	plan.keepPlanned(&planned)
 
 	tflog.Trace(ctx, "updated active_health_check resource")
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)

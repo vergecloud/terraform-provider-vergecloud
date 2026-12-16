@@ -93,7 +93,9 @@ func (r *DomainsHostHeaderWhitelistsResource) Create(ctx context.Context, req re
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected create response", fmt.Sprintf("Could not parse the domains_host_header_whitelists create response: %s", decErr))
 	}
+	planned := plan
 	plan.FromMap(result)
+	plan.keepPlanned(&planned)
 
 	tflog.Trace(ctx, "created domains_host_header_whitelists resource")
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)

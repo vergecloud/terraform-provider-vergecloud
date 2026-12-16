@@ -261,3 +261,26 @@ func (m *SslModel) FromReadMap(c map[string]interface{}, keepConfigured bool) {
 		m.Orders = client.JSONString(m.Orders, c["orders"])
 	}
 }
+
+// keepPlanned restores every value that was known in the plan after a write and its
+// refresh: Terraform requires applied values to equal planned ones. Unknown values,
+// nested ones too, take the applied value's (see client.KeepKnown).
+func (m *SslModel) keepPlanned(planned *SslModel) {
+	m.FingerprintStatus = client.KeepKnown(planned.FingerprintStatus, m.FingerprintStatus).(types.Bool)
+	m.SslStatus = client.KeepKnown(planned.SslStatus, m.SslStatus).(types.Bool)
+	m.CertificateMode = client.KeepKnown(planned.CertificateMode, m.CertificateMode).(types.String)
+	m.TlsVersion = client.KeepKnown(planned.TlsVersion, m.TlsVersion).(types.String)
+	m.HstsStatus = client.KeepKnown(planned.HstsStatus, m.HstsStatus).(types.Bool)
+	m.QuicStatus = client.KeepKnown(planned.QuicStatus, m.QuicStatus).(types.Bool)
+	m.VerifySni = client.KeepKnown(planned.VerifySni, m.VerifySni).(types.Bool)
+	m.HstsMaxAge = client.KeepKnown(planned.HstsMaxAge, m.HstsMaxAge).(types.String)
+	m.HstsSubdomain = client.KeepKnown(planned.HstsSubdomain, m.HstsSubdomain).(types.Bool)
+	m.HstsPreload = client.KeepKnown(planned.HstsPreload, m.HstsPreload).(types.Bool)
+	m.HttpsRedirect = client.KeepKnown(planned.HttpsRedirect, m.HttpsRedirect).(types.Bool)
+	m.ReplaceHttp = client.KeepKnown(planned.ReplaceHttp, m.ReplaceHttp).(types.Bool)
+	m.CertificateKeyType = client.KeepKnown(planned.CertificateKeyType, m.CertificateKeyType).(types.String)
+	m.Certificates = client.KeepKnown(planned.Certificates, m.Certificates).(types.String)
+	m.Orders = client.KeepKnown(planned.Orders, m.Orders).(types.String)
+	m.Certificate = client.KeepKnown(planned.Certificate, m.Certificate).(types.String)
+	m.Domain = client.KeepKnown(planned.Domain, m.Domain).(types.String)
+}

@@ -133,3 +133,17 @@ func (m *ResponseTransformsModel) FromReadMap(c map[string]interface{}, keepConf
 		m.UpdatedAt = types.StringNull()
 	}
 }
+
+// keepPlanned restores every value that was known in the plan after a write and its
+// refresh: Terraform requires applied values to equal planned ones. Unknown values,
+// nested ones too, take the applied value's (see client.KeepKnown).
+func (m *ResponseTransformsModel) keepPlanned(planned *ResponseTransformsModel) {
+	m.Seq = client.KeepKnown(planned.Seq, m.Seq).(types.Int64)
+	m.Name = client.KeepKnown(planned.Name, m.Name).(types.String)
+	m.Description = client.KeepKnown(planned.Description, m.Description).(types.String)
+	m.Transforms = client.KeepKnown(planned.Transforms, m.Transforms).(types.List)
+	m.Id = client.KeepKnown(planned.Id, m.Id).(types.String)
+	m.CreatedAt = client.KeepKnown(planned.CreatedAt, m.CreatedAt).(types.String)
+	m.UpdatedAt = client.KeepKnown(planned.UpdatedAt, m.UpdatedAt).(types.String)
+	m.Domain = client.KeepKnown(planned.Domain, m.Domain).(types.String)
+}

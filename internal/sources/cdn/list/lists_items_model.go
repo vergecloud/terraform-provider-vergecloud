@@ -45,3 +45,13 @@ func (m *ListsItemsModel) FromMap(c map[string]interface{}) {
 		m.Message = types.StringNull()
 	}
 }
+
+// keepPlanned restores every value that was known in the plan after a write and its
+// refresh: Terraform requires applied values to equal planned ones. Unknown values,
+// nested ones too, take the applied value's (see client.KeepKnown).
+func (m *ListsItemsModel) keepPlanned(planned *ListsItemsModel) {
+	m.Values = client.KeepKnown(planned.Values, m.Values).(types.List)
+	m.Message = client.KeepKnown(planned.Message, m.Message).(types.String)
+	m.Id = client.KeepKnown(planned.Id, m.Id).(types.String)
+	m.ItemId = client.KeepKnown(planned.ItemId, m.ItemId).(types.String)
+}

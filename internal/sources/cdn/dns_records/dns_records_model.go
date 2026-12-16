@@ -221,3 +221,23 @@ func (m *DnsRecordsModel) FromReadMap(c map[string]interface{}, keepConfigured b
 		m.Type = types.StringNull()
 	}
 }
+
+// keepPlanned restores every value that was known in the plan after a write and its
+// refresh: Terraform requires applied values to equal planned ones. Unknown values,
+// nested ones too, take the applied value's (see client.KeepKnown).
+func (m *DnsRecordsModel) keepPlanned(planned *DnsRecordsModel) {
+	m.Id = client.KeepKnown(planned.Id, m.Id).(types.String)
+	m.Name = client.KeepKnown(planned.Name, m.Name).(types.String)
+	m.Ttl = client.KeepKnown(planned.Ttl, m.Ttl).(types.Int64)
+	m.Cloud = client.KeepKnown(planned.Cloud, m.Cloud).(types.Bool)
+	m.UpstreamHttps = client.KeepKnown(planned.UpstreamHttps, m.UpstreamHttps).(types.String)
+	m.IpFilterMode = client.KeepKnown(planned.IpFilterMode, m.IpFilterMode).(types.Object)
+	m.IsProtected = client.KeepKnown(planned.IsProtected, m.IsProtected).(types.Bool)
+	m.Usage = client.KeepKnown(planned.Usage, m.Usage).(types.String)
+	m.AdvancedLoadBalancerId = client.KeepKnown(planned.AdvancedLoadBalancerId, m.AdvancedLoadBalancerId).(types.String)
+	m.CreatedAt = client.KeepKnown(planned.CreatedAt, m.CreatedAt).(types.String)
+	m.UpdatedAt = client.KeepKnown(planned.UpdatedAt, m.UpdatedAt).(types.String)
+	m.Value = client.KeepKnown(planned.Value, m.Value).(types.String)
+	m.Type = client.KeepKnown(planned.Type, m.Type).(types.String)
+	m.Domain = client.KeepKnown(planned.Domain, m.Domain).(types.String)
+}

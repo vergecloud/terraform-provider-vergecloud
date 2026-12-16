@@ -195,3 +195,22 @@ func (m *RateLimitingRulesModel) FromReadMap(c map[string]interface{}, keepConfi
 		"https_only": types.BoolType,
 	}}, m.ActionDetails, c["action_details"], keepConfigured, client.Paths{}).(types.Object)
 }
+
+// keepPlanned restores every value that was known in the plan after a write and its
+// refresh: Terraform requires applied values to equal planned ones. Unknown values,
+// nested ones too, take the applied value's (see client.KeepKnown).
+func (m *RateLimitingRulesModel) keepPlanned(planned *RateLimitingRulesModel) {
+	m.Id = client.KeepKnown(planned.Id, m.Id).(types.String)
+	m.Action = client.KeepKnown(planned.Action, m.Action).(types.String)
+	m.IsEnabled = client.KeepKnown(planned.IsEnabled, m.IsEnabled).(types.Bool)
+	m.UrlPattern = client.KeepKnown(planned.UrlPattern, m.UrlPattern).(types.String)
+	m.Description = client.KeepKnown(planned.Description, m.Description).(types.String)
+	m.ExcludeSources = client.KeepKnown(planned.ExcludeSources, m.ExcludeSources).(types.List)
+	m.Rate = client.KeepKnown(planned.Rate, m.Rate).(types.Int64)
+	m.Burst = client.KeepKnown(planned.Burst, m.Burst).(types.Int64)
+	m.BlockDuration = client.KeepKnown(planned.BlockDuration, m.BlockDuration).(types.Int64)
+	m.TimeDuration = client.KeepKnown(planned.TimeDuration, m.TimeDuration).(types.Int64)
+	m.AllowedMethods = client.KeepKnown(planned.AllowedMethods, m.AllowedMethods).(types.List)
+	m.ActionDetails = client.KeepKnown(planned.ActionDetails, m.ActionDetails).(types.Object)
+	m.Domain = client.KeepKnown(planned.Domain, m.Domain).(types.String)
+}

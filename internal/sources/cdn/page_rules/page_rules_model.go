@@ -544,3 +544,46 @@ func (m *PageRulesModel) FromReadMap(c map[string]interface{}, keepConfigured bo
 		"url":         types.StringType,
 	}}, m.Redirect, c["redirect"], keepConfigured, client.Paths{}).(types.Object)
 }
+
+// keepPlanned restores every value that was known in the plan after a write and its
+// refresh: Terraform requires applied values to equal planned ones. Unknown values,
+// nested ones too, take the applied value's (see client.KeepKnown).
+func (m *PageRulesModel) keepPlanned(planned *PageRulesModel) {
+	m.Id = client.KeepKnown(planned.Id, m.Id).(types.String)
+	m.DomainId = client.KeepKnown(planned.DomainId, m.DomainId).(types.String)
+	m.Seq = client.KeepKnown(planned.Seq, m.Seq).(types.Int64)
+	m.IsProtected = client.KeepKnown(planned.IsProtected, m.IsProtected).(types.Bool)
+	m.Url = client.KeepKnown(planned.Url, m.Url).(types.String)
+	m.CacheLevel = client.KeepKnown(planned.CacheLevel, m.CacheLevel).(types.String)
+	m.WafStatus = client.KeepKnown(planned.WafStatus, m.WafStatus).(types.Bool)
+	m.Acceleration = client.KeepKnown(planned.Acceleration, m.Acceleration).(types.Object)
+	m.SlinkStatus = client.KeepKnown(planned.SlinkStatus, m.SlinkStatus).(types.Bool)
+	m.Status = client.KeepKnown(planned.Status, m.Status).(types.Bool)
+	m.CreatedAt = client.KeepKnown(planned.CreatedAt, m.CreatedAt).(types.String)
+	m.UpdatedAt = client.KeepKnown(planned.UpdatedAt, m.UpdatedAt).(types.String)
+	m.CacheMaxAge = client.KeepKnown(planned.CacheMaxAge, m.CacheMaxAge).(types.String)
+	m.CacheAny = client.KeepKnown(planned.CacheAny, m.CacheAny).(types.String)
+	m.CacheCookie = client.KeepKnown(planned.CacheCookie, m.CacheCookie).(types.String)
+	m.CacheByDeviceType = client.KeepKnown(planned.CacheByDeviceType, m.CacheByDeviceType).(types.Bool)
+	m.CacheArgs = client.KeepKnown(planned.CacheArgs, m.CacheArgs).(types.Bool)
+	m.CacheArg = client.KeepKnown(planned.CacheArg, m.CacheArg).(types.String)
+	m.CacheBrowser = client.KeepKnown(planned.CacheBrowser, m.CacheBrowser).(types.String)
+	m.CacheBypassOnCookie = client.KeepKnown(planned.CacheBypassOnCookie, m.CacheBypassOnCookie).(types.Bool)
+	m.CacheIgnoreVary = client.KeepKnown(planned.CacheIgnoreVary, m.CacheIgnoreVary).(types.Bool)
+	m.OriginCacheControl = client.KeepKnown(planned.OriginCacheControl, m.OriginCacheControl).(types.Bool)
+	m.CorsHeader = client.KeepKnown(planned.CorsHeader, m.CorsHeader).(types.String)
+	m.RewriteUrl = client.KeepKnown(planned.RewriteUrl, m.RewriteUrl).(types.String)
+	m.SlinkSecret = client.KeepKnown(planned.SlinkSecret, m.SlinkSecret).(types.String)
+	m.SlinkMd5 = client.KeepKnown(planned.SlinkMd5, m.SlinkMd5).(types.List)
+	m.LoadBalancer = client.KeepKnown(planned.LoadBalancer, m.LoadBalancer).(types.String)
+	m.EdgeComputeId = client.KeepKnown(planned.EdgeComputeId, m.EdgeComputeId).(types.String)
+	m.ImageResize = client.KeepKnown(planned.ImageResize, m.ImageResize).(types.Object)
+	m.SetUpstreamTimeout = client.KeepKnown(planned.SetUpstreamTimeout, m.SetUpstreamTimeout).(types.Object)
+	m.ReqCustomHeaders = client.KeepKnown(planned.ReqCustomHeaders, m.ReqCustomHeaders).(types.List)
+	m.ResCustomHeaders = client.KeepKnown(planned.ResCustomHeaders, m.ResCustomHeaders).(types.List)
+	m.ReqHideHeaders = client.KeepKnown(planned.ReqHideHeaders, m.ReqHideHeaders).(types.List)
+	m.ResHideHeaders = client.KeepKnown(planned.ResHideHeaders, m.ResHideHeaders).(types.List)
+	m.ChangeHostHeaderForCnameRecords = client.KeepKnown(planned.ChangeHostHeaderForCnameRecords, m.ChangeHostHeaderForCnameRecords).(types.String)
+	m.Redirect = client.KeepKnown(planned.Redirect, m.Redirect).(types.Object)
+	m.Domain = client.KeepKnown(planned.Domain, m.Domain).(types.String)
+}

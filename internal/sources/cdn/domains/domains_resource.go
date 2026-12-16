@@ -147,10 +147,12 @@ func (r *DomainsResource) Create(ctx context.Context, req resource.CreateRequest
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected create response", fmt.Sprintf("Could not parse the domains create response: %s", decErr))
 	}
+	planned := plan
 	plan.FromMap(result)
 	if err := r.refresh(ctx, &plan); err != nil {
 		resp.Diagnostics.AddWarning("Could not refresh domains", err.Error())
 	}
+	plan.keepPlanned(&planned)
 
 	tflog.Trace(ctx, "created domains resource")
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)

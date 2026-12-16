@@ -164,3 +164,19 @@ func (m *ListsModel) FromReadMap(c map[string]interface{}, keepConfigured bool) 
 		m.UpdatedAt = types.StringNull()
 	}
 }
+
+// keepPlanned restores every value that was known in the plan after a write and its
+// refresh: Terraform requires applied values to equal planned ones. Unknown values,
+// nested ones too, take the applied value's (see client.KeepKnown).
+func (m *ListsModel) keepPlanned(planned *ListsModel) {
+	m.Id = client.KeepKnown(planned.Id, m.Id).(types.String)
+	m.Name = client.KeepKnown(planned.Name, m.Name).(types.String)
+	m.Description = client.KeepKnown(planned.Description, m.Description).(types.String)
+	m.Namespace = client.KeepKnown(planned.Namespace, m.Namespace).(types.String)
+	m.Type = client.KeepKnown(planned.Type, m.Type).(types.String)
+	m.Scope = client.KeepKnown(planned.Scope, m.Scope).(types.String)
+	m.Values = client.KeepKnown(planned.Values, m.Values).(types.List)
+	m.AllowedPlans = client.KeepKnown(planned.AllowedPlans, m.AllowedPlans).(types.String)
+	m.CreatedAt = client.KeepKnown(planned.CreatedAt, m.CreatedAt).(types.String)
+	m.UpdatedAt = client.KeepKnown(planned.UpdatedAt, m.UpdatedAt).(types.String)
+}

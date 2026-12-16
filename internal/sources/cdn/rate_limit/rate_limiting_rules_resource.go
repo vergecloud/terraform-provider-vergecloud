@@ -154,10 +154,12 @@ func (r *RateLimitingRulesResource) Create(ctx context.Context, req resource.Cre
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected create response", fmt.Sprintf("Could not parse the rate_limiting_rules create response: %s", decErr))
 	}
+	planned := plan
 	plan.FromMap(result)
 	if err := r.refresh(ctx, &plan); err != nil {
 		resp.Diagnostics.AddWarning("Could not refresh rate_limiting_rules", err.Error())
 	}
+	plan.keepPlanned(&planned)
 	if plan.Id.IsNull() || plan.Id.IsUnknown() {
 		resp.Diagnostics.AddError(
 			"Missing rate_limiting_rules ID",
@@ -245,10 +247,12 @@ func (r *RateLimitingRulesResource) Update(ctx context.Context, req resource.Upd
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected update response", fmt.Sprintf("Could not parse the rate_limiting_rules update response: %s", decErr))
 	}
+	planned := plan
 	plan.FromMap(result)
 	if err := r.refresh(ctx, &plan); err != nil {
 		resp.Diagnostics.AddWarning("Could not refresh rate_limiting_rules", err.Error())
 	}
+	plan.keepPlanned(&planned)
 
 	tflog.Trace(ctx, "updated rate_limiting_rules resource")
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)

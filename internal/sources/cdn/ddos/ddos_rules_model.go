@@ -108,3 +108,16 @@ func (m *DdosRulesModel) FromReadMap(c map[string]interface{}, keepConfigured bo
 		m.IsEnabled = types.BoolNull()
 	}
 }
+
+// keepPlanned restores every value that was known in the plan after a write and its
+// refresh: Terraform requires applied values to equal planned ones. Unknown values,
+// nested ones too, take the applied value's (see client.KeepKnown).
+func (m *DdosRulesModel) keepPlanned(planned *DdosRulesModel) {
+	m.Id = client.KeepKnown(planned.Id, m.Id).(types.String)
+	m.UrlPattern = client.KeepKnown(planned.UrlPattern, m.UrlPattern).(types.String)
+	m.Sources = client.KeepKnown(planned.Sources, m.Sources).(types.List)
+	m.Description = client.KeepKnown(planned.Description, m.Description).(types.String)
+	m.Action = client.KeepKnown(planned.Action, m.Action).(types.String)
+	m.IsEnabled = client.KeepKnown(planned.IsEnabled, m.IsEnabled).(types.Bool)
+	m.Domain = client.KeepKnown(planned.Domain, m.Domain).(types.String)
+}

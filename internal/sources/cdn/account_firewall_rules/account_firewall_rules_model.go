@@ -170,3 +170,19 @@ func (m *AccountFirewallRulesModel) FromReadMap(c map[string]interface{}, keepCo
 		m.ActionDetails = client.JSONString(m.ActionDetails, c["action_details"])
 	}
 }
+
+// keepPlanned restores every value that was known in the plan after a write and its
+// refresh: Terraform requires applied values to equal planned ones. Unknown values,
+// nested ones too, take the applied value's (see client.KeepKnown).
+func (m *AccountFirewallRulesModel) keepPlanned(planned *AccountFirewallRulesModel) {
+	m.Id = client.KeepKnown(planned.Id, m.Id).(types.String)
+	m.Name = client.KeepKnown(planned.Name, m.Name).(types.String)
+	m.FilterExpr = client.KeepKnown(planned.FilterExpr, m.FilterExpr).(types.String)
+	m.Action = client.KeepKnown(planned.Action, m.Action).(types.String)
+	m.Priority = client.KeepKnown(planned.Priority, m.Priority).(types.Int64)
+	m.IsEnabled = client.KeepKnown(planned.IsEnabled, m.IsEnabled).(types.Bool)
+	m.Note = client.KeepKnown(planned.Note, m.Note).(types.String)
+	m.ActionDetails = client.KeepKnown(planned.ActionDetails, m.ActionDetails).(types.String)
+	m.DomainSelectionType = client.KeepKnown(planned.DomainSelectionType, m.DomainSelectionType).(types.String)
+	m.DomainIds = client.KeepKnown(planned.DomainIds, m.DomainIds).(types.List)
+}

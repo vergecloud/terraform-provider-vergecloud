@@ -201,3 +201,22 @@ func (m *CustomerDomainsModel) FromReadMap(c map[string]interface{}, keepConfigu
 		m.UpdatedAt = types.StringNull()
 	}
 }
+
+// keepPlanned restores every value that was known in the plan after a write and its
+// refresh: Terraform requires applied values to equal planned ones. Unknown values,
+// nested ones too, take the applied value's (see client.KeepKnown).
+func (m *CustomerDomainsModel) keepPlanned(planned *CustomerDomainsModel) {
+	m.Domain = client.KeepKnown(planned.Domain, m.Domain).(types.String)
+	m.Upstream = client.KeepKnown(planned.Upstream, m.Upstream).(types.String)
+	m.Protocol = client.KeepKnown(planned.Protocol, m.Protocol).(types.String)
+	m.Ssl = client.KeepKnown(planned.Ssl, m.Ssl).(types.Object)
+	m.Id = client.KeepKnown(planned.Id, m.Id).(types.String)
+	m.Name = client.KeepKnown(planned.Name, m.Name).(types.String)
+	m.Status = client.KeepKnown(planned.Status, m.Status).(types.String)
+	m.CertificateStatus = client.KeepKnown(planned.CertificateStatus, m.CertificateStatus).(types.String)
+	m.CertificateExpiryDate = client.KeepKnown(planned.CertificateExpiryDate, m.CertificateExpiryDate).(types.String)
+	m.Type = client.KeepKnown(planned.Type, m.Type).(types.String)
+	m.CnameTarget = client.KeepKnown(planned.CnameTarget, m.CnameTarget).(types.String)
+	m.CreatedAt = client.KeepKnown(planned.CreatedAt, m.CreatedAt).(types.String)
+	m.UpdatedAt = client.KeepKnown(planned.UpdatedAt, m.UpdatedAt).(types.String)
+}

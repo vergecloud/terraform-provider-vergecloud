@@ -138,10 +138,12 @@ func (r *LogForwardersResource) Create(ctx context.Context, req resource.CreateR
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected create response", fmt.Sprintf("Could not parse the log_forwarders create response: %s", decErr))
 	}
+	planned := plan
 	plan.FromMap(result)
 	if err := r.refresh(ctx, &plan); err != nil {
 		resp.Diagnostics.AddWarning("Could not refresh log_forwarders", err.Error())
 	}
+	plan.keepPlanned(&planned)
 	if plan.Id.IsNull() || plan.Id.IsUnknown() {
 		resp.Diagnostics.AddError(
 			"Missing log_forwarders ID",
@@ -229,10 +231,12 @@ func (r *LogForwardersResource) Update(ctx context.Context, req resource.UpdateR
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected update response", fmt.Sprintf("Could not parse the log_forwarders update response: %s", decErr))
 	}
+	planned := plan
 	plan.FromMap(result)
 	if err := r.refresh(ctx, &plan); err != nil {
 		resp.Diagnostics.AddWarning("Could not refresh log_forwarders", err.Error())
 	}
+	plan.keepPlanned(&planned)
 
 	tflog.Trace(ctx, "updated log_forwarders resource")
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)

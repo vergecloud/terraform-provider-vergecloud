@@ -123,10 +123,12 @@ func (r *DdosSettingsResource) Create(ctx context.Context, req resource.CreateRe
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected create response", fmt.Sprintf("Could not parse the ddos_settings create response: %s", decErr))
 	}
+	planned := plan
 	plan.FromMap(result)
 	if err := r.refresh(ctx, &plan); err != nil {
 		resp.Diagnostics.AddWarning("Could not refresh ddos_settings", err.Error())
 	}
+	plan.keepPlanned(&planned)
 
 	tflog.Trace(ctx, "created ddos_settings resource")
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
@@ -207,10 +209,12 @@ func (r *DdosSettingsResource) Update(ctx context.Context, req resource.UpdateRe
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected update response", fmt.Sprintf("Could not parse the ddos_settings update response: %s", decErr))
 	}
+	planned := plan
 	plan.FromMap(result)
 	if err := r.refresh(ctx, &plan); err != nil {
 		resp.Diagnostics.AddWarning("Could not refresh ddos_settings", err.Error())
 	}
+	plan.keepPlanned(&planned)
 
 	tflog.Trace(ctx, "updated ddos_settings resource")
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)

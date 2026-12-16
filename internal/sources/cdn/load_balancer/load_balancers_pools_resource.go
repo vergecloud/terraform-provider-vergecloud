@@ -184,10 +184,12 @@ func (r *LoadBalancersPoolsResource) Create(ctx context.Context, req resource.Cr
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected create response", fmt.Sprintf("Could not parse the load_balancers_pools create response: %s", decErr))
 	}
+	planned := plan
 	plan.FromMap(result)
 	if err := r.refresh(ctx, &plan); err != nil {
 		resp.Diagnostics.AddWarning("Could not refresh load_balancers_pools", err.Error())
 	}
+	plan.keepPlanned(&planned)
 	if plan.Id.IsNull() || plan.Id.IsUnknown() {
 		resp.Diagnostics.AddError(
 			"Missing load_balancers_pools ID",
@@ -275,10 +277,12 @@ func (r *LoadBalancersPoolsResource) Update(ctx context.Context, req resource.Up
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected update response", fmt.Sprintf("Could not parse the load_balancers_pools update response: %s", decErr))
 	}
+	planned := plan
 	plan.FromMap(result)
 	if err := r.refresh(ctx, &plan); err != nil {
 		resp.Diagnostics.AddWarning("Could not refresh load_balancers_pools", err.Error())
 	}
+	plan.keepPlanned(&planned)
 
 	tflog.Trace(ctx, "updated load_balancers_pools resource")
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)

@@ -60,3 +60,12 @@ func (m *RateLimitingSettingsModel) FromReadMap(c map[string]interface{}, keepCo
 	}
 	m.ExcludeSources = client.FromAPI(types.ListType{ElemType: types.StringType}, m.ExcludeSources, c["exclude_sources"], keepConfigured, client.Paths{}).(types.List)
 }
+
+// keepPlanned restores every value that was known in the plan after a write and its
+// refresh: Terraform requires applied values to equal planned ones. Unknown values,
+// nested ones too, take the applied value's (see client.KeepKnown).
+func (m *RateLimitingSettingsModel) keepPlanned(planned *RateLimitingSettingsModel) {
+	m.DdosDetection = client.KeepKnown(planned.DdosDetection, m.DdosDetection).(types.Bool)
+	m.ExcludeSources = client.KeepKnown(planned.ExcludeSources, m.ExcludeSources).(types.List)
+	m.Domain = client.KeepKnown(planned.Domain, m.Domain).(types.String)
+}

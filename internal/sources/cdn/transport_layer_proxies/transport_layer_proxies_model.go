@@ -211,3 +211,21 @@ func (m *TransportLayerProxiesModel) FromReadMap(c map[string]interface{}, keepC
 		m.CreatedAt = types.StringNull()
 	}
 }
+
+// keepPlanned restores every value that was known in the plan after a write and its
+// refresh: Terraform requires applied values to equal planned ones. Unknown values,
+// nested ones too, take the applied value's (see client.KeepKnown).
+func (m *TransportLayerProxiesModel) keepPlanned(planned *TransportLayerProxiesModel) {
+	m.AppName = client.KeepKnown(planned.AppName, m.AppName).(types.String)
+	m.Description = client.KeepKnown(planned.Description, m.Description).(types.String)
+	m.Domain = client.KeepKnown(planned.Domain, m.Domain).(types.String)
+	m.Ip = client.KeepKnown(planned.Ip, m.Ip).(types.String)
+	m.Port = client.KeepKnown(planned.Port, m.Port).(types.Int64)
+	m.ProxyProtocol = client.KeepKnown(planned.ProxyProtocol, m.ProxyProtocol).(types.String)
+	m.BalanceAlgorithm = client.KeepKnown(planned.BalanceAlgorithm, m.BalanceAlgorithm).(types.String)
+	m.Servers = client.KeepKnown(planned.Servers, m.Servers).(types.List)
+	m.FirewallDefaultAction = client.KeepKnown(planned.FirewallDefaultAction, m.FirewallDefaultAction).(types.String)
+	m.Firewalls = client.KeepKnown(planned.Firewalls, m.Firewalls).(types.List)
+	m.Id = client.KeepKnown(planned.Id, m.Id).(types.String)
+	m.CreatedAt = client.KeepKnown(planned.CreatedAt, m.CreatedAt).(types.String)
+}

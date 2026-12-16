@@ -126,3 +126,16 @@ func (m *DdosSettingsModel) FromReadMap(c map[string]interface{}, keepConfigured
 		"access_expose_headers": types.StringType,
 	}}, m.Preflight, c["preflight"], keepConfigured, client.Paths{}).(types.Object)
 }
+
+// keepPlanned restores every value that was known in the plan after a write and its
+// refresh: Terraform requires applied values to equal planned ones. Unknown values,
+// nested ones too, take the applied value's (see client.KeepKnown).
+func (m *DdosSettingsModel) keepPlanned(planned *DdosSettingsModel) {
+	m.IsEnabled = client.KeepKnown(planned.IsEnabled, m.IsEnabled).(types.Bool)
+	m.ProtectionMode = client.KeepKnown(planned.ProtectionMode, m.ProtectionMode).(types.String)
+	m.CaptchaService = client.KeepKnown(planned.CaptchaService, m.CaptchaService).(types.String)
+	m.Ttl = client.KeepKnown(planned.Ttl, m.Ttl).(types.Int64)
+	m.HttpsOnly = client.KeepKnown(planned.HttpsOnly, m.HttpsOnly).(types.Bool)
+	m.Preflight = client.KeepKnown(planned.Preflight, m.Preflight).(types.Object)
+	m.Domain = client.KeepKnown(planned.Domain, m.Domain).(types.String)
+}

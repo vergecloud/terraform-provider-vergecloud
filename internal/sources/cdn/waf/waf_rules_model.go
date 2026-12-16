@@ -130,3 +130,17 @@ func (m *WafRulesModel) FromReadMap(c map[string]interface{}, keepConfigured boo
 		}},
 	}}}, m.Exceptions, c["exceptions"], keepConfigured, client.Paths{}).(types.List)
 }
+
+// keepPlanned restores every value that was known in the plan after a write and its
+// refresh: Terraform requires applied values to equal planned ones. Unknown values,
+// nested ones too, take the applied value's (see client.KeepKnown).
+func (m *WafRulesModel) keepPlanned(planned *WafRulesModel) {
+	m.Id = client.KeepKnown(planned.Id, m.Id).(types.String)
+	m.UrlPattern = client.KeepKnown(planned.UrlPattern, m.UrlPattern).(types.String)
+	m.Sources = client.KeepKnown(planned.Sources, m.Sources).(types.List)
+	m.Action = client.KeepKnown(planned.Action, m.Action).(types.String)
+	m.Description = client.KeepKnown(planned.Description, m.Description).(types.String)
+	m.IsEnabled = client.KeepKnown(planned.IsEnabled, m.IsEnabled).(types.Bool)
+	m.Exceptions = client.KeepKnown(planned.Exceptions, m.Exceptions).(types.List)
+	m.Domain = client.KeepKnown(planned.Domain, m.Domain).(types.String)
+}

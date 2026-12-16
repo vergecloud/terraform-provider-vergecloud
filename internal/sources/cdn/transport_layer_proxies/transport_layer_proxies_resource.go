@@ -159,10 +159,12 @@ func (r *TransportLayerProxiesResource) Create(ctx context.Context, req resource
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected create response", fmt.Sprintf("Could not parse the transport_layer_proxies create response: %s", decErr))
 	}
+	planned := plan
 	plan.FromMap(result)
 	if err := r.refresh(ctx, &plan); err != nil {
 		resp.Diagnostics.AddWarning("Could not refresh transport_layer_proxies", err.Error())
 	}
+	plan.keepPlanned(&planned)
 	if plan.Id.IsNull() || plan.Id.IsUnknown() {
 		resp.Diagnostics.AddError(
 			"Missing transport_layer_proxies ID",
@@ -250,10 +252,12 @@ func (r *TransportLayerProxiesResource) Update(ctx context.Context, req resource
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected update response", fmt.Sprintf("Could not parse the transport_layer_proxies update response: %s", decErr))
 	}
+	planned := plan
 	plan.FromMap(result)
 	if err := r.refresh(ctx, &plan); err != nil {
 		resp.Diagnostics.AddWarning("Could not refresh transport_layer_proxies", err.Error())
 	}
+	plan.keepPlanned(&planned)
 
 	tflog.Trace(ctx, "updated transport_layer_proxies resource")
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)

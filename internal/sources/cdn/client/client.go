@@ -274,6 +274,60 @@ func JSONString(cur types.String, v interface{}) types.String {
 	return types.StringValue(string(b))
 }
 
+// KeepKnown returns planned where it is known, so applied values equal planned
+// ones, with each unknown descendant taken from got (the applied value) at the
+// same place, or null when got has none: no unknown may reach state. An unknown
+// planned value itself is replaced by got.
+func KeepKnown(planned, got attr.Value) attr.Value {
+	if planned.IsUnknown() {
+		return got
+	}
+	return keepKnown(planned, got)
+}
+
+func keepKnown(planned, got attr.Value) attr.Value {
+	ctx := context.Background()
+	if planned.IsUnknown() {
+		if got == nil || got.IsUnknown() {
+			return fromAPI(planned.Type(ctx), nil, nil, false, "", Paths{})
+		}
+		return got
+	}
+	switch p := planned.(type) {
+	case types.List:
+		if p.IsNull() {
+			return p
+		}
+		var ge []attr.Value
+		if g, ok := got.(types.List); ok {
+			ge = g.Elements()
+		}
+		elems := make([]attr.Value, len(p.Elements()))
+		for i, e := range p.Elements() {
+			var g attr.Value
+			if i < len(ge) {
+				g = ge[i]
+			}
+			elems[i] = keepKnown(e, g)
+		}
+		return types.ListValueMust(p.ElementType(ctx), elems)
+	case types.Object:
+		if p.IsNull() {
+			return p
+		}
+		var ga map[string]attr.Value
+		if g, ok := got.(types.Object); ok {
+			ga = g.Attributes()
+		}
+		attrs := make(map[string]attr.Value, len(p.Attributes()))
+		for k, e := range p.Attributes() {
+			attrs[k] = keepKnown(e, ga[k])
+		}
+		return types.ObjectValueMust(p.AttributeTypes(ctx), attrs)
+	}
+	return planned
+}
+
 // Paths names typed-value children by dotted path (list levels skipped).
 type Paths struct {
 	JSON      []string // jsonencode text, sent as the JSON it encodes
@@ -354,7 +408,9 @@ func fromAPI(t attr.Type, cur attr.Value, v interface{}, keep bool, path string,
 		// ones); they are resolved below instead of reaching state.
 		switch c := cur.(type) {
 		case types.List:
-			if v == nil {
+			// A response list of another length (defaulted or dropped elements)
+			// must not replace the known planned one: match it element by element.
+			if vs, ok := v.([]interface{}); !ok || len(vs) != len(c.Elements()) {
 				v = make([]interface{}, len(c.Elements()))
 			}
 		case types.Object:
@@ -376,10 +432,23 @@ func fromAPI(t attr.Type, cur attr.Value, v interface{}, keep bool, path string,
 		if c, ok := cur.(types.List); ok {
 			curElems = c.Elements()
 		}
+		// On a read, writeOnly children are carried over only from the prior element
+		// that reads back identically apart from them, not from the one at the same
+		// index: a reordered or shortened list must not move a secret to another element.
+		matchWO := !keep && slices.ContainsFunc(p.WriteOnly, func(w string) bool {
+			return path == "" || strings.HasPrefix(w, path+".")
+		})
 		elems := make([]attr.Value, len(vs))
 		for i, e := range vs {
 			var ce attr.Value
-			if i < len(curElems) {
+			if matchWO {
+				for _, c := range curElems {
+					if fromAPI(tt.ElemType, c, e, false, path, p).Equal(c) {
+						ce = c
+						break
+					}
+				}
+			} else if i < len(curElems) {
 				ce = curElems[i]
 			}
 			elems[i] = fromAPI(tt.ElemType, ce, e, keep, path, p)

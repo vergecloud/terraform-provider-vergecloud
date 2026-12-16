@@ -106,3 +106,14 @@ func (m *WafSettingsModel) FromReadMap(c map[string]interface{}, keepConfigured 
 		m.Packages = client.JSONString(m.Packages, c["packages"])
 	}
 }
+
+// keepPlanned restores every value that was known in the plan after a write and its
+// refresh: Terraform requires applied values to equal planned ones. Unknown values,
+// nested ones too, take the applied value's (see client.KeepKnown).
+func (m *WafSettingsModel) keepPlanned(planned *WafSettingsModel) {
+	m.IsEnabled = client.KeepKnown(planned.IsEnabled, m.IsEnabled).(types.Bool)
+	m.Mode = client.KeepKnown(planned.Mode, m.Mode).(types.String)
+	m.LogRedaction = client.KeepKnown(planned.LogRedaction, m.LogRedaction).(types.Object)
+	m.Packages = client.KeepKnown(planned.Packages, m.Packages).(types.String)
+	m.Domain = client.KeepKnown(planned.Domain, m.Domain).(types.String)
+}

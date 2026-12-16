@@ -98,10 +98,12 @@ func (r *RateLimitingSettingsResource) Create(ctx context.Context, req resource.
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected create response", fmt.Sprintf("Could not parse the rate_limiting_settings create response: %s", decErr))
 	}
+	planned := plan
 	plan.FromMap(result)
 	if err := r.refresh(ctx, &plan); err != nil {
 		resp.Diagnostics.AddWarning("Could not refresh rate_limiting_settings", err.Error())
 	}
+	plan.keepPlanned(&planned)
 
 	tflog.Trace(ctx, "created rate_limiting_settings resource")
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
@@ -182,10 +184,12 @@ func (r *RateLimitingSettingsResource) Update(ctx context.Context, req resource.
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected update response", fmt.Sprintf("Could not parse the rate_limiting_settings update response: %s", decErr))
 	}
+	planned := plan
 	plan.FromMap(result)
 	if err := r.refresh(ctx, &plan); err != nil {
 		resp.Diagnostics.AddWarning("Could not refresh rate_limiting_settings", err.Error())
 	}
+	plan.keepPlanned(&planned)
 
 	tflog.Trace(ctx, "updated rate_limiting_settings resource")
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)

@@ -255,3 +255,26 @@ func (m *LoadBalancersPoolsModel) FromReadMap(c map[string]interface{}, keepConf
 		m.UpdatedAt = types.StringNull()
 	}
 }
+
+// keepPlanned restores every value that was known in the plan after a write and its
+// refresh: Terraform requires applied values to equal planned ones. Unknown values,
+// nested ones too, take the applied value's (see client.KeepKnown).
+func (m *LoadBalancersPoolsModel) keepPlanned(planned *LoadBalancersPoolsModel) {
+	m.Id = client.KeepKnown(planned.Id, m.Id).(types.String)
+	m.Name = client.KeepKnown(planned.Name, m.Name).(types.String)
+	m.Description = client.KeepKnown(planned.Description, m.Description).(types.String)
+	m.Status = client.KeepKnown(planned.Status, m.Status).(types.Bool)
+	m.Priority = client.KeepKnown(planned.Priority, m.Priority).(types.Int64)
+	m.Method = client.KeepKnown(planned.Method, m.Method).(types.String)
+	m.GrpcStatus = client.KeepKnown(planned.GrpcStatus, m.GrpcStatus).(types.Bool)
+	m.Keepalive = client.KeepKnown(planned.Keepalive, m.Keepalive).(types.String)
+	m.NextUpstreamTcp = client.KeepKnown(planned.NextUpstreamTcp, m.NextUpstreamTcp).(types.String)
+	m.NextUpstreamTcpCodes = client.KeepKnown(planned.NextUpstreamTcpCodes, m.NextUpstreamTcpCodes).(types.Object)
+	m.Regions = client.KeepKnown(planned.Regions, m.Regions).(types.List)
+	m.Origins = client.KeepKnown(planned.Origins, m.Origins).(types.List)
+	m.MonitoringStatus = client.KeepKnown(planned.MonitoringStatus, m.MonitoringStatus).(types.String)
+	m.CreatedAt = client.KeepKnown(planned.CreatedAt, m.CreatedAt).(types.String)
+	m.UpdatedAt = client.KeepKnown(planned.UpdatedAt, m.UpdatedAt).(types.String)
+	m.Domain = client.KeepKnown(planned.Domain, m.Domain).(types.String)
+	m.LoadBalancerId = client.KeepKnown(planned.LoadBalancerId, m.LoadBalancerId).(types.String)
+}

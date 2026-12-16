@@ -239,3 +239,24 @@ func (m *ActiveHealthCheckModel) FromReadMap(c map[string]interface{}, keepConfi
 		m.RequestConfig = client.JSONString(m.RequestConfig, c["request_config"])
 	}
 }
+
+// keepPlanned restores every value that was known in the plan after a write and its
+// refresh: Terraform requires applied values to equal planned ones. Unknown values,
+// nested ones too, take the applied value's (see client.KeepKnown).
+func (m *ActiveHealthCheckModel) keepPlanned(planned *ActiveHealthCheckModel) {
+	m.Id = client.KeepKnown(planned.Id, m.Id).(types.String)
+	m.Name = client.KeepKnown(planned.Name, m.Name).(types.String)
+	m.Description = client.KeepKnown(planned.Description, m.Description).(types.String)
+	m.Origin = client.KeepKnown(planned.Origin, m.Origin).(types.String)
+	m.OriginType = client.KeepKnown(planned.OriginType, m.OriginType).(types.String)
+	m.Upstreams = client.KeepKnown(planned.Upstreams, m.Upstreams).(types.List)
+	m.Interval = client.KeepKnown(planned.Interval, m.Interval).(types.Int64)
+	m.Threshold = client.KeepKnown(planned.Threshold, m.Threshold).(types.Int64)
+	m.Type = client.KeepKnown(planned.Type, m.Type).(types.String)
+	m.Status = client.KeepKnown(planned.Status, m.Status).(types.Bool)
+	m.Retries = client.KeepKnown(planned.Retries, m.Retries).(types.Int64)
+	m.Zones = client.KeepKnown(planned.Zones, m.Zones).(types.List)
+	m.MonitoringUpdatedAt = client.KeepKnown(planned.MonitoringUpdatedAt, m.MonitoringUpdatedAt).(types.String)
+	m.RequestConfig = client.KeepKnown(planned.RequestConfig, m.RequestConfig).(types.String)
+	m.Domain = client.KeepKnown(planned.Domain, m.Domain).(types.String)
+}

@@ -107,7 +107,9 @@ func (r *ListsItemsResource) Create(ctx context.Context, req resource.CreateRequ
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected create response", fmt.Sprintf("Could not parse the lists_items create response: %s", decErr))
 	}
+	planned := plan
 	plan.FromMap(result)
+	plan.keepPlanned(&planned)
 
 	tflog.Trace(ctx, "created lists_items resource")
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
