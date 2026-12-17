@@ -18,7 +18,7 @@ info:
 
     Treat API keys like passwords: keep them out of source control and revoke any key you
     no longer use or suspect has leaked.
-  version: 1.75.0-beta.0
+  version: 1.75.4-beta.0
   x-logo:
     url: "https://www.vergecloud.com/wp-content/uploads/2025/01/VergeCloud-Logo.svg"
     backgroundColor: "white"
@@ -6382,28 +6382,6 @@ components:
           format: hostname
       required:
         - address
-    DomainTransferData:
-      type: object
-      readOnly: true
-      properties:
-        domain:
-          type: string
-          format: hostname
-        account_id:
-          type: string
-          format: uuid
-        account_name:
-          type: string
-        owner_name:
-          type: string
-        owner_id:
-          type: string
-          format: uuid
-        time:
-          type: string
-          format: date-time
-        incoming:
-          type: boolean
     Domain:
       type: object
       properties:
@@ -6488,8 +6466,6 @@ components:
               - suspended
               - unfair
               - charged
-        transfer:
-          $ref: "#/components/schemas/DomainTransferData"
         fingerprint_status:
           type: boolean
           default: false
@@ -11478,9 +11454,60 @@ components:
             - `alb_records_not_cloned`: the source has DNS names served by an advanced load
               balancer. Advanced load balancers are not cloned, so these names are missing on
               the target; `items` lists them.
+            - `dns_records_conflict_with_protected`: the source has DNS records on names that
+              records the platform manages on the target own (for example an advanced load
+              balancer's or a TCP proxy's). The DNS API refuses these records, so they are not
+              copied; `items` lists them as `<name> <type>`.
+            - `ns_keys_not_cloned`: the source's nameservers differ from the target's. A clone
+              never changes the target's nameservers; set them with `PUT
+              /domains/{domain}/ns-keys` if you need to.
+            - `custom_cname_not_cloned`: the source has a custom CNAME-setup target that differs
+              from the target's. A clone never changes the target's; set it with `PUT
+              /domains/{domain}/cname-setup/custom` if you need to.
+            - `firewall_rule_drop_as_deny`: the source has firewall rules with the `drop`
+              action, which only an admin can set. They are copied with the `deny` action;
+              `items` lists their names.
+            - `firewall_default_drop_as_deny`: the source's default firewall action is `drop`,
+              which only an admin can set. The target's default action is set to `deny`.
+            - `firewall_account_rules_not_cloned`: the source is a member of account firewall
+              rules that the target isn't. A clone doesn't change the target's account-rule
+              memberships; `items` lists the names of those account rules.
+            - `ssl_not_enabled_no_certificate`: the source serves HTTPS, but the target has no
+              active certificate (and no parent domain that serves HTTPS). Certificates are
+              not cloned, so HTTPS stays off on the target.
+            - `ssl_kept_enabled`: the source doesn't serve HTTPS and the target does. A clone
+              never turns HTTPS off.
+            - `ssl_certificate_mode_not_cloned`: the source's certificate mode differs from the
+              target's. The target keeps its own mode, which follows its own certificates;
+              `items` holds the source's mode.
+            - `ssl_fingerprint_kept_enabled`: the source has TLS fingerprinting off, and the
+              target's firewall rules or log forwarders use it, so the target has it on.
+            - `under_construction_not_cloned`: one of the two domains is under construction and
+              the other isn't. A clone copies the other custom pages, but never changes whether
+              the target is under construction; set it with `POST /custom-pages/{domain}` if you
+              need to.
+            - `load_balancer_pool_regions_not_cloned`: some regions of the source's load-balancer
+              pools are not served for the target's white label, so they are left out;
+              `items` lists them as `<load balancer>/<pool>: <region>`.
+            - `health_check_zones_not_cloned`: some zones of the source's load-balancer health
+              checks are not served for the target's white label, so they are left out;
+              `items` lists them as `<load balancer>/<pool>: <zone>`.
           type: string
           enum:
             - alb_records_not_cloned
+            - dns_records_conflict_with_protected
+            - ns_keys_not_cloned
+            - custom_cname_not_cloned
+            - firewall_rule_drop_as_deny
+            - firewall_default_drop_as_deny
+            - firewall_account_rules_not_cloned
+            - ssl_not_enabled_no_certificate
+            - ssl_kept_enabled
+            - ssl_certificate_mode_not_cloned
+            - ssl_fingerprint_kept_enabled
+            - under_construction_not_cloned
+            - load_balancer_pool_regions_not_cloned
+            - health_check_zones_not_cloned
         section:
           description: The part of the domain the warning is about.
           type: string
