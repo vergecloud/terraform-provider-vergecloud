@@ -2,6 +2,8 @@ package waf
 
 import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
+
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/sources/cdn/client"
 )
 
 // WafPackagesModel is the Terraform model for waf_packages.
@@ -62,4 +64,14 @@ func (m *WafPackagesModel) FromReadMap(c map[string]interface{}, keepConfigured 
 	} else if !keepConfigured || m.IsEnabled.IsUnknown() {
 		m.IsEnabled = types.BoolNull()
 	}
+}
+
+// keepPlanned restores every value that was known in the plan after a write and its
+// refresh: Terraform requires applied values to equal planned ones. Unknown values,
+// nested ones too, take the applied value's (see client.KeepKnown).
+func (m *WafPackagesModel) keepPlanned(planned *WafPackagesModel) {
+	m.Id = client.KeepKnown(planned.Id, m.Id).(types.String)
+	m.Name = client.KeepKnown(planned.Name, m.Name).(types.String)
+	m.IsEnabled = client.KeepKnown(planned.IsEnabled, m.IsEnabled).(types.Bool)
+	m.Domain = client.KeepKnown(planned.Domain, m.Domain).(types.String)
 }

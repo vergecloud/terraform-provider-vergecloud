@@ -22,11 +22,22 @@ Manages a ddos_settings resource.
 
 - `captcha_service` (String)
 - `https_only` (Boolean) Adds "SameSite=None; Secure" to set-cookie header
-- `preflight` (String) JSON-encoded value (use jsonencode).
+- `preflight` (Attributes) (see [below for nested schema](#nestedatt--preflight))
 - `protection_mode` (String)
 - `ttl` (Number) Time in seconds for cookie max-age
 
 ### Read-Only
 
 - `is_enabled` (Boolean)
+
+<a id="nestedatt--preflight"></a>
+### Nested Schema for `preflight`
+
+Optional:
+
+- `access_credentials` (String)
+- `access_expose_headers` (String)
+- `access_headers` (String)
+- `access_methods` (List of String)
+- `access_origin` (String)
 

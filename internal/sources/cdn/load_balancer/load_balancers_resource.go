@@ -121,10 +121,12 @@ func (r *LoadBalancersResource) Create(ctx context.Context, req resource.CreateR
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected create response", fmt.Sprintf("Could not parse the load_balancers create response: %s", decErr))
 	}
+	planned := plan
 	plan.FromMap(result)
 	if err := r.refresh(ctx, &plan); err != nil {
 		resp.Diagnostics.AddWarning("Could not refresh load_balancers", err.Error())
 	}
+	plan.keepPlanned(&planned)
 	if plan.Id.IsNull() || plan.Id.IsUnknown() {
 		resp.Diagnostics.AddError(
 			"Missing load_balancers ID",
@@ -212,10 +214,12 @@ func (r *LoadBalancersResource) Update(ctx context.Context, req resource.UpdateR
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected update response", fmt.Sprintf("Could not parse the load_balancers update response: %s", decErr))
 	}
+	planned := plan
 	plan.FromMap(result)
 	if err := r.refresh(ctx, &plan); err != nil {
 		resp.Diagnostics.AddWarning("Could not refresh load_balancers", err.Error())
 	}
+	plan.keepPlanned(&planned)
 
 	tflog.Trace(ctx, "updated load_balancers resource")
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)

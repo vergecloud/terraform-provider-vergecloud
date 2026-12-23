@@ -39,24 +39,28 @@ func (r *FirewallTemplatesResource) Schema(_ context.Context, _ resource.SchemaR
 				Description:   "",
 			},
 			"name": schema.StringAttribute{
-				Required:    true,
-				Description: "",
+				Required:      true,
+				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "",
 			},
 			"description": schema.StringAttribute{
 				Computed:    true,
 				Description: "",
 			},
 			"category": schema.StringAttribute{
-				Required:    true,
-				Description: "",
+				Required:      true,
+				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "",
 			},
 			"regular_expression": schema.StringAttribute{
-				Required:    true,
-				Description: "Wireshark display filter / firewall filter expression",
+				Required:      true,
+				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "Wireshark display filter / firewall filter expression",
 			},
 			"action": schema.StringAttribute{
-				Required:    true,
-				Description: "",
+				Required:      true,
+				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "",
 			},
 			"action_details": schema.SingleNestedAttribute{
 				Computed: true,
@@ -95,8 +99,9 @@ func (r *FirewallTemplatesResource) Schema(_ context.Context, _ resource.SchemaR
 				Description: "",
 			},
 			"status": schema.StringAttribute{
-				Required:    true,
-				Description: "",
+				Required:      true,
+				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description:   "",
 			},
 		},
 	}
@@ -174,13 +179,9 @@ func (r *FirewallTemplatesResource) refresh(ctx context.Context, m *FirewallTemp
 }
 
 func (r *FirewallTemplatesResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
-	// No update endpoint available; persist the planned values into state.
-	var plan FirewallTemplatesModel
-	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
-	if resp.Diagnostics.HasError() {
-		return
-	}
-	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
+	// Every configurable attribute requires replacement, so this is never planned;
+	// saving the plan would record changes the API never received.
+	resp.Diagnostics.AddError("Not Supported", "firewall_templates has no update endpoint; changes require replacement")
 }
 
 func (r *FirewallTemplatesResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {

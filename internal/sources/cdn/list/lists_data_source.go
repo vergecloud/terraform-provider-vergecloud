@@ -54,9 +54,16 @@ func (d *ListsDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, 
 				Computed:    true,
 				Description: "",
 			},
-			"values": schema.StringAttribute{
-				Computed:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+			"values": schema.ListNestedAttribute{
+				Computed: true,
+				NestedObject: schema.NestedAttributeObject{
+					Attributes: map[string]schema.Attribute{
+						"value": schema.StringAttribute{Computed: true},
+						"desc":  schema.StringAttribute{Computed: true},
+					},
+				},
+
+				Description: "",
 			},
 			"allowed_plans": schema.StringAttribute{
 				Computed:    true,

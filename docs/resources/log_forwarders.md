@@ -28,9 +28,17 @@ Manages a log_forwarders resource.
 - `data_fields` (String) JSON-encoded value (use jsonencode).
 - `data_format_expr` (String) Expression that filters which log events are forwarded
 - `description` (String)
-- `mask_rules` (String) JSON-encoded value (use jsonencode).
+- `mask_rules` (Attributes List) Rules for masking sensitive data in forwarded logs (see [below for nested schema](#nestedatt--mask_rules))
 
 ### Read-Only
 
 - `id` (String) The ID of this resource.
+
+<a id="nestedatt--mask_rules"></a>
+### Nested Schema for `mask_rules`
+
+Optional:
+
+- `pattern` (String)
+- `replace` (String)
 

@@ -58,17 +58,40 @@ func (d *TransportLayerProxiesDataSource) Schema(_ context.Context, _ datasource
 				Computed:    true,
 				Description: "",
 			},
-			"servers": schema.StringAttribute{
-				Computed:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+			"servers": schema.ListNestedAttribute{
+				Computed: true,
+				NestedObject: schema.NestedAttributeObject{
+					Attributes: map[string]schema.Attribute{
+						"address": schema.StringAttribute{Computed: true},
+						"port":    schema.Int64Attribute{Computed: true},
+						"weight":  schema.Int64Attribute{Computed: true},
+						"check":   schema.StringAttribute{Computed: true},
+						"fall":    schema.Int64Attribute{Computed: true},
+						"inter":   schema.Int64Attribute{Computed: true},
+						"rise":    schema.Int64Attribute{Computed: true},
+					},
+				},
+
+				Description: "",
 			},
 			"firewall_default_action": schema.StringAttribute{
 				Computed:    true,
 				Description: "",
 			},
-			"firewalls": schema.StringAttribute{
-				Computed:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+			"firewalls": schema.ListNestedAttribute{
+				Computed: true,
+				NestedObject: schema.NestedAttributeObject{
+					Attributes: map[string]schema.Attribute{
+						"access":      schema.StringAttribute{Computed: true},
+						"name":        schema.StringAttribute{Computed: true},
+						"description": schema.StringAttribute{Computed: true},
+						"type":        schema.StringAttribute{Computed: true},
+						"match":       schema.StringAttribute{Computed: true},
+						"active":      schema.BoolAttribute{Computed: true},
+					},
+				},
+
+				Description: "",
 			},
 			"id": schema.StringAttribute{
 				Required:    true,

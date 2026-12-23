@@ -56,13 +56,42 @@ func (r *AdvancedLoadBalancersResource) Schema(_ context.Context, _ resource.Sch
 				Required:    true,
 				Description: "The single DNS family for every managed record and origin.",
 			},
-			"records": schema.StringAttribute{
-				Required:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+			"records": schema.ListNestedAttribute{
+				Required: true,
+				NestedObject: schema.NestedAttributeObject{
+					Attributes: map[string]schema.Attribute{
+						"id":   schema.StringAttribute{Optional: true, Computed: true},
+						"name": schema.StringAttribute{Required: true},
+						"ttl":  schema.Int64Attribute{Optional: true, Computed: true},
+					},
+				},
+
+				Description: "",
 			},
-			"pools": schema.StringAttribute{
-				Required:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+			"pools": schema.ListNestedAttribute{
+				Required: true,
+				NestedObject: schema.NestedAttributeObject{
+					Attributes: map[string]schema.Attribute{
+						"id":          schema.StringAttribute{Optional: true, Computed: true},
+						"name":        schema.StringAttribute{Required: true},
+						"description": schema.StringAttribute{Optional: true, Computed: true},
+						"priority":    schema.Int64Attribute{Required: true},
+						"weight":      schema.Int64Attribute{Required: true},
+						"threshold":   schema.Int64Attribute{Required: true},
+						"is_fallback": schema.BoolAttribute{Optional: true, Computed: true},
+						"origins": schema.ListNestedAttribute{Required: true, NestedObject: schema.NestedAttributeObject{
+							Attributes: map[string]schema.Attribute{
+								"id":                schema.StringAttribute{Optional: true, Computed: true},
+								"address":           schema.StringAttribute{Required: true},
+								"port":              schema.Int64Attribute{Optional: true, Computed: true},
+								"configured_weight": schema.Int64Attribute{Required: true},
+							},
+						},
+						},
+					},
+				},
+
+				Description: "",
 			},
 			"id": schema.StringAttribute{
 				Computed:      true,
@@ -132,10 +161,12 @@ func (r *AdvancedLoadBalancersResource) Create(ctx context.Context, req resource
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected create response", fmt.Sprintf("Could not parse the advanced_load_balancers create response: %s", decErr))
 	}
+	planned := plan
 	plan.FromMap(result)
 	if err := r.refresh(ctx, &plan); err != nil {
 		resp.Diagnostics.AddWarning("Could not refresh advanced_load_balancers", err.Error())
 	}
+	plan.keepPlanned(&planned)
 	if plan.Id.IsNull() || plan.Id.IsUnknown() {
 		resp.Diagnostics.AddError(
 			"Missing advanced_load_balancers ID",
@@ -223,10 +254,12 @@ func (r *AdvancedLoadBalancersResource) Update(ctx context.Context, req resource
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected update response", fmt.Sprintf("Could not parse the advanced_load_balancers update response: %s", decErr))
 	}
+	planned := plan
 	plan.FromMap(result)
 	if err := r.refresh(ctx, &plan); err != nil {
 		resp.Diagnostics.AddWarning("Could not refresh advanced_load_balancers", err.Error())
 	}
+	plan.keepPlanned(&planned)
 
 	tflog.Trace(ctx, "updated advanced_load_balancers resource")
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)

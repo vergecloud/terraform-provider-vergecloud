@@ -1,8 +1,8 @@
 package page_rules
 
 import (
-	"encoding/json"
 	"fmt"
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sources/cdn/client"
@@ -17,7 +17,7 @@ type PageRulesModel struct {
 	Url                             types.String `tfsdk:"url"`
 	CacheLevel                      types.String `tfsdk:"cache_level"`
 	WafStatus                       types.Bool   `tfsdk:"waf_status"`
-	Acceleration                    types.String `tfsdk:"acceleration"`
+	Acceleration                    types.Object `tfsdk:"acceleration"`
 	SlinkStatus                     types.Bool   `tfsdk:"slink_status"`
 	Status                          types.Bool   `tfsdk:"status"`
 	CreatedAt                       types.String `tfsdk:"created_at"`
@@ -35,17 +35,17 @@ type PageRulesModel struct {
 	CorsHeader                      types.String `tfsdk:"cors_header"`
 	RewriteUrl                      types.String `tfsdk:"rewrite_url"`
 	SlinkSecret                     types.String `tfsdk:"slink_secret"`
-	SlinkMd5                        types.String `tfsdk:"slink_md5"`
+	SlinkMd5                        types.List   `tfsdk:"slink_md5"`
 	LoadBalancer                    types.String `tfsdk:"load_balancer"`
 	EdgeComputeId                   types.String `tfsdk:"edge_compute_id"`
-	ImageResize                     types.String `tfsdk:"image_resize"`
-	SetUpstreamTimeout              types.String `tfsdk:"set_upstream_timeout"`
-	ReqCustomHeaders                types.String `tfsdk:"req_custom_headers"`
-	ResCustomHeaders                types.String `tfsdk:"res_custom_headers"`
-	ReqHideHeaders                  types.String `tfsdk:"req_hide_headers"`
-	ResHideHeaders                  types.String `tfsdk:"res_hide_headers"`
+	ImageResize                     types.Object `tfsdk:"image_resize"`
+	SetUpstreamTimeout              types.Object `tfsdk:"set_upstream_timeout"`
+	ReqCustomHeaders                types.List   `tfsdk:"req_custom_headers"`
+	ResCustomHeaders                types.List   `tfsdk:"res_custom_headers"`
+	ReqHideHeaders                  types.List   `tfsdk:"req_hide_headers"`
+	ResHideHeaders                  types.List   `tfsdk:"res_hide_headers"`
 	ChangeHostHeaderForCnameRecords types.String `tfsdk:"change_host_header_for_cname_records"`
-	Redirect                        types.String `tfsdk:"redirect"`
+	Redirect                        types.Object `tfsdk:"redirect"`
 	Domain                          types.String `tfsdk:"domain"`
 }
 
@@ -69,9 +69,9 @@ func (m *PageRulesModel) ToBody() (map[string]interface{}, error) {
 		out["waf_status"] = m.WafStatus.ValueBool()
 	}
 	if !m.Acceleration.IsNull() && !m.Acceleration.IsUnknown() {
-		var v json.RawMessage
-		if err := json.Unmarshal([]byte(m.Acceleration.ValueString()), &v); err != nil {
-			return nil, fmt.Errorf("acceleration: invalid JSON: %w", err)
+		v, err := client.ToAPI(m.Acceleration, client.Paths{})
+		if err != nil {
+			return nil, fmt.Errorf("acceleration: %w", err)
 		}
 		out["acceleration"] = v
 	}
@@ -121,9 +121,9 @@ func (m *PageRulesModel) ToBody() (map[string]interface{}, error) {
 		out["slink_secret"] = m.SlinkSecret.ValueString()
 	}
 	if !m.SlinkMd5.IsNull() && !m.SlinkMd5.IsUnknown() {
-		var v json.RawMessage
-		if err := json.Unmarshal([]byte(m.SlinkMd5.ValueString()), &v); err != nil {
-			return nil, fmt.Errorf("slink_md5: invalid JSON: %w", err)
+		v, err := client.ToAPI(m.SlinkMd5, client.Paths{})
+		if err != nil {
+			return nil, fmt.Errorf("slink_md5: %w", err)
 		}
 		out["slink_md5"] = v
 	}
@@ -134,44 +134,44 @@ func (m *PageRulesModel) ToBody() (map[string]interface{}, error) {
 		out["edge_compute_id"] = m.EdgeComputeId.ValueString()
 	}
 	if !m.ImageResize.IsNull() && !m.ImageResize.IsUnknown() {
-		var v json.RawMessage
-		if err := json.Unmarshal([]byte(m.ImageResize.ValueString()), &v); err != nil {
-			return nil, fmt.Errorf("image_resize: invalid JSON: %w", err)
+		v, err := client.ToAPI(m.ImageResize, client.Paths{})
+		if err != nil {
+			return nil, fmt.Errorf("image_resize: %w", err)
 		}
 		out["image_resize"] = v
 	}
 	if !m.SetUpstreamTimeout.IsNull() && !m.SetUpstreamTimeout.IsUnknown() {
-		var v json.RawMessage
-		if err := json.Unmarshal([]byte(m.SetUpstreamTimeout.ValueString()), &v); err != nil {
-			return nil, fmt.Errorf("set_upstream_timeout: invalid JSON: %w", err)
+		v, err := client.ToAPI(m.SetUpstreamTimeout, client.Paths{})
+		if err != nil {
+			return nil, fmt.Errorf("set_upstream_timeout: %w", err)
 		}
 		out["set_upstream_timeout"] = v
 	}
 	if !m.ReqCustomHeaders.IsNull() && !m.ReqCustomHeaders.IsUnknown() {
-		var v json.RawMessage
-		if err := json.Unmarshal([]byte(m.ReqCustomHeaders.ValueString()), &v); err != nil {
-			return nil, fmt.Errorf("req_custom_headers: invalid JSON: %w", err)
+		v, err := client.ToAPI(m.ReqCustomHeaders, client.Paths{})
+		if err != nil {
+			return nil, fmt.Errorf("req_custom_headers: %w", err)
 		}
 		out["req_custom_headers"] = v
 	}
 	if !m.ResCustomHeaders.IsNull() && !m.ResCustomHeaders.IsUnknown() {
-		var v json.RawMessage
-		if err := json.Unmarshal([]byte(m.ResCustomHeaders.ValueString()), &v); err != nil {
-			return nil, fmt.Errorf("res_custom_headers: invalid JSON: %w", err)
+		v, err := client.ToAPI(m.ResCustomHeaders, client.Paths{})
+		if err != nil {
+			return nil, fmt.Errorf("res_custom_headers: %w", err)
 		}
 		out["res_custom_headers"] = v
 	}
 	if !m.ReqHideHeaders.IsNull() && !m.ReqHideHeaders.IsUnknown() {
-		var v json.RawMessage
-		if err := json.Unmarshal([]byte(m.ReqHideHeaders.ValueString()), &v); err != nil {
-			return nil, fmt.Errorf("req_hide_headers: invalid JSON: %w", err)
+		v, err := client.ToAPI(m.ReqHideHeaders, client.Paths{})
+		if err != nil {
+			return nil, fmt.Errorf("req_hide_headers: %w", err)
 		}
 		out["req_hide_headers"] = v
 	}
 	if !m.ResHideHeaders.IsNull() && !m.ResHideHeaders.IsUnknown() {
-		var v json.RawMessage
-		if err := json.Unmarshal([]byte(m.ResHideHeaders.ValueString()), &v); err != nil {
-			return nil, fmt.Errorf("res_hide_headers: invalid JSON: %w", err)
+		v, err := client.ToAPI(m.ResHideHeaders, client.Paths{})
+		if err != nil {
+			return nil, fmt.Errorf("res_hide_headers: %w", err)
 		}
 		out["res_hide_headers"] = v
 	}
@@ -179,9 +179,9 @@ func (m *PageRulesModel) ToBody() (map[string]interface{}, error) {
 		out["change_host_header_for_cname_records"] = m.ChangeHostHeaderForCnameRecords.ValueString()
 	}
 	if !m.Redirect.IsNull() && !m.Redirect.IsUnknown() {
-		var v json.RawMessage
-		if err := json.Unmarshal([]byte(m.Redirect.ValueString()), &v); err != nil {
-			return nil, fmt.Errorf("redirect: invalid JSON: %w", err)
+		v, err := client.ToAPI(m.Redirect, client.Paths{})
+		if err != nil {
+			return nil, fmt.Errorf("redirect: %w", err)
 		}
 		out["redirect"] = v
 	}
@@ -227,17 +227,11 @@ func (m *PageRulesModel) FromMap(c map[string]interface{}) {
 	} else if m.WafStatus.IsUnknown() {
 		m.WafStatus = types.BoolNull()
 	}
-	if v, ok := c["acceleration"]; ok {
-		if m.Acceleration.IsNull() || m.Acceleration.IsUnknown() {
-			if b, err := json.Marshal(v); err == nil {
-				m.Acceleration = types.StringValue(string(b))
-			}
-		}
-	} else if m.Acceleration.IsUnknown() {
-		// No value can be derived for a computed attribute the response omits;
-		// leaving it unknown would fail the apply if no read refresh follows.
-		m.Acceleration = types.StringNull()
-	}
+	// Known configured values win; only unknown (unset) ones take the response's.
+	m.Acceleration = client.FromAPI(types.ObjectType{AttrTypes: map[string]attr.Type{
+		"status":     types.StringType,
+		"extensions": types.ListType{ElemType: types.StringType},
+	}}, m.Acceleration, c["acceleration"], true, client.Paths{}).(types.Object)
 	if v, ok := c["slink_status"].(bool); ok {
 		m.SlinkStatus = types.BoolValue(v)
 	} else if m.SlinkStatus.IsUnknown() {
@@ -323,17 +317,8 @@ func (m *PageRulesModel) FromMap(c map[string]interface{}) {
 	} else if m.SlinkSecret.IsUnknown() {
 		m.SlinkSecret = types.StringNull()
 	}
-	if v, ok := c["slink_md5"]; ok {
-		if m.SlinkMd5.IsNull() || m.SlinkMd5.IsUnknown() {
-			if b, err := json.Marshal(v); err == nil {
-				m.SlinkMd5 = types.StringValue(string(b))
-			}
-		}
-	} else if m.SlinkMd5.IsUnknown() {
-		// No value can be derived for a computed attribute the response omits;
-		// leaving it unknown would fail the apply if no read refresh follows.
-		m.SlinkMd5 = types.StringNull()
-	}
+	// Known configured values win; only unknown (unset) ones take the response's.
+	m.SlinkMd5 = client.FromAPI(types.ListType{ElemType: types.StringType}, m.SlinkMd5, c["slink_md5"], true, client.Paths{}).(types.List)
 	if v, ok := c["load_balancer"].(string); ok {
 		m.LoadBalancer = types.StringValue(v)
 	} else if m.LoadBalancer.IsUnknown() {
@@ -344,88 +329,46 @@ func (m *PageRulesModel) FromMap(c map[string]interface{}) {
 	} else if m.EdgeComputeId.IsUnknown() {
 		m.EdgeComputeId = types.StringNull()
 	}
-	if v, ok := c["image_resize"]; ok {
-		if m.ImageResize.IsNull() || m.ImageResize.IsUnknown() {
-			if b, err := json.Marshal(v); err == nil {
-				m.ImageResize = types.StringValue(string(b))
-			}
-		}
-	} else if m.ImageResize.IsUnknown() {
-		// No value can be derived for a computed attribute the response omits;
-		// leaving it unknown would fail the apply if no read refresh follows.
-		m.ImageResize = types.StringNull()
-	}
-	if v, ok := c["set_upstream_timeout"]; ok {
-		if m.SetUpstreamTimeout.IsNull() || m.SetUpstreamTimeout.IsUnknown() {
-			if b, err := json.Marshal(v); err == nil {
-				m.SetUpstreamTimeout = types.StringValue(string(b))
-			}
-		}
-	} else if m.SetUpstreamTimeout.IsUnknown() {
-		// No value can be derived for a computed attribute the response omits;
-		// leaving it unknown would fail the apply if no read refresh follows.
-		m.SetUpstreamTimeout = types.StringNull()
-	}
-	if v, ok := c["req_custom_headers"]; ok {
-		if m.ReqCustomHeaders.IsNull() || m.ReqCustomHeaders.IsUnknown() {
-			if b, err := json.Marshal(v); err == nil {
-				m.ReqCustomHeaders = types.StringValue(string(b))
-			}
-		}
-	} else if m.ReqCustomHeaders.IsUnknown() {
-		// No value can be derived for a computed attribute the response omits;
-		// leaving it unknown would fail the apply if no read refresh follows.
-		m.ReqCustomHeaders = types.StringNull()
-	}
-	if v, ok := c["res_custom_headers"]; ok {
-		if m.ResCustomHeaders.IsNull() || m.ResCustomHeaders.IsUnknown() {
-			if b, err := json.Marshal(v); err == nil {
-				m.ResCustomHeaders = types.StringValue(string(b))
-			}
-		}
-	} else if m.ResCustomHeaders.IsUnknown() {
-		// No value can be derived for a computed attribute the response omits;
-		// leaving it unknown would fail the apply if no read refresh follows.
-		m.ResCustomHeaders = types.StringNull()
-	}
-	if v, ok := c["req_hide_headers"]; ok {
-		if m.ReqHideHeaders.IsNull() || m.ReqHideHeaders.IsUnknown() {
-			if b, err := json.Marshal(v); err == nil {
-				m.ReqHideHeaders = types.StringValue(string(b))
-			}
-		}
-	} else if m.ReqHideHeaders.IsUnknown() {
-		// No value can be derived for a computed attribute the response omits;
-		// leaving it unknown would fail the apply if no read refresh follows.
-		m.ReqHideHeaders = types.StringNull()
-	}
-	if v, ok := c["res_hide_headers"]; ok {
-		if m.ResHideHeaders.IsNull() || m.ResHideHeaders.IsUnknown() {
-			if b, err := json.Marshal(v); err == nil {
-				m.ResHideHeaders = types.StringValue(string(b))
-			}
-		}
-	} else if m.ResHideHeaders.IsUnknown() {
-		// No value can be derived for a computed attribute the response omits;
-		// leaving it unknown would fail the apply if no read refresh follows.
-		m.ResHideHeaders = types.StringNull()
-	}
+	// Known configured values win; only unknown (unset) ones take the response's.
+	m.ImageResize = client.FromAPI(types.ObjectType{AttrTypes: map[string]attr.Type{
+		"status":     types.StringType,
+		"height_by":  types.StringType,
+		"width_by":   types.StringType,
+		"mode":       types.StringType,
+		"mode_by":    types.StringType,
+		"quality_by": types.StringType,
+	}}, m.ImageResize, c["image_resize"], true, client.Paths{}).(types.Object)
+	// Known configured values win; only unknown (unset) ones take the response's.
+	m.SetUpstreamTimeout = client.FromAPI(types.ObjectType{AttrTypes: map[string]attr.Type{
+		"connect_timeout": types.Int64Type,
+		"read_timeout":    types.Int64Type,
+		"send_timeout":    types.Int64Type,
+	}}, m.SetUpstreamTimeout, c["set_upstream_timeout"], true, client.Paths{}).(types.Object)
+	// Known configured values win; only unknown (unset) ones take the response's.
+	m.ReqCustomHeaders = client.FromAPI(types.ListType{ElemType: types.ObjectType{AttrTypes: map[string]attr.Type{
+		"name":  types.StringType,
+		"value": types.StringType,
+	}}}, m.ReqCustomHeaders, c["req_custom_headers"], true, client.Paths{}).(types.List)
+	// Known configured values win; only unknown (unset) ones take the response's.
+	m.ResCustomHeaders = client.FromAPI(types.ListType{ElemType: types.ObjectType{AttrTypes: map[string]attr.Type{
+		"name":  types.StringType,
+		"value": types.StringType,
+	}}}, m.ResCustomHeaders, c["res_custom_headers"], true, client.Paths{}).(types.List)
+	// Known configured values win; only unknown (unset) ones take the response's.
+	m.ReqHideHeaders = client.FromAPI(types.ListType{ElemType: types.StringType}, m.ReqHideHeaders, c["req_hide_headers"], true, client.Paths{}).(types.List)
+	// Known configured values win; only unknown (unset) ones take the response's.
+	m.ResHideHeaders = client.FromAPI(types.ListType{ElemType: types.StringType}, m.ResHideHeaders, c["res_hide_headers"], true, client.Paths{}).(types.List)
 	if v, ok := c["change_host_header_for_cname_records"].(string); ok {
 		m.ChangeHostHeaderForCnameRecords = types.StringValue(v)
 	} else if m.ChangeHostHeaderForCnameRecords.IsUnknown() {
 		m.ChangeHostHeaderForCnameRecords = types.StringNull()
 	}
-	if v, ok := c["redirect"]; ok {
-		if m.Redirect.IsNull() || m.Redirect.IsUnknown() {
-			if b, err := json.Marshal(v); err == nil {
-				m.Redirect = types.StringValue(string(b))
-			}
-		}
-	} else if m.Redirect.IsUnknown() {
-		// No value can be derived for a computed attribute the response omits;
-		// leaving it unknown would fail the apply if no read refresh follows.
-		m.Redirect = types.StringNull()
-	}
+	// Known configured values win; only unknown (unset) ones take the response's.
+	m.Redirect = client.FromAPI(types.ObjectType{AttrTypes: map[string]attr.Type{
+		"enable":      types.BoolType,
+		"status_code": types.Int64Type,
+		"url":         types.StringType,
+	}}, m.Redirect, c["redirect"], true, client.Paths{}).(types.Object)
 }
 
 // FromReadMap applies an authoritative GET response: every attribute the API
@@ -467,13 +410,10 @@ func (m *PageRulesModel) FromReadMap(c map[string]interface{}, keepConfigured bo
 	} else if !keepConfigured || m.WafStatus.IsUnknown() {
 		m.WafStatus = types.BoolNull()
 	}
-	if keepConfigured && !m.Acceleration.IsNull() && !m.Acceleration.IsUnknown() {
-		// Configured JSON kept verbatim; replacing it with the server's
-		// normalised form would produce a permanent diff.
-	} else {
-		// Equivalent JSON keeps the current value; a genuinely different one shows as drift.
-		m.Acceleration = client.JSONString(m.Acceleration, c["acceleration"])
-	}
+	m.Acceleration = client.FromAPI(types.ObjectType{AttrTypes: map[string]attr.Type{
+		"status":     types.StringType,
+		"extensions": types.ListType{ElemType: types.StringType},
+	}}, m.Acceleration, c["acceleration"], keepConfigured, client.Paths{}).(types.Object)
 	if v, ok := c["slink_status"].(bool); ok {
 		m.SlinkStatus = types.BoolValue(v)
 	} else if !keepConfigured || m.SlinkStatus.IsUnknown() {
@@ -559,13 +499,7 @@ func (m *PageRulesModel) FromReadMap(c map[string]interface{}, keepConfigured bo
 	} else if !keepConfigured || m.SlinkSecret.IsUnknown() {
 		m.SlinkSecret = types.StringNull()
 	}
-	if keepConfigured && !m.SlinkMd5.IsNull() && !m.SlinkMd5.IsUnknown() {
-		// Configured JSON kept verbatim; replacing it with the server's
-		// normalised form would produce a permanent diff.
-	} else {
-		// Equivalent JSON keeps the current value; a genuinely different one shows as drift.
-		m.SlinkMd5 = client.JSONString(m.SlinkMd5, c["slink_md5"])
-	}
+	m.SlinkMd5 = client.FromAPI(types.ListType{ElemType: types.StringType}, m.SlinkMd5, c["slink_md5"], keepConfigured, client.Paths{}).(types.List)
 	if v, ok := c["load_balancer"].(string); ok {
 		m.LoadBalancer = types.StringValue(v)
 	} else if !keepConfigured || m.LoadBalancer.IsUnknown() {
@@ -576,58 +510,80 @@ func (m *PageRulesModel) FromReadMap(c map[string]interface{}, keepConfigured bo
 	} else if !keepConfigured || m.EdgeComputeId.IsUnknown() {
 		m.EdgeComputeId = types.StringNull()
 	}
-	if keepConfigured && !m.ImageResize.IsNull() && !m.ImageResize.IsUnknown() {
-		// Configured JSON kept verbatim; replacing it with the server's
-		// normalised form would produce a permanent diff.
-	} else {
-		// Equivalent JSON keeps the current value; a genuinely different one shows as drift.
-		m.ImageResize = client.JSONString(m.ImageResize, c["image_resize"])
-	}
-	if keepConfigured && !m.SetUpstreamTimeout.IsNull() && !m.SetUpstreamTimeout.IsUnknown() {
-		// Configured JSON kept verbatim; replacing it with the server's
-		// normalised form would produce a permanent diff.
-	} else {
-		// Equivalent JSON keeps the current value; a genuinely different one shows as drift.
-		m.SetUpstreamTimeout = client.JSONString(m.SetUpstreamTimeout, c["set_upstream_timeout"])
-	}
-	if keepConfigured && !m.ReqCustomHeaders.IsNull() && !m.ReqCustomHeaders.IsUnknown() {
-		// Configured JSON kept verbatim; replacing it with the server's
-		// normalised form would produce a permanent diff.
-	} else {
-		// Equivalent JSON keeps the current value; a genuinely different one shows as drift.
-		m.ReqCustomHeaders = client.JSONString(m.ReqCustomHeaders, c["req_custom_headers"])
-	}
-	if keepConfigured && !m.ResCustomHeaders.IsNull() && !m.ResCustomHeaders.IsUnknown() {
-		// Configured JSON kept verbatim; replacing it with the server's
-		// normalised form would produce a permanent diff.
-	} else {
-		// Equivalent JSON keeps the current value; a genuinely different one shows as drift.
-		m.ResCustomHeaders = client.JSONString(m.ResCustomHeaders, c["res_custom_headers"])
-	}
-	if keepConfigured && !m.ReqHideHeaders.IsNull() && !m.ReqHideHeaders.IsUnknown() {
-		// Configured JSON kept verbatim; replacing it with the server's
-		// normalised form would produce a permanent diff.
-	} else {
-		// Equivalent JSON keeps the current value; a genuinely different one shows as drift.
-		m.ReqHideHeaders = client.JSONString(m.ReqHideHeaders, c["req_hide_headers"])
-	}
-	if keepConfigured && !m.ResHideHeaders.IsNull() && !m.ResHideHeaders.IsUnknown() {
-		// Configured JSON kept verbatim; replacing it with the server's
-		// normalised form would produce a permanent diff.
-	} else {
-		// Equivalent JSON keeps the current value; a genuinely different one shows as drift.
-		m.ResHideHeaders = client.JSONString(m.ResHideHeaders, c["res_hide_headers"])
-	}
+	m.ImageResize = client.FromAPI(types.ObjectType{AttrTypes: map[string]attr.Type{
+		"status":     types.StringType,
+		"height_by":  types.StringType,
+		"width_by":   types.StringType,
+		"mode":       types.StringType,
+		"mode_by":    types.StringType,
+		"quality_by": types.StringType,
+	}}, m.ImageResize, c["image_resize"], keepConfigured, client.Paths{}).(types.Object)
+	m.SetUpstreamTimeout = client.FromAPI(types.ObjectType{AttrTypes: map[string]attr.Type{
+		"connect_timeout": types.Int64Type,
+		"read_timeout":    types.Int64Type,
+		"send_timeout":    types.Int64Type,
+	}}, m.SetUpstreamTimeout, c["set_upstream_timeout"], keepConfigured, client.Paths{}).(types.Object)
+	m.ReqCustomHeaders = client.FromAPI(types.ListType{ElemType: types.ObjectType{AttrTypes: map[string]attr.Type{
+		"name":  types.StringType,
+		"value": types.StringType,
+	}}}, m.ReqCustomHeaders, c["req_custom_headers"], keepConfigured, client.Paths{}).(types.List)
+	m.ResCustomHeaders = client.FromAPI(types.ListType{ElemType: types.ObjectType{AttrTypes: map[string]attr.Type{
+		"name":  types.StringType,
+		"value": types.StringType,
+	}}}, m.ResCustomHeaders, c["res_custom_headers"], keepConfigured, client.Paths{}).(types.List)
+	m.ReqHideHeaders = client.FromAPI(types.ListType{ElemType: types.StringType}, m.ReqHideHeaders, c["req_hide_headers"], keepConfigured, client.Paths{}).(types.List)
+	m.ResHideHeaders = client.FromAPI(types.ListType{ElemType: types.StringType}, m.ResHideHeaders, c["res_hide_headers"], keepConfigured, client.Paths{}).(types.List)
 	if v, ok := c["change_host_header_for_cname_records"].(string); ok {
 		m.ChangeHostHeaderForCnameRecords = types.StringValue(v)
 	} else if !keepConfigured || m.ChangeHostHeaderForCnameRecords.IsUnknown() {
 		m.ChangeHostHeaderForCnameRecords = types.StringNull()
 	}
-	if keepConfigured && !m.Redirect.IsNull() && !m.Redirect.IsUnknown() {
-		// Configured JSON kept verbatim; replacing it with the server's
-		// normalised form would produce a permanent diff.
-	} else {
-		// Equivalent JSON keeps the current value; a genuinely different one shows as drift.
-		m.Redirect = client.JSONString(m.Redirect, c["redirect"])
-	}
+	m.Redirect = client.FromAPI(types.ObjectType{AttrTypes: map[string]attr.Type{
+		"enable":      types.BoolType,
+		"status_code": types.Int64Type,
+		"url":         types.StringType,
+	}}, m.Redirect, c["redirect"], keepConfigured, client.Paths{}).(types.Object)
+}
+
+// keepPlanned restores every value that was known in the plan after a write and its
+// refresh: Terraform requires applied values to equal planned ones. Unknown values,
+// nested ones too, take the applied value's (see client.KeepKnown).
+func (m *PageRulesModel) keepPlanned(planned *PageRulesModel) {
+	m.Id = client.KeepKnown(planned.Id, m.Id).(types.String)
+	m.DomainId = client.KeepKnown(planned.DomainId, m.DomainId).(types.String)
+	m.Seq = client.KeepKnown(planned.Seq, m.Seq).(types.Int64)
+	m.IsProtected = client.KeepKnown(planned.IsProtected, m.IsProtected).(types.Bool)
+	m.Url = client.KeepKnown(planned.Url, m.Url).(types.String)
+	m.CacheLevel = client.KeepKnown(planned.CacheLevel, m.CacheLevel).(types.String)
+	m.WafStatus = client.KeepKnown(planned.WafStatus, m.WafStatus).(types.Bool)
+	m.Acceleration = client.KeepKnown(planned.Acceleration, m.Acceleration).(types.Object)
+	m.SlinkStatus = client.KeepKnown(planned.SlinkStatus, m.SlinkStatus).(types.Bool)
+	m.Status = client.KeepKnown(planned.Status, m.Status).(types.Bool)
+	m.CreatedAt = client.KeepKnown(planned.CreatedAt, m.CreatedAt).(types.String)
+	m.UpdatedAt = client.KeepKnown(planned.UpdatedAt, m.UpdatedAt).(types.String)
+	m.CacheMaxAge = client.KeepKnown(planned.CacheMaxAge, m.CacheMaxAge).(types.String)
+	m.CacheAny = client.KeepKnown(planned.CacheAny, m.CacheAny).(types.String)
+	m.CacheCookie = client.KeepKnown(planned.CacheCookie, m.CacheCookie).(types.String)
+	m.CacheByDeviceType = client.KeepKnown(planned.CacheByDeviceType, m.CacheByDeviceType).(types.Bool)
+	m.CacheArgs = client.KeepKnown(planned.CacheArgs, m.CacheArgs).(types.Bool)
+	m.CacheArg = client.KeepKnown(planned.CacheArg, m.CacheArg).(types.String)
+	m.CacheBrowser = client.KeepKnown(planned.CacheBrowser, m.CacheBrowser).(types.String)
+	m.CacheBypassOnCookie = client.KeepKnown(planned.CacheBypassOnCookie, m.CacheBypassOnCookie).(types.Bool)
+	m.CacheIgnoreVary = client.KeepKnown(planned.CacheIgnoreVary, m.CacheIgnoreVary).(types.Bool)
+	m.OriginCacheControl = client.KeepKnown(planned.OriginCacheControl, m.OriginCacheControl).(types.Bool)
+	m.CorsHeader = client.KeepKnown(planned.CorsHeader, m.CorsHeader).(types.String)
+	m.RewriteUrl = client.KeepKnown(planned.RewriteUrl, m.RewriteUrl).(types.String)
+	m.SlinkSecret = client.KeepKnown(planned.SlinkSecret, m.SlinkSecret).(types.String)
+	m.SlinkMd5 = client.KeepKnown(planned.SlinkMd5, m.SlinkMd5).(types.List)
+	m.LoadBalancer = client.KeepKnown(planned.LoadBalancer, m.LoadBalancer).(types.String)
+	m.EdgeComputeId = client.KeepKnown(planned.EdgeComputeId, m.EdgeComputeId).(types.String)
+	m.ImageResize = client.KeepKnown(planned.ImageResize, m.ImageResize).(types.Object)
+	m.SetUpstreamTimeout = client.KeepKnown(planned.SetUpstreamTimeout, m.SetUpstreamTimeout).(types.Object)
+	m.ReqCustomHeaders = client.KeepKnown(planned.ReqCustomHeaders, m.ReqCustomHeaders).(types.List)
+	m.ResCustomHeaders = client.KeepKnown(planned.ResCustomHeaders, m.ResCustomHeaders).(types.List)
+	m.ReqHideHeaders = client.KeepKnown(planned.ReqHideHeaders, m.ReqHideHeaders).(types.List)
+	m.ResHideHeaders = client.KeepKnown(planned.ResHideHeaders, m.ResHideHeaders).(types.List)
+	m.ChangeHostHeaderForCnameRecords = client.KeepKnown(planned.ChangeHostHeaderForCnameRecords, m.ChangeHostHeaderForCnameRecords).(types.String)
+	m.Redirect = client.KeepKnown(planned.Redirect, m.Redirect).(types.Object)
+	m.Domain = client.KeepKnown(planned.Domain, m.Domain).(types.String)
 }

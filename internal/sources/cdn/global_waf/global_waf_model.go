@@ -71,14 +71,11 @@ func (m *GlobalWafModel) FromClientModel(c *client.WafPresets) {
 
 // keepPlanned restores every value that was known in the plan after a write response
 // was applied: Terraform requires applied values to equal planned ones, and a partial
-// or defaulting response must not overwrite them. Unknown values keep the response's.
+// or defaulting response must not overwrite them. Unknown values, nested ones too,
+// take the response's (see client.KeepKnown).
 func (m *GlobalWafModel) keepPlanned(planned *GlobalWafModel) {
-	if !planned.Presets.IsUnknown() {
-		m.Presets = planned.Presets
-	}
-	if !planned.Packages.IsUnknown() {
-		m.Packages = planned.Packages
-	}
+	m.Presets = client.KeepKnown(planned.Presets, m.Presets).(types.List)
+	m.Packages = client.KeepKnown(planned.Packages, m.Packages).(types.List)
 }
 
 // fillUnknowns gives attributes still unknown after a write (no usable response and
@@ -86,10 +83,6 @@ func (m *GlobalWafModel) keepPlanned(planned *GlobalWafModel) {
 func (m *GlobalWafModel) fillUnknowns() {
 	var zero GlobalWafModel
 	zero.FromClientModel(&client.WafPresets{})
-	if m.Presets.IsUnknown() {
-		m.Presets = zero.Presets
-	}
-	if m.Packages.IsUnknown() {
-		m.Packages = zero.Packages
-	}
+	m.Presets = client.KeepKnown(m.Presets, zero.Presets).(types.List)
+	m.Packages = client.KeepKnown(m.Packages, zero.Packages).(types.List)
 }

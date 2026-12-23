@@ -11,6 +11,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sources/cdn/client"
@@ -59,10 +60,12 @@ func (r *RateLimitingRulesResource) Schema(_ context.Context, _ resource.SchemaR
 				Optional:    true,
 				Description: "",
 			},
-			"exclude_sources": schema.StringAttribute{
+			"exclude_sources": schema.ListAttribute{
 				Computed:    true,
 				Optional:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+				ElementType: types.StringType,
+
+				Description: "",
 			},
 			"rate": schema.Int64Attribute{
 				Required:    true,
@@ -82,15 +85,23 @@ func (r *RateLimitingRulesResource) Schema(_ context.Context, _ resource.SchemaR
 				Required:    true,
 				Description: "",
 			},
-			"allowed_methods": schema.StringAttribute{
+			"allowed_methods": schema.ListAttribute{
 				Computed:    true,
 				Optional:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+				ElementType: types.StringType,
+
+				Description: "",
 			},
-			"action_details": schema.StringAttribute{
-				Computed:    true,
-				Optional:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+			"action_details": schema.SingleNestedAttribute{
+				Computed: true,
+				Optional: true,
+				Attributes: map[string]schema.Attribute{
+					"mode":       schema.Int64Attribute{Optional: true, Computed: true},
+					"ttl":        schema.Int64Attribute{Optional: true, Computed: true},
+					"https_only": schema.BoolAttribute{Optional: true, Computed: true},
+				},
+
+				Description: "",
 			},
 			"domain": schema.StringAttribute{
 				Required:      true,
@@ -143,10 +154,12 @@ func (r *RateLimitingRulesResource) Create(ctx context.Context, req resource.Cre
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected create response", fmt.Sprintf("Could not parse the rate_limiting_rules create response: %s", decErr))
 	}
+	planned := plan
 	plan.FromMap(result)
 	if err := r.refresh(ctx, &plan); err != nil {
 		resp.Diagnostics.AddWarning("Could not refresh rate_limiting_rules", err.Error())
 	}
+	plan.keepPlanned(&planned)
 	if plan.Id.IsNull() || plan.Id.IsUnknown() {
 		resp.Diagnostics.AddError(
 			"Missing rate_limiting_rules ID",
@@ -234,10 +247,12 @@ func (r *RateLimitingRulesResource) Update(ctx context.Context, req resource.Upd
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected update response", fmt.Sprintf("Could not parse the rate_limiting_rules update response: %s", decErr))
 	}
+	planned := plan
 	plan.FromMap(result)
 	if err := r.refresh(ctx, &plan); err != nil {
 		resp.Diagnostics.AddWarning("Could not refresh rate_limiting_rules", err.Error())
 	}
+	plan.keepPlanned(&planned)
 
 	tflog.Trace(ctx, "updated rate_limiting_rules resource")
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)

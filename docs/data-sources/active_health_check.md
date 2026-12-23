@@ -32,6 +32,15 @@ Fetches a active_health_check data source.
 - `status` (Boolean) The health-check is off or on
 - `threshold` (Number)
 - `type` (String)
-- `upstreams` (String) JSON-encoded value (use jsonencode).
-- `zones` (String) JSON-encoded value (use jsonencode).
+- `upstreams` (List of String)
+- `zones` (Attributes List) (see [below for nested schema](#nestedatt--zones))
+
+<a id="nestedatt--zones"></a>
+### Nested Schema for `zones`
+
+Read-Only:
+
+- `id` (String)
+- `monitoring_level` (String)
+- `name` (String)
 

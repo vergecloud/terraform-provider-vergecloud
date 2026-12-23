@@ -25,5 +25,13 @@ Fetches a lists data source.
 - `scope` (String)
 - `type` (String)
 - `updated_at` (String)
-- `values` (String) JSON-encoded value (use jsonencode).
+- `values` (Attributes List) (see [below for nested schema](#nestedatt--values))
+
+<a id="nestedatt--values"></a>
+### Nested Schema for `values`
+
+Read-Only:
+
+- `desc` (String)
+- `value` (String)
 

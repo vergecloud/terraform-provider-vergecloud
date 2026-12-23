@@ -19,9 +19,9 @@ Manages a advanced_load_balancers resource.
 - `answer_mode` (String)
 - `domain` (String) Domain name
 - `name` (String)
-- `pools` (String) JSON-encoded value (use jsonencode).
+- `pools` (Attributes List) (see [below for nested schema](#nestedatt--pools))
 - `record_type` (String) The single DNS family for every managed record and origin.
-- `records` (String) JSON-encoded value (use jsonencode).
+- `records` (Attributes List) (see [below for nested schema](#nestedatt--records))
 - `steering_mode` (String)
 
 ### Optional
@@ -34,4 +34,48 @@ Manages a advanced_load_balancers resource.
 - `fallback_pool_id` (String)
 - `id` (String) The ID of this resource.
 - `updated_at` (String)
+
+<a id="nestedatt--pools"></a>
+### Nested Schema for `pools`
+
+Required:
+
+- `name` (String)
+- `origins` (Attributes List) (see [below for nested schema](#nestedatt--pools--origins))
+- `priority` (Number)
+- `threshold` (Number)
+- `weight` (Number)
+
+Optional:
+
+- `description` (String)
+- `id` (String)
+- `is_fallback` (Boolean)
+
+<a id="nestedatt--pools--origins"></a>
+### Nested Schema for `pools.origins`
+
+Required:
+
+- `address` (String)
+- `configured_weight` (Number)
+
+Optional:
+
+- `id` (String)
+- `port` (Number)
+
+
+
+<a id="nestedatt--records"></a>
+### Nested Schema for `records`
+
+Required:
+
+- `name` (String)
+
+Optional:
+
+- `id` (String)
+- `ttl` (Number)
 

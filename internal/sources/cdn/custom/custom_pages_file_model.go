@@ -25,23 +25,14 @@ func (m *CustomPagesFileModel) FromClientModel(c *client.CustomPageFileDataAllOf
 
 // keepPlanned restores every value that was known in the plan after a write response
 // was applied: Terraform requires applied values to equal planned ones, and a partial
-// or defaulting response must not overwrite them. Unknown values keep the response's.
+// or defaulting response must not overwrite them. Unknown values, nested ones too,
+// take the response's (see client.KeepKnown).
 func (m *CustomPagesFileModel) keepPlanned(planned *CustomPagesFileModel) {
-	if !planned.Id.IsUnknown() {
-		m.Id = planned.Id
-	}
-	if !planned.Name.IsUnknown() {
-		m.Name = planned.Name
-	}
-	if !planned.Active.IsUnknown() {
-		m.Active = planned.Active
-	}
-	if !planned.Value.IsUnknown() {
-		m.Value = planned.Value
-	}
-	if !planned.Domain.IsUnknown() {
-		m.Domain = planned.Domain
-	}
+	m.Id = client.KeepKnown(planned.Id, m.Id).(types.String)
+	m.Name = client.KeepKnown(planned.Name, m.Name).(types.String)
+	m.Active = client.KeepKnown(planned.Active, m.Active).(types.Bool)
+	m.Value = client.KeepKnown(planned.Value, m.Value).(types.String)
+	m.Domain = client.KeepKnown(planned.Domain, m.Domain).(types.String)
 }
 
 // fillUnknowns gives attributes still unknown after a write (no usable response and
@@ -49,19 +40,9 @@ func (m *CustomPagesFileModel) keepPlanned(planned *CustomPagesFileModel) {
 func (m *CustomPagesFileModel) fillUnknowns() {
 	var zero CustomPagesFileModel
 	zero.FromClientModel(&client.CustomPageFileDataAllOfData{})
-	if m.Id.IsUnknown() {
-		m.Id = zero.Id
-	}
-	if m.Name.IsUnknown() {
-		m.Name = zero.Name
-	}
-	if m.Active.IsUnknown() {
-		m.Active = zero.Active
-	}
-	if m.Value.IsUnknown() {
-		m.Value = zero.Value
-	}
-	if m.Domain.IsUnknown() {
-		m.Domain = zero.Domain
-	}
+	m.Id = client.KeepKnown(m.Id, zero.Id).(types.String)
+	m.Name = client.KeepKnown(m.Name, zero.Name).(types.String)
+	m.Active = client.KeepKnown(m.Active, zero.Active).(types.Bool)
+	m.Value = client.KeepKnown(m.Value, zero.Value).(types.String)
+	m.Domain = client.KeepKnown(m.Domain, zero.Domain).(types.String)
 }

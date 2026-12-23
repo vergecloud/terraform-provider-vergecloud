@@ -30,10 +30,38 @@ Fetches a load_balancers_pools data source.
 - `monitoring_status` (String)
 - `name` (String)
 - `next_upstream_tcp` (String) Try another server when the first one failed if on
-- `next_upstream_tcp_codes` (String) JSON-encoded value (use jsonencode).
-- `origins` (String) JSON-encoded value (use jsonencode).
+- `next_upstream_tcp_codes` (Attributes) (see [below for nested schema](#nestedatt--next_upstream_tcp_codes))
+- `origins` (Attributes List) (see [below for nested schema](#nestedatt--origins))
 - `priority` (Number) Zero means the default pool
-- `regions` (String) JSON-encoded value (use jsonencode).
+- `regions` (List of String)
 - `status` (Boolean)
 - `updated_at` (String)
+
+<a id="nestedatt--next_upstream_tcp_codes"></a>
+### Nested Schema for `next_upstream_tcp_codes`
+
+Read-Only:
+
+- `delete` (List of Number)
+- `get` (List of Number)
+- `head` (List of Number)
+- `options` (List of Number)
+- `patch` (List of Number)
+- `post` (List of Number)
+- `put` (List of Number)
+
+
+<a id="nestedatt--origins"></a>
+### Nested Schema for `origins`
+
+Read-Only:
+
+- `address` (String)
+- `host_header` (String)
+- `id` (String)
+- `name` (String)
+- `port` (Number)
+- `protocol` (String)
+- `status` (Boolean)
+- `weight` (Number)
 

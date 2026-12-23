@@ -7,6 +7,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sources/cdn/client"
@@ -50,9 +51,11 @@ func (d *RateLimitingRulesDataSource) Schema(_ context.Context, _ datasource.Sch
 				Computed:    true,
 				Description: "",
 			},
-			"exclude_sources": schema.StringAttribute{
+			"exclude_sources": schema.ListAttribute{
 				Computed:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+				ElementType: types.StringType,
+
+				Description: "",
 			},
 			"rate": schema.Int64Attribute{
 				Computed:    true,
@@ -70,13 +73,21 @@ func (d *RateLimitingRulesDataSource) Schema(_ context.Context, _ datasource.Sch
 				Computed:    true,
 				Description: "",
 			},
-			"allowed_methods": schema.StringAttribute{
+			"allowed_methods": schema.ListAttribute{
 				Computed:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+				ElementType: types.StringType,
+
+				Description: "",
 			},
-			"action_details": schema.StringAttribute{
-				Computed:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+			"action_details": schema.SingleNestedAttribute{
+				Computed: true,
+				Attributes: map[string]schema.Attribute{
+					"mode":       schema.Int64Attribute{Computed: true},
+					"ttl":        schema.Int64Attribute{Computed: true},
+					"https_only": schema.BoolAttribute{Computed: true},
+				},
+
+				Description: "",
 			},
 			"domain": schema.StringAttribute{
 				Required:    true,

@@ -2,6 +2,8 @@ package ssl
 
 import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
+
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/sources/cdn/client"
 )
 
 // SslCertModel is the Terraform model for ssl_cert.
@@ -143,4 +145,22 @@ func (m *SslCertModel) FromReadMap(c map[string]interface{}, keepConfigured bool
 	} else if !keepConfigured || m.UpdatedAt.IsUnknown() {
 		m.UpdatedAt = types.StringNull()
 	}
+}
+
+// keepPlanned restores every value that was known in the plan after a write and its
+// refresh: Terraform requires applied values to equal planned ones. Unknown values,
+// nested ones too, take the applied value's (see client.KeepKnown).
+func (m *SslCertModel) keepPlanned(planned *SslCertModel) {
+	m.Certificate = client.KeepKnown(planned.Certificate, m.Certificate).(types.String)
+	m.PrivateKey = client.KeepKnown(planned.PrivateKey, m.PrivateKey).(types.String)
+	m.Id = client.KeepKnown(planned.Id, m.Id).(types.String)
+	m.Type = client.KeepKnown(planned.Type, m.Type).(types.String)
+	m.Active = client.KeepKnown(planned.Active, m.Active).(types.Bool)
+	m.KeyType = client.KeepKnown(planned.KeyType, m.KeyType).(types.String)
+	m.Issuer = client.KeepKnown(planned.Issuer, m.Issuer).(types.String)
+	m.IsRevoked = client.KeepKnown(planned.IsRevoked, m.IsRevoked).(types.Bool)
+	m.ExpiryDate = client.KeepKnown(planned.ExpiryDate, m.ExpiryDate).(types.String)
+	m.CreatedAt = client.KeepKnown(planned.CreatedAt, m.CreatedAt).(types.String)
+	m.UpdatedAt = client.KeepKnown(planned.UpdatedAt, m.UpdatedAt).(types.String)
+	m.Domain = client.KeepKnown(planned.Domain, m.Domain).(types.String)
 }

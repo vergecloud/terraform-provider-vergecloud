@@ -18,7 +18,7 @@ Fetches a account_firewall_rules data source.
 
 - `action` (String)
 - `action_details` (String) JSON-encoded value (use jsonencode).
-- `domain_ids` (String) JSON-encoded value (use jsonencode).
+- `domain_ids` (List of String) Required unless `domain_selection_type` is `all`. When `include`, only these domains are targeted; when `exclude`, these domains are skipped.
 - `domain_selection_type` (String)
 - `filter_expr` (String) Wireshark-like filter expression
 - `id` (String) The ID of this resource.
