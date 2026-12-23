@@ -123,10 +123,12 @@ func (r *FirewallRulesResource) Create(ctx context.Context, req resource.CreateR
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected create response", fmt.Sprintf("Could not parse the firewall_rules create response: %s", decErr))
 	}
+	planned := plan
 	plan.FromMap(result)
 	if err := r.refresh(ctx, &plan); err != nil {
 		resp.Diagnostics.AddWarning("Could not refresh firewall_rules", err.Error())
 	}
+	plan.keepPlanned(&planned)
 	if plan.Id.IsNull() || plan.Id.IsUnknown() {
 		resp.Diagnostics.AddError(
 			"Missing firewall_rules ID",
@@ -214,10 +216,12 @@ func (r *FirewallRulesResource) Update(ctx context.Context, req resource.UpdateR
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected update response", fmt.Sprintf("Could not parse the firewall_rules update response: %s", decErr))
 	}
+	planned := plan
 	plan.FromMap(result)
 	if err := r.refresh(ctx, &plan); err != nil {
 		resp.Diagnostics.AddWarning("Could not refresh firewall_rules", err.Error())
 	}
+	plan.keepPlanned(&planned)
 
 	tflog.Trace(ctx, "updated firewall_rules resource")
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)

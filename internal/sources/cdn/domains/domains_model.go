@@ -192,3 +192,24 @@ func (m *DomainsModel) FromReadMap(c map[string]interface{}, keepConfigured bool
 		m.UpdatedAt = types.StringNull()
 	}
 }
+
+// keepPlanned restores every value that was known in the plan after a write and its
+// refresh: Terraform requires applied values to equal planned ones. Unknown values,
+// nested ones too, take the applied value's (see client.KeepKnown).
+func (m *DomainsModel) keepPlanned(planned *DomainsModel) {
+	m.Domain = client.KeepKnown(planned.Domain, m.Domain).(types.String)
+	m.DomainType = client.KeepKnown(planned.DomainType, m.DomainType).(types.String)
+	m.ImportDnsRecords = client.KeepKnown(planned.ImportDnsRecords, m.ImportDnsRecords).(types.Bool)
+	m.Id = client.KeepKnown(planned.Id, m.Id).(types.String)
+	m.AccountId = client.KeepKnown(planned.AccountId, m.AccountId).(types.String)
+	m.Name = client.KeepKnown(planned.Name, m.Name).(types.String)
+	m.CustomNsLimit = client.KeepKnown(planned.CustomNsLimit, m.CustomNsLimit).(types.Int64)
+	m.CnameTarget = client.KeepKnown(planned.CnameTarget, m.CnameTarget).(types.String)
+	m.CustomCname = client.KeepKnown(planned.CustomCname, m.CustomCname).(types.String)
+	m.Type = client.KeepKnown(planned.Type, m.Type).(types.String)
+	m.Status = client.KeepKnown(planned.Status, m.Status).(types.String)
+	m.DnsCloud = client.KeepKnown(planned.DnsCloud, m.DnsCloud).(types.Bool)
+	m.FingerprintStatus = client.KeepKnown(planned.FingerprintStatus, m.FingerprintStatus).(types.Bool)
+	m.CreatedAt = client.KeepKnown(planned.CreatedAt, m.CreatedAt).(types.String)
+	m.UpdatedAt = client.KeepKnown(planned.UpdatedAt, m.UpdatedAt).(types.String)
+}

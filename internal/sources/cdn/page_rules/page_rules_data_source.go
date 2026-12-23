@@ -7,6 +7,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sources/cdn/client"
@@ -58,9 +59,14 @@ func (d *PageRulesDataSource) Schema(_ context.Context, _ datasource.SchemaReque
 				Computed:    true,
 				Description: "",
 			},
-			"acceleration": schema.StringAttribute{
-				Computed:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+			"acceleration": schema.SingleNestedAttribute{
+				Computed: true,
+				Attributes: map[string]schema.Attribute{
+					"status":     schema.StringAttribute{Computed: true},
+					"extensions": schema.ListAttribute{Computed: true, ElementType: types.StringType},
+				},
+
+				Description: "",
 			},
 			"slink_status": schema.BoolAttribute{
 				Computed:    true,
@@ -130,9 +136,11 @@ func (d *PageRulesDataSource) Schema(_ context.Context, _ datasource.SchemaReque
 				Computed:    true,
 				Description: "",
 			},
-			"slink_md5": schema.StringAttribute{
+			"slink_md5": schema.ListAttribute{
 				Computed:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+				ElementType: types.StringType,
+
+				Description: "",
 			},
 			"load_balancer": schema.StringAttribute{
 				Computed:    true,
@@ -142,37 +150,76 @@ func (d *PageRulesDataSource) Schema(_ context.Context, _ datasource.SchemaReque
 				Computed:    true,
 				Description: "UUID of an edge compute. Send null to clear it, or omit the field to keep the current value. This field is in `alpha` version.",
 			},
-			"image_resize": schema.StringAttribute{
-				Computed:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+			"image_resize": schema.SingleNestedAttribute{
+				Computed: true,
+				Attributes: map[string]schema.Attribute{
+					"status":     schema.StringAttribute{Computed: true},
+					"height_by":  schema.StringAttribute{Computed: true},
+					"width_by":   schema.StringAttribute{Computed: true},
+					"mode":       schema.StringAttribute{Computed: true},
+					"mode_by":    schema.StringAttribute{Computed: true},
+					"quality_by": schema.StringAttribute{Computed: true},
+				},
+
+				Description: "",
 			},
-			"set_upstream_timeout": schema.StringAttribute{
-				Computed:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+			"set_upstream_timeout": schema.SingleNestedAttribute{
+				Computed: true,
+				Attributes: map[string]schema.Attribute{
+					"connect_timeout": schema.Int64Attribute{Computed: true},
+					"read_timeout":    schema.Int64Attribute{Computed: true},
+					"send_timeout":    schema.Int64Attribute{Computed: true},
+				},
+
+				Description: "",
 			},
-			"req_custom_headers": schema.StringAttribute{
-				Computed:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+			"req_custom_headers": schema.ListNestedAttribute{
+				Computed: true,
+				NestedObject: schema.NestedAttributeObject{
+					Attributes: map[string]schema.Attribute{
+						"name":  schema.StringAttribute{Computed: true},
+						"value": schema.StringAttribute{Computed: true},
+					},
+				},
+
+				Description: "",
 			},
-			"res_custom_headers": schema.StringAttribute{
-				Computed:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+			"res_custom_headers": schema.ListNestedAttribute{
+				Computed: true,
+				NestedObject: schema.NestedAttributeObject{
+					Attributes: map[string]schema.Attribute{
+						"name":  schema.StringAttribute{Computed: true},
+						"value": schema.StringAttribute{Computed: true},
+					},
+				},
+
+				Description: "",
 			},
-			"req_hide_headers": schema.StringAttribute{
+			"req_hide_headers": schema.ListAttribute{
 				Computed:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+				ElementType: types.StringType,
+
+				Description: "",
 			},
-			"res_hide_headers": schema.StringAttribute{
+			"res_hide_headers": schema.ListAttribute{
 				Computed:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+				ElementType: types.StringType,
+
+				Description: "",
 			},
 			"change_host_header_for_cname_records": schema.StringAttribute{
 				Computed:    true,
 				Description: "",
 			},
-			"redirect": schema.StringAttribute{
-				Computed:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+			"redirect": schema.SingleNestedAttribute{
+				Computed: true,
+				Attributes: map[string]schema.Attribute{
+					"enable":      schema.BoolAttribute{Computed: true},
+					"status_code": schema.Int64Attribute{Computed: true},
+					"url":         schema.StringAttribute{Computed: true},
+				},
+
+				Description: "",
 			},
 			"domain": schema.StringAttribute{
 				Required:    true,

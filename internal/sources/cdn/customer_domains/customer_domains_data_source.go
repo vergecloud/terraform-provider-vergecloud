@@ -42,9 +42,23 @@ func (d *CustomerDomainsDataSource) Schema(_ context.Context, _ datasource.Schem
 				Computed:    true,
 				Description: "Optional edge-to-origin protocol. When omitted, inherits the provider domain's load balancing protocol. ",
 			},
-			"ssl": schema.StringAttribute{
-				Computed:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+			"ssl": schema.SingleNestedAttribute{
+				Computed: true,
+				Attributes: map[string]schema.Attribute{
+					"ssl_status":           schema.BoolAttribute{Computed: true},
+					"fingerprint_status":   schema.BoolAttribute{Computed: true},
+					"hsts_status":          schema.BoolAttribute{Computed: true},
+					"hsts_subdomain":       schema.BoolAttribute{Computed: true},
+					"hsts_preload":         schema.BoolAttribute{Computed: true},
+					"https_redirect":       schema.BoolAttribute{Computed: true},
+					"replace_http":         schema.BoolAttribute{Computed: true},
+					"quic_status":          schema.BoolAttribute{Computed: true},
+					"tls_version":          schema.StringAttribute{Computed: true},
+					"hsts_max_age":         schema.StringAttribute{Computed: true},
+					"certificate_key_type": schema.StringAttribute{Computed: true},
+				},
+
+				Description: "",
 			},
 			"id": schema.StringAttribute{
 				Required:    true,

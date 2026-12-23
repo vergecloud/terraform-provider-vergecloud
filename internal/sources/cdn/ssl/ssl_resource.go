@@ -162,10 +162,12 @@ func (r *SslResource) Create(ctx context.Context, req resource.CreateRequest, re
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected create response", fmt.Sprintf("Could not parse the ssl create response: %s", decErr))
 	}
+	planned := plan
 	plan.FromMap(result)
 	if err := r.refresh(ctx, &plan); err != nil {
 		resp.Diagnostics.AddWarning("Could not refresh ssl", err.Error())
 	}
+	plan.keepPlanned(&planned)
 
 	tflog.Trace(ctx, "created ssl resource")
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
@@ -246,10 +248,12 @@ func (r *SslResource) Update(ctx context.Context, req resource.UpdateRequest, re
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected update response", fmt.Sprintf("Could not parse the ssl update response: %s", decErr))
 	}
+	planned := plan
 	plan.FromMap(result)
 	if err := r.refresh(ctx, &plan); err != nil {
 		resp.Diagnostics.AddWarning("Could not refresh ssl", err.Error())
 	}
+	plan.keepPlanned(&planned)
 
 	tflog.Trace(ctx, "updated ssl resource")
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)

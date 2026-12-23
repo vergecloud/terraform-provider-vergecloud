@@ -24,15 +24,24 @@ Manages a rate_limiting_rules resource.
 ### Optional
 
 - `action` (String)
-- `action_details` (String) JSON-encoded value (use jsonencode).
-- `allowed_methods` (String) JSON-encoded value (use jsonencode).
+- `action_details` (Attributes) (see [below for nested schema](#nestedatt--action_details))
+- `allowed_methods` (List of String)
 - `block_duration` (Number)
 - `burst` (Number)
 - `description` (String)
-- `exclude_sources` (String) JSON-encoded value (use jsonencode).
+- `exclude_sources` (List of String)
 - `is_enabled` (Boolean)
 
 ### Read-Only
 
 - `id` (String) The ID of this resource.
+
+<a id="nestedatt--action_details"></a>
+### Nested Schema for `action_details`
+
+Optional:
+
+- `https_only` (Boolean)
+- `mode` (Number)
+- `ttl` (Number)
 

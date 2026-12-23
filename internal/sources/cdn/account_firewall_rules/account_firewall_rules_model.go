@@ -19,7 +19,7 @@ type AccountFirewallRulesModel struct {
 	Note                types.String `tfsdk:"note"`
 	ActionDetails       types.String `tfsdk:"action_details"`
 	DomainSelectionType types.String `tfsdk:"domain_selection_type"`
-	DomainIds           types.String `tfsdk:"domain_ids"`
+	DomainIds           types.List   `tfsdk:"domain_ids"`
 }
 
 // ToBody builds the JSON request body; `value` is decoded from its JSON string.
@@ -55,9 +55,9 @@ func (m *AccountFirewallRulesModel) ToBody() (map[string]interface{}, error) {
 		out["domain_selection_type"] = m.DomainSelectionType.ValueString()
 	}
 	if !m.DomainIds.IsNull() && !m.DomainIds.IsUnknown() {
-		var v json.RawMessage
-		if err := json.Unmarshal([]byte(m.DomainIds.ValueString()), &v); err != nil {
-			return nil, fmt.Errorf("domain_ids: invalid JSON: %w", err)
+		v, err := client.ToAPI(m.DomainIds, client.Paths{})
+		if err != nil {
+			return nil, fmt.Errorf("domain_ids: %w", err)
 		}
 		out["domain_ids"] = v
 	}
@@ -119,17 +119,8 @@ func (m *AccountFirewallRulesModel) FromMap(c map[string]interface{}) {
 	} else if m.DomainSelectionType.IsUnknown() {
 		m.DomainSelectionType = types.StringNull()
 	}
-	if v, ok := c["domain_ids"]; ok {
-		if m.DomainIds.IsNull() || m.DomainIds.IsUnknown() {
-			if b, err := json.Marshal(v); err == nil {
-				m.DomainIds = types.StringValue(string(b))
-			}
-		}
-	} else if m.DomainIds.IsUnknown() {
-		// No value can be derived for a computed attribute the response omits;
-		// leaving it unknown would fail the apply if no read refresh follows.
-		m.DomainIds = types.StringNull()
-	}
+	// Known configured values win; only unknown (unset) ones take the response's.
+	m.DomainIds = client.FromAPI(types.ListType{ElemType: types.StringType}, m.DomainIds, c["domain_ids"], true, client.Paths{}).(types.List)
 }
 
 // FromReadMap applies an authoritative GET response: every attribute the API
@@ -178,4 +169,20 @@ func (m *AccountFirewallRulesModel) FromReadMap(c map[string]interface{}, keepCo
 		// Equivalent JSON keeps the current value; a genuinely different one shows as drift.
 		m.ActionDetails = client.JSONString(m.ActionDetails, c["action_details"])
 	}
+}
+
+// keepPlanned restores every value that was known in the plan after a write and its
+// refresh: Terraform requires applied values to equal planned ones. Unknown values,
+// nested ones too, take the applied value's (see client.KeepKnown).
+func (m *AccountFirewallRulesModel) keepPlanned(planned *AccountFirewallRulesModel) {
+	m.Id = client.KeepKnown(planned.Id, m.Id).(types.String)
+	m.Name = client.KeepKnown(planned.Name, m.Name).(types.String)
+	m.FilterExpr = client.KeepKnown(planned.FilterExpr, m.FilterExpr).(types.String)
+	m.Action = client.KeepKnown(planned.Action, m.Action).(types.String)
+	m.Priority = client.KeepKnown(planned.Priority, m.Priority).(types.Int64)
+	m.IsEnabled = client.KeepKnown(planned.IsEnabled, m.IsEnabled).(types.Bool)
+	m.Note = client.KeepKnown(planned.Note, m.Note).(types.String)
+	m.ActionDetails = client.KeepKnown(planned.ActionDetails, m.ActionDetails).(types.String)
+	m.DomainSelectionType = client.KeepKnown(planned.DomainSelectionType, m.DomainSelectionType).(types.String)
+	m.DomainIds = client.KeepKnown(planned.DomainIds, m.DomainIds).(types.List)
 }

@@ -67,19 +67,42 @@ func (r *TransportLayerProxiesResource) Schema(_ context.Context, _ resource.Sch
 				Required:    true,
 				Description: "",
 			},
-			"servers": schema.StringAttribute{
-				Computed:    true,
-				Optional:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+			"servers": schema.ListNestedAttribute{
+				Computed: true,
+				Optional: true,
+				NestedObject: schema.NestedAttributeObject{
+					Attributes: map[string]schema.Attribute{
+						"address": schema.StringAttribute{Optional: true, Computed: true},
+						"port":    schema.Int64Attribute{Optional: true, Computed: true},
+						"weight":  schema.Int64Attribute{Optional: true, Computed: true},
+						"check":   schema.StringAttribute{Optional: true, Computed: true},
+						"fall":    schema.Int64Attribute{Optional: true, Computed: true},
+						"inter":   schema.Int64Attribute{Optional: true, Computed: true},
+						"rise":    schema.Int64Attribute{Optional: true, Computed: true},
+					},
+				},
+
+				Description: "",
 			},
 			"firewall_default_action": schema.StringAttribute{
 				Required:    true,
 				Description: "",
 			},
-			"firewalls": schema.StringAttribute{
-				Computed:    true,
-				Optional:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+			"firewalls": schema.ListNestedAttribute{
+				Computed: true,
+				Optional: true,
+				NestedObject: schema.NestedAttributeObject{
+					Attributes: map[string]schema.Attribute{
+						"access":      schema.StringAttribute{Optional: true, Computed: true},
+						"name":        schema.StringAttribute{Optional: true, Computed: true},
+						"description": schema.StringAttribute{Optional: true, Computed: true},
+						"type":        schema.StringAttribute{Optional: true, Computed: true},
+						"match":       schema.StringAttribute{Optional: true, Computed: true},
+						"active":      schema.BoolAttribute{Optional: true, Computed: true},
+					},
+				},
+
+				Description: "",
 			},
 			"id": schema.StringAttribute{
 				Computed:      true,
@@ -136,10 +159,12 @@ func (r *TransportLayerProxiesResource) Create(ctx context.Context, req resource
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected create response", fmt.Sprintf("Could not parse the transport_layer_proxies create response: %s", decErr))
 	}
+	planned := plan
 	plan.FromMap(result)
 	if err := r.refresh(ctx, &plan); err != nil {
 		resp.Diagnostics.AddWarning("Could not refresh transport_layer_proxies", err.Error())
 	}
+	plan.keepPlanned(&planned)
 	if plan.Id.IsNull() || plan.Id.IsUnknown() {
 		resp.Diagnostics.AddError(
 			"Missing transport_layer_proxies ID",
@@ -227,10 +252,12 @@ func (r *TransportLayerProxiesResource) Update(ctx context.Context, req resource
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected update response", fmt.Sprintf("Could not parse the transport_layer_proxies update response: %s", decErr))
 	}
+	planned := plan
 	plan.FromMap(result)
 	if err := r.refresh(ctx, &plan); err != nil {
 		resp.Diagnostics.AddWarning("Could not refresh transport_layer_proxies", err.Error())
 	}
+	plan.keepPlanned(&planned)
 
 	tflog.Trace(ctx, "updated transport_layer_proxies resource")
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)

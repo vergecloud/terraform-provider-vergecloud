@@ -28,10 +28,10 @@ Manages a load_balancers_pools resource.
 
 - `description` (String)
 - `grpc_status` (Boolean) When set to true, incoming gRPC requests are forwarded using the gRPC protocol.
-- `next_upstream_tcp_codes` (String) JSON-encoded value (use jsonencode).
-- `origins` (String) JSON-encoded value (use jsonencode).
+- `next_upstream_tcp_codes` (Attributes) (see [below for nested schema](#nestedatt--next_upstream_tcp_codes))
+- `origins` (Attributes List) (see [below for nested schema](#nestedatt--origins))
 - `priority` (Number) Zero means the default pool
-- `regions` (String) JSON-encoded value (use jsonencode).
+- `regions` (List of String)
 
 ### Read-Only
 
@@ -39,4 +39,32 @@ Manages a load_balancers_pools resource.
 - `id` (String) The ID of this resource.
 - `monitoring_status` (String)
 - `updated_at` (String)
+
+<a id="nestedatt--next_upstream_tcp_codes"></a>
+### Nested Schema for `next_upstream_tcp_codes`
+
+Optional:
+
+- `delete` (List of Number)
+- `get` (List of Number)
+- `head` (List of Number)
+- `options` (List of Number)
+- `patch` (List of Number)
+- `post` (List of Number)
+- `put` (List of Number)
+
+
+<a id="nestedatt--origins"></a>
+### Nested Schema for `origins`
+
+Optional:
+
+- `address` (String)
+- `host_header` (String)
+- `id` (String)
+- `name` (String)
+- `port` (Number)
+- `protocol` (String)
+- `status` (Boolean)
+- `weight` (Number)
 

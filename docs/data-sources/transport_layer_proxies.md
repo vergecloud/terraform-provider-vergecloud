@@ -25,10 +25,36 @@ Fetches a transport_layer_proxies data source.
 - `created_at` (String)
 - `description` (String)
 - `firewall_default_action` (String)
-- `firewalls` (String) JSON-encoded value (use jsonencode).
+- `firewalls` (Attributes List) (see [below for nested schema](#nestedatt--firewalls))
 - `id` (String) The ID of this resource.
 - `ip` (String)
 - `port` (Number)
 - `proxy_protocol` (String)
-- `servers` (String) JSON-encoded value (use jsonencode).
+- `servers` (Attributes List) (see [below for nested schema](#nestedatt--servers))
+
+<a id="nestedatt--firewalls"></a>
+### Nested Schema for `firewalls`
+
+Read-Only:
+
+- `access` (String)
+- `active` (Boolean)
+- `description` (String)
+- `match` (String)
+- `name` (String)
+- `type` (String)
+
+
+<a id="nestedatt--servers"></a>
+### Nested Schema for `servers`
+
+Read-Only:
+
+- `address` (String)
+- `check` (String)
+- `fall` (Number)
+- `inter` (Number)
+- `port` (Number)
+- `rise` (Number)
+- `weight` (Number)
 

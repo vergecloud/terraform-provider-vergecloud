@@ -1,8 +1,8 @@
 package load_balancer
 
 import (
-	"encoding/json"
 	"fmt"
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sources/cdn/client"
@@ -19,9 +19,9 @@ type LoadBalancersPoolsModel struct {
 	GrpcStatus           types.Bool   `tfsdk:"grpc_status"`
 	Keepalive            types.String `tfsdk:"keepalive"`
 	NextUpstreamTcp      types.String `tfsdk:"next_upstream_tcp"`
-	NextUpstreamTcpCodes types.String `tfsdk:"next_upstream_tcp_codes"`
-	Regions              types.String `tfsdk:"regions"`
-	Origins              types.String `tfsdk:"origins"`
+	NextUpstreamTcpCodes types.Object `tfsdk:"next_upstream_tcp_codes"`
+	Regions              types.List   `tfsdk:"regions"`
+	Origins              types.List   `tfsdk:"origins"`
 	MonitoringStatus     types.String `tfsdk:"monitoring_status"`
 	CreatedAt            types.String `tfsdk:"created_at"`
 	UpdatedAt            types.String `tfsdk:"updated_at"`
@@ -58,23 +58,23 @@ func (m *LoadBalancersPoolsModel) ToBody() (map[string]interface{}, error) {
 		out["next_upstream_tcp"] = m.NextUpstreamTcp.ValueString()
 	}
 	if !m.NextUpstreamTcpCodes.IsNull() && !m.NextUpstreamTcpCodes.IsUnknown() {
-		var v json.RawMessage
-		if err := json.Unmarshal([]byte(m.NextUpstreamTcpCodes.ValueString()), &v); err != nil {
-			return nil, fmt.Errorf("next_upstream_tcp_codes: invalid JSON: %w", err)
+		v, err := client.ToAPI(m.NextUpstreamTcpCodes, client.Paths{})
+		if err != nil {
+			return nil, fmt.Errorf("next_upstream_tcp_codes: %w", err)
 		}
 		out["next_upstream_tcp_codes"] = v
 	}
 	if !m.Regions.IsNull() && !m.Regions.IsUnknown() {
-		var v json.RawMessage
-		if err := json.Unmarshal([]byte(m.Regions.ValueString()), &v); err != nil {
-			return nil, fmt.Errorf("regions: invalid JSON: %w", err)
+		v, err := client.ToAPI(m.Regions, client.Paths{})
+		if err != nil {
+			return nil, fmt.Errorf("regions: %w", err)
 		}
 		out["regions"] = v
 	}
 	if !m.Origins.IsNull() && !m.Origins.IsUnknown() {
-		var v json.RawMessage
-		if err := json.Unmarshal([]byte(m.Origins.ValueString()), &v); err != nil {
-			return nil, fmt.Errorf("origins: invalid JSON: %w", err)
+		v, err := client.ToAPI(m.Origins, client.Paths{})
+		if err != nil {
+			return nil, fmt.Errorf("origins: %w", err)
 		}
 		out["origins"] = v
 	}
@@ -130,39 +130,29 @@ func (m *LoadBalancersPoolsModel) FromMap(c map[string]interface{}) {
 	} else if m.NextUpstreamTcp.IsUnknown() {
 		m.NextUpstreamTcp = types.StringNull()
 	}
-	if v, ok := c["next_upstream_tcp_codes"]; ok {
-		if m.NextUpstreamTcpCodes.IsNull() || m.NextUpstreamTcpCodes.IsUnknown() {
-			if b, err := json.Marshal(v); err == nil {
-				m.NextUpstreamTcpCodes = types.StringValue(string(b))
-			}
-		}
-	} else if m.NextUpstreamTcpCodes.IsUnknown() {
-		// No value can be derived for a computed attribute the response omits;
-		// leaving it unknown would fail the apply if no read refresh follows.
-		m.NextUpstreamTcpCodes = types.StringNull()
-	}
-	if v, ok := c["regions"]; ok {
-		if m.Regions.IsNull() || m.Regions.IsUnknown() {
-			if b, err := json.Marshal(v); err == nil {
-				m.Regions = types.StringValue(string(b))
-			}
-		}
-	} else if m.Regions.IsUnknown() {
-		// No value can be derived for a computed attribute the response omits;
-		// leaving it unknown would fail the apply if no read refresh follows.
-		m.Regions = types.StringNull()
-	}
-	if v, ok := c["origins"]; ok {
-		if m.Origins.IsNull() || m.Origins.IsUnknown() {
-			if b, err := json.Marshal(v); err == nil {
-				m.Origins = types.StringValue(string(b))
-			}
-		}
-	} else if m.Origins.IsUnknown() {
-		// No value can be derived for a computed attribute the response omits;
-		// leaving it unknown would fail the apply if no read refresh follows.
-		m.Origins = types.StringNull()
-	}
+	// Known configured values win; only unknown (unset) ones take the response's.
+	m.NextUpstreamTcpCodes = client.FromAPI(types.ObjectType{AttrTypes: map[string]attr.Type{
+		"head":    types.ListType{ElemType: types.Int64Type},
+		"get":     types.ListType{ElemType: types.Int64Type},
+		"post":    types.ListType{ElemType: types.Int64Type},
+		"put":     types.ListType{ElemType: types.Int64Type},
+		"delete":  types.ListType{ElemType: types.Int64Type},
+		"options": types.ListType{ElemType: types.Int64Type},
+		"patch":   types.ListType{ElemType: types.Int64Type},
+	}}, m.NextUpstreamTcpCodes, c["next_upstream_tcp_codes"], true, client.Paths{}).(types.Object)
+	// Known configured values win; only unknown (unset) ones take the response's.
+	m.Regions = client.FromAPI(types.ListType{ElemType: types.StringType}, m.Regions, c["regions"], true, client.Paths{}).(types.List)
+	// Known configured values win; only unknown (unset) ones take the response's.
+	m.Origins = client.FromAPI(types.ListType{ElemType: types.ObjectType{AttrTypes: map[string]attr.Type{
+		"id":          types.StringType,
+		"name":        types.StringType,
+		"status":      types.BoolType,
+		"address":     types.StringType,
+		"port":        types.Int64Type,
+		"weight":      types.Int64Type,
+		"protocol":    types.StringType,
+		"host_header": types.StringType,
+	}}}, m.Origins, c["origins"], true, client.Paths{}).(types.List)
 	if v, ok := c["monitoring_status"].(string); ok {
 		m.MonitoringStatus = types.StringValue(v)
 	} else if m.MonitoringStatus.IsUnknown() {
@@ -229,27 +219,26 @@ func (m *LoadBalancersPoolsModel) FromReadMap(c map[string]interface{}, keepConf
 	} else if !keepConfigured || m.NextUpstreamTcp.IsUnknown() {
 		m.NextUpstreamTcp = types.StringNull()
 	}
-	if keepConfigured && !m.NextUpstreamTcpCodes.IsNull() && !m.NextUpstreamTcpCodes.IsUnknown() {
-		// Configured JSON kept verbatim; replacing it with the server's
-		// normalised form would produce a permanent diff.
-	} else {
-		// Equivalent JSON keeps the current value; a genuinely different one shows as drift.
-		m.NextUpstreamTcpCodes = client.JSONString(m.NextUpstreamTcpCodes, c["next_upstream_tcp_codes"])
-	}
-	if keepConfigured && !m.Regions.IsNull() && !m.Regions.IsUnknown() {
-		// Configured JSON kept verbatim; replacing it with the server's
-		// normalised form would produce a permanent diff.
-	} else {
-		// Equivalent JSON keeps the current value; a genuinely different one shows as drift.
-		m.Regions = client.JSONString(m.Regions, c["regions"])
-	}
-	if keepConfigured && !m.Origins.IsNull() && !m.Origins.IsUnknown() {
-		// Configured JSON kept verbatim; replacing it with the server's
-		// normalised form would produce a permanent diff.
-	} else {
-		// Equivalent JSON keeps the current value; a genuinely different one shows as drift.
-		m.Origins = client.JSONString(m.Origins, c["origins"])
-	}
+	m.NextUpstreamTcpCodes = client.FromAPI(types.ObjectType{AttrTypes: map[string]attr.Type{
+		"head":    types.ListType{ElemType: types.Int64Type},
+		"get":     types.ListType{ElemType: types.Int64Type},
+		"post":    types.ListType{ElemType: types.Int64Type},
+		"put":     types.ListType{ElemType: types.Int64Type},
+		"delete":  types.ListType{ElemType: types.Int64Type},
+		"options": types.ListType{ElemType: types.Int64Type},
+		"patch":   types.ListType{ElemType: types.Int64Type},
+	}}, m.NextUpstreamTcpCodes, c["next_upstream_tcp_codes"], keepConfigured, client.Paths{}).(types.Object)
+	m.Regions = client.FromAPI(types.ListType{ElemType: types.StringType}, m.Regions, c["regions"], keepConfigured, client.Paths{}).(types.List)
+	m.Origins = client.FromAPI(types.ListType{ElemType: types.ObjectType{AttrTypes: map[string]attr.Type{
+		"id":          types.StringType,
+		"name":        types.StringType,
+		"status":      types.BoolType,
+		"address":     types.StringType,
+		"port":        types.Int64Type,
+		"weight":      types.Int64Type,
+		"protocol":    types.StringType,
+		"host_header": types.StringType,
+	}}}, m.Origins, c["origins"], keepConfigured, client.Paths{}).(types.List)
 	if v, ok := c["monitoring_status"].(string); ok {
 		m.MonitoringStatus = types.StringValue(v)
 	} else if !keepConfigured || m.MonitoringStatus.IsUnknown() {
@@ -265,4 +254,27 @@ func (m *LoadBalancersPoolsModel) FromReadMap(c map[string]interface{}, keepConf
 	} else if !keepConfigured || m.UpdatedAt.IsUnknown() {
 		m.UpdatedAt = types.StringNull()
 	}
+}
+
+// keepPlanned restores every value that was known in the plan after a write and its
+// refresh: Terraform requires applied values to equal planned ones. Unknown values,
+// nested ones too, take the applied value's (see client.KeepKnown).
+func (m *LoadBalancersPoolsModel) keepPlanned(planned *LoadBalancersPoolsModel) {
+	m.Id = client.KeepKnown(planned.Id, m.Id).(types.String)
+	m.Name = client.KeepKnown(planned.Name, m.Name).(types.String)
+	m.Description = client.KeepKnown(planned.Description, m.Description).(types.String)
+	m.Status = client.KeepKnown(planned.Status, m.Status).(types.Bool)
+	m.Priority = client.KeepKnown(planned.Priority, m.Priority).(types.Int64)
+	m.Method = client.KeepKnown(planned.Method, m.Method).(types.String)
+	m.GrpcStatus = client.KeepKnown(planned.GrpcStatus, m.GrpcStatus).(types.Bool)
+	m.Keepalive = client.KeepKnown(planned.Keepalive, m.Keepalive).(types.String)
+	m.NextUpstreamTcp = client.KeepKnown(planned.NextUpstreamTcp, m.NextUpstreamTcp).(types.String)
+	m.NextUpstreamTcpCodes = client.KeepKnown(planned.NextUpstreamTcpCodes, m.NextUpstreamTcpCodes).(types.Object)
+	m.Regions = client.KeepKnown(planned.Regions, m.Regions).(types.List)
+	m.Origins = client.KeepKnown(planned.Origins, m.Origins).(types.List)
+	m.MonitoringStatus = client.KeepKnown(planned.MonitoringStatus, m.MonitoringStatus).(types.String)
+	m.CreatedAt = client.KeepKnown(planned.CreatedAt, m.CreatedAt).(types.String)
+	m.UpdatedAt = client.KeepKnown(planned.UpdatedAt, m.UpdatedAt).(types.String)
+	m.Domain = client.KeepKnown(planned.Domain, m.Domain).(types.String)
+	m.LoadBalancerId = client.KeepKnown(planned.LoadBalancerId, m.LoadBalancerId).(types.String)
 }

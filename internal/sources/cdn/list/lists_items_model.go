@@ -1,14 +1,16 @@
 package list
 
 import (
-	"encoding/json"
 	"fmt"
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/sources/cdn/client"
 )
 
 // ListsItemsModel is the Terraform model for lists_items.
 type ListsItemsModel struct {
-	Values  types.String `tfsdk:"values"`
+	Values  types.List   `tfsdk:"values"`
 	Message types.String `tfsdk:"message"`
 	Id      types.String `tfsdk:"id"`
 	ItemId  types.String `tfsdk:"item_id"`
@@ -19,9 +21,9 @@ type ListsItemsModel struct {
 func (m *ListsItemsModel) ToBody() (map[string]interface{}, error) {
 	out := map[string]interface{}{}
 	if !m.Values.IsNull() && !m.Values.IsUnknown() {
-		var v json.RawMessage
-		if err := json.Unmarshal([]byte(m.Values.ValueString()), &v); err != nil {
-			return nil, fmt.Errorf("values: invalid JSON: %w", err)
+		v, err := client.ToAPI(m.Values, client.Paths{JSON: []string{"value"}})
+		if err != nil {
+			return nil, fmt.Errorf("values: %w", err)
 		}
 		out["values"] = v
 	}
@@ -32,20 +34,24 @@ func (m *ListsItemsModel) ToBody() (map[string]interface{}, error) {
 // may be partial, so a configured `value` is kept rather than replaced by the
 // server's normalized form; keys the response omits leave the model untouched.
 func (m *ListsItemsModel) FromMap(c map[string]interface{}) {
-	if v, ok := c["values"]; ok {
-		if m.Values.IsNull() || m.Values.IsUnknown() {
-			if b, err := json.Marshal(v); err == nil {
-				m.Values = types.StringValue(string(b))
-			}
-		}
-	} else if m.Values.IsUnknown() {
-		// No value can be derived for a computed attribute the response omits;
-		// leaving it unknown would fail the apply if no read refresh follows.
-		m.Values = types.StringNull()
-	}
+	// Known configured values win; only unknown (unset) ones take the response's.
+	m.Values = client.FromAPI(types.ListType{ElemType: types.ObjectType{AttrTypes: map[string]attr.Type{
+		"value": types.StringType,
+		"desc":  types.StringType,
+	}}}, m.Values, c["values"], true, client.Paths{JSON: []string{"value"}}).(types.List)
 	if v, ok := c["message"].(string); ok {
 		m.Message = types.StringValue(v)
 	} else if m.Message.IsUnknown() {
 		m.Message = types.StringNull()
 	}
+}
+
+// keepPlanned restores every value that was known in the plan after a write and its
+// refresh: Terraform requires applied values to equal planned ones. Unknown values,
+// nested ones too, take the applied value's (see client.KeepKnown).
+func (m *ListsItemsModel) keepPlanned(planned *ListsItemsModel) {
+	m.Values = client.KeepKnown(planned.Values, m.Values).(types.List)
+	m.Message = client.KeepKnown(planned.Message, m.Message).(types.String)
+	m.Id = client.KeepKnown(planned.Id, m.Id).(types.String)
+	m.ItemId = client.KeepKnown(planned.ItemId, m.ItemId).(types.String)
 }
