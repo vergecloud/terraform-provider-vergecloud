@@ -108,7 +108,6 @@ func (r *ActiveHealthCheckResource) Schema(_ context.Context, _ resource.SchemaR
 			},
 			"monitoring_updated_at": schema.StringAttribute{
 				Computed:    true,
-				Optional:    true,
 				Description: "",
 			},
 			"request_config": schema.StringAttribute{

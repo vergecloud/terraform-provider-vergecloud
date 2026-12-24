@@ -22,9 +22,46 @@ type DnsRecordsModel struct {
 	AdvancedLoadBalancerId types.String `tfsdk:"advanced_load_balancer_id"`
 	CreatedAt              types.String `tfsdk:"created_at"`
 	UpdatedAt              types.String `tfsdk:"updated_at"`
-	Value                  types.String `tfsdk:"value"`
+	A                      types.List   `tfsdk:"a"`
+	Aaaa                   types.List   `tfsdk:"aaaa"`
+	Aname                  types.Object `tfsdk:"aname"`
+	Caa                    types.Object `tfsdk:"caa"`
+	Cname                  types.Object `tfsdk:"cname"`
+	Dkim                   types.Object `tfsdk:"dkim"`
+	Mx                     types.Object `tfsdk:"mx"`
+	Ns                     types.Object `tfsdk:"ns"`
+	Ptr                    types.Object `tfsdk:"ptr"`
+	Spf                    types.Object `tfsdk:"spf"`
+	Srv                    types.Object `tfsdk:"srv"`
+	Tlsa                   types.Object `tfsdk:"tlsa"`
+	Txt                    types.Object `tfsdk:"txt"`
 	Type                   types.String `tfsdk:"type"`
 	Domain                 types.String `tfsdk:"domain"`
+}
+
+// DnsRecordsVariants maps each `type` to the attribute holding its `value`.
+var DnsRecordsVariants = map[string]string{"a": "a", "aaaa": "aaaa", "aname": "aname", "caa": "caa", "cname": "cname", "dkim": "dkim", "mx": "mx", "ns": "ns", "ptr": "ptr", "spf": "spf", "srv": "srv", "tlsa": "tlsa", "txt": "txt"}
+
+// DnsRecordsVariantPaths holds the JSON/writeOnly child paths of each `type`'s value.
+var DnsRecordsVariantPaths = map[string]client.Paths{"a": client.Paths{}, "aaaa": client.Paths{}, "aname": client.Paths{}, "caa": client.Paths{}, "cname": client.Paths{}, "dkim": client.Paths{}, "mx": client.Paths{}, "ns": client.Paths{}, "ptr": client.Paths{}, "spf": client.Paths{}, "srv": client.Paths{}, "tlsa": client.Paths{}, "txt": client.Paths{}}
+
+// checkVariant reports a config whose set value attribute does not match its type.
+func (m *DnsRecordsModel) checkVariant() error {
+	return client.CheckVariant(m.Type, map[string]attr.Value{
+		"a":     m.A,
+		"aaaa":  m.Aaaa,
+		"aname": m.Aname,
+		"caa":   m.Caa,
+		"cname": m.Cname,
+		"dkim":  m.Dkim,
+		"mx":    m.Mx,
+		"ns":    m.Ns,
+		"ptr":   m.Ptr,
+		"spf":   m.Spf,
+		"srv":   m.Srv,
+		"tlsa":  m.Tlsa,
+		"txt":   m.Txt,
+	}, DnsRecordsVariants)
 }
 
 // ToBody builds the JSON request body; `value` is decoded from its JSON string.
@@ -50,10 +87,94 @@ func (m *DnsRecordsModel) ToBody() (map[string]interface{}, error) {
 		}
 		out["ip_filter_mode"] = v
 	}
-	if !m.Value.IsNull() && !m.Value.IsUnknown() {
-		var v json.RawMessage
-		if err := json.Unmarshal([]byte(m.Value.ValueString()), &v); err != nil {
-			return nil, fmt.Errorf("value: invalid JSON: %w", err)
+	if !m.A.IsNull() && !m.A.IsUnknown() {
+		v, err := client.ToAPI(m.A, client.Paths{})
+		if err != nil {
+			return nil, fmt.Errorf("a: %w", err)
+		}
+		out["value"] = v
+	}
+	if !m.Aaaa.IsNull() && !m.Aaaa.IsUnknown() {
+		v, err := client.ToAPI(m.Aaaa, client.Paths{})
+		if err != nil {
+			return nil, fmt.Errorf("aaaa: %w", err)
+		}
+		out["value"] = v
+	}
+	if !m.Aname.IsNull() && !m.Aname.IsUnknown() {
+		v, err := client.ToAPI(m.Aname, client.Paths{})
+		if err != nil {
+			return nil, fmt.Errorf("aname: %w", err)
+		}
+		out["value"] = v
+	}
+	if !m.Caa.IsNull() && !m.Caa.IsUnknown() {
+		v, err := client.ToAPI(m.Caa, client.Paths{})
+		if err != nil {
+			return nil, fmt.Errorf("caa: %w", err)
+		}
+		out["value"] = v
+	}
+	if !m.Cname.IsNull() && !m.Cname.IsUnknown() {
+		v, err := client.ToAPI(m.Cname, client.Paths{})
+		if err != nil {
+			return nil, fmt.Errorf("cname: %w", err)
+		}
+		out["value"] = v
+	}
+	if !m.Dkim.IsNull() && !m.Dkim.IsUnknown() {
+		v, err := client.ToAPI(m.Dkim, client.Paths{})
+		if err != nil {
+			return nil, fmt.Errorf("dkim: %w", err)
+		}
+		out["value"] = v
+	}
+	if !m.Mx.IsNull() && !m.Mx.IsUnknown() {
+		v, err := client.ToAPI(m.Mx, client.Paths{})
+		if err != nil {
+			return nil, fmt.Errorf("mx: %w", err)
+		}
+		out["value"] = v
+	}
+	if !m.Ns.IsNull() && !m.Ns.IsUnknown() {
+		v, err := client.ToAPI(m.Ns, client.Paths{})
+		if err != nil {
+			return nil, fmt.Errorf("ns: %w", err)
+		}
+		out["value"] = v
+	}
+	if !m.Ptr.IsNull() && !m.Ptr.IsUnknown() {
+		v, err := client.ToAPI(m.Ptr, client.Paths{})
+		if err != nil {
+			return nil, fmt.Errorf("ptr: %w", err)
+		}
+		out["value"] = v
+	}
+	if !m.Spf.IsNull() && !m.Spf.IsUnknown() {
+		v, err := client.ToAPI(m.Spf, client.Paths{})
+		if err != nil {
+			return nil, fmt.Errorf("spf: %w", err)
+		}
+		out["value"] = v
+	}
+	if !m.Srv.IsNull() && !m.Srv.IsUnknown() {
+		v, err := client.ToAPI(m.Srv, client.Paths{})
+		if err != nil {
+			return nil, fmt.Errorf("srv: %w", err)
+		}
+		out["value"] = v
+	}
+	if !m.Tlsa.IsNull() && !m.Tlsa.IsUnknown() {
+		v, err := client.ToAPI(m.Tlsa, client.Paths{})
+		if err != nil {
+			return nil, fmt.Errorf("tlsa: %w", err)
+		}
+		out["value"] = v
+	}
+	if !m.Txt.IsNull() && !m.Txt.IsUnknown() {
+		v, err := client.ToAPI(m.Txt, client.Paths{})
+		if err != nil {
+			return nil, fmt.Errorf("txt: %w", err)
 		}
 		out["value"] = v
 	}
@@ -129,17 +250,76 @@ func (m *DnsRecordsModel) FromMap(c map[string]interface{}) {
 	} else if m.UpdatedAt.IsUnknown() {
 		m.UpdatedAt = types.StringNull()
 	}
-	if v, ok := c["value"]; ok {
-		if m.Value.IsNull() || m.Value.IsUnknown() {
-			if b, err := json.Marshal(v); err == nil {
-				m.Value = types.StringValue(string(b))
-			}
-		}
-	} else if m.Value.IsUnknown() {
-		// No value can be derived for a computed attribute the response omits;
-		// leaving it unknown would fail the apply if no read refresh follows.
-		m.Value = types.StringNull()
-	}
+	// Known configured values win; only unknown (unset) ones take the response's.
+	m.A = client.FromAPI(types.ListType{ElemType: types.ObjectType{AttrTypes: map[string]attr.Type{
+		"ip":      types.StringType,
+		"port":    types.Int64Type,
+		"weight":  types.Int64Type,
+		"country": types.StringType,
+	}}}, m.A, client.Variant(c, "a"), true, client.Paths{}).(types.List)
+	// Known configured values win; only unknown (unset) ones take the response's.
+	m.Aaaa = client.FromAPI(types.ListType{ElemType: types.ObjectType{AttrTypes: map[string]attr.Type{
+		"ip":      types.StringType,
+		"port":    types.Int64Type,
+		"weight":  types.Int64Type,
+		"country": types.StringType,
+	}}}, m.Aaaa, client.Variant(c, "aaaa"), true, client.Paths{}).(types.List)
+	// Known configured values win; only unknown (unset) ones take the response's.
+	m.Aname = client.FromAPI(types.ObjectType{AttrTypes: map[string]attr.Type{
+		"location":    types.StringType,
+		"host_header": types.StringType,
+		"port":        types.Int64Type,
+	}}, m.Aname, client.Variant(c, "aname"), true, client.Paths{}).(types.Object)
+	// Known configured values win; only unknown (unset) ones take the response's.
+	m.Caa = client.FromAPI(types.ObjectType{AttrTypes: map[string]attr.Type{
+		"value": types.StringType,
+		"tag":   types.StringType,
+	}}, m.Caa, client.Variant(c, "caa"), true, client.Paths{}).(types.Object)
+	// Known configured values win; only unknown (unset) ones take the response's.
+	m.Cname = client.FromAPI(types.ObjectType{AttrTypes: map[string]attr.Type{
+		"host":        types.StringType,
+		"host_header": types.StringType,
+		"port":        types.Int64Type,
+	}}, m.Cname, client.Variant(c, "cname"), true, client.Paths{}).(types.Object)
+	// Known configured values win; only unknown (unset) ones take the response's.
+	m.Dkim = client.FromAPI(types.ObjectType{AttrTypes: map[string]attr.Type{
+		"text": types.StringType,
+	}}, m.Dkim, client.Variant(c, "dkim"), true, client.Paths{}).(types.Object)
+	// Known configured values win; only unknown (unset) ones take the response's.
+	m.Mx = client.FromAPI(types.ObjectType{AttrTypes: map[string]attr.Type{
+		"host":     types.StringType,
+		"priority": types.Int64Type,
+	}}, m.Mx, client.Variant(c, "mx"), true, client.Paths{}).(types.Object)
+	// Known configured values win; only unknown (unset) ones take the response's.
+	m.Ns = client.FromAPI(types.ObjectType{AttrTypes: map[string]attr.Type{
+		"host": types.StringType,
+	}}, m.Ns, client.Variant(c, "ns"), true, client.Paths{}).(types.Object)
+	// Known configured values win; only unknown (unset) ones take the response's.
+	m.Ptr = client.FromAPI(types.ObjectType{AttrTypes: map[string]attr.Type{
+		"domain": types.StringType,
+	}}, m.Ptr, client.Variant(c, "ptr"), true, client.Paths{}).(types.Object)
+	// Known configured values win; only unknown (unset) ones take the response's.
+	m.Spf = client.FromAPI(types.ObjectType{AttrTypes: map[string]attr.Type{
+		"text": types.StringType,
+	}}, m.Spf, client.Variant(c, "spf"), true, client.Paths{}).(types.Object)
+	// Known configured values win; only unknown (unset) ones take the response's.
+	m.Srv = client.FromAPI(types.ObjectType{AttrTypes: map[string]attr.Type{
+		"target":   types.StringType,
+		"port":     types.Int64Type,
+		"weight":   types.Int64Type,
+		"priority": types.Int64Type,
+	}}, m.Srv, client.Variant(c, "srv"), true, client.Paths{}).(types.Object)
+	// Known configured values win; only unknown (unset) ones take the response's.
+	m.Tlsa = client.FromAPI(types.ObjectType{AttrTypes: map[string]attr.Type{
+		"usage":         types.StringType,
+		"selector":      types.StringType,
+		"matching_type": types.StringType,
+		"certificate":   types.StringType,
+	}}, m.Tlsa, client.Variant(c, "tlsa"), true, client.Paths{}).(types.Object)
+	// Known configured values win; only unknown (unset) ones take the response's.
+	m.Txt = client.FromAPI(types.ObjectType{AttrTypes: map[string]attr.Type{
+		"text": types.StringType,
+	}}, m.Txt, client.Variant(c, "txt"), true, client.Paths{}).(types.Object)
 	if v, ok := c["type"].(string); ok {
 		m.Type = types.StringValue(v)
 	} else if m.Type.IsUnknown() {
@@ -208,13 +388,63 @@ func (m *DnsRecordsModel) FromReadMap(c map[string]interface{}, keepConfigured b
 	} else if !keepConfigured || m.UpdatedAt.IsUnknown() {
 		m.UpdatedAt = types.StringNull()
 	}
-	if keepConfigured && !m.Value.IsNull() && !m.Value.IsUnknown() {
-		// Configured JSON kept verbatim; replacing it with the server's
-		// normalised form would produce a permanent diff.
-	} else {
-		// Equivalent JSON keeps the current value; a genuinely different one shows as drift.
-		m.Value = client.JSONString(m.Value, c["value"])
-	}
+	m.A = client.FromAPI(types.ListType{ElemType: types.ObjectType{AttrTypes: map[string]attr.Type{
+		"ip":      types.StringType,
+		"port":    types.Int64Type,
+		"weight":  types.Int64Type,
+		"country": types.StringType,
+	}}}, m.A, client.Variant(c, "a"), keepConfigured, client.Paths{}).(types.List)
+	m.Aaaa = client.FromAPI(types.ListType{ElemType: types.ObjectType{AttrTypes: map[string]attr.Type{
+		"ip":      types.StringType,
+		"port":    types.Int64Type,
+		"weight":  types.Int64Type,
+		"country": types.StringType,
+	}}}, m.Aaaa, client.Variant(c, "aaaa"), keepConfigured, client.Paths{}).(types.List)
+	m.Aname = client.FromAPI(types.ObjectType{AttrTypes: map[string]attr.Type{
+		"location":    types.StringType,
+		"host_header": types.StringType,
+		"port":        types.Int64Type,
+	}}, m.Aname, client.Variant(c, "aname"), keepConfigured, client.Paths{}).(types.Object)
+	m.Caa = client.FromAPI(types.ObjectType{AttrTypes: map[string]attr.Type{
+		"value": types.StringType,
+		"tag":   types.StringType,
+	}}, m.Caa, client.Variant(c, "caa"), keepConfigured, client.Paths{}).(types.Object)
+	m.Cname = client.FromAPI(types.ObjectType{AttrTypes: map[string]attr.Type{
+		"host":        types.StringType,
+		"host_header": types.StringType,
+		"port":        types.Int64Type,
+	}}, m.Cname, client.Variant(c, "cname"), keepConfigured, client.Paths{}).(types.Object)
+	m.Dkim = client.FromAPI(types.ObjectType{AttrTypes: map[string]attr.Type{
+		"text": types.StringType,
+	}}, m.Dkim, client.Variant(c, "dkim"), keepConfigured, client.Paths{}).(types.Object)
+	m.Mx = client.FromAPI(types.ObjectType{AttrTypes: map[string]attr.Type{
+		"host":     types.StringType,
+		"priority": types.Int64Type,
+	}}, m.Mx, client.Variant(c, "mx"), keepConfigured, client.Paths{}).(types.Object)
+	m.Ns = client.FromAPI(types.ObjectType{AttrTypes: map[string]attr.Type{
+		"host": types.StringType,
+	}}, m.Ns, client.Variant(c, "ns"), keepConfigured, client.Paths{}).(types.Object)
+	m.Ptr = client.FromAPI(types.ObjectType{AttrTypes: map[string]attr.Type{
+		"domain": types.StringType,
+	}}, m.Ptr, client.Variant(c, "ptr"), keepConfigured, client.Paths{}).(types.Object)
+	m.Spf = client.FromAPI(types.ObjectType{AttrTypes: map[string]attr.Type{
+		"text": types.StringType,
+	}}, m.Spf, client.Variant(c, "spf"), keepConfigured, client.Paths{}).(types.Object)
+	m.Srv = client.FromAPI(types.ObjectType{AttrTypes: map[string]attr.Type{
+		"target":   types.StringType,
+		"port":     types.Int64Type,
+		"weight":   types.Int64Type,
+		"priority": types.Int64Type,
+	}}, m.Srv, client.Variant(c, "srv"), keepConfigured, client.Paths{}).(types.Object)
+	m.Tlsa = client.FromAPI(types.ObjectType{AttrTypes: map[string]attr.Type{
+		"usage":         types.StringType,
+		"selector":      types.StringType,
+		"matching_type": types.StringType,
+		"certificate":   types.StringType,
+	}}, m.Tlsa, client.Variant(c, "tlsa"), keepConfigured, client.Paths{}).(types.Object)
+	m.Txt = client.FromAPI(types.ObjectType{AttrTypes: map[string]attr.Type{
+		"text": types.StringType,
+	}}, m.Txt, client.Variant(c, "txt"), keepConfigured, client.Paths{}).(types.Object)
 	if v, ok := c["type"].(string); ok {
 		m.Type = types.StringValue(v)
 	} else if !keepConfigured || m.Type.IsUnknown() {
@@ -237,7 +467,19 @@ func (m *DnsRecordsModel) keepPlanned(planned *DnsRecordsModel) {
 	m.AdvancedLoadBalancerId = client.KeepKnown(planned.AdvancedLoadBalancerId, m.AdvancedLoadBalancerId).(types.String)
 	m.CreatedAt = client.KeepKnown(planned.CreatedAt, m.CreatedAt).(types.String)
 	m.UpdatedAt = client.KeepKnown(planned.UpdatedAt, m.UpdatedAt).(types.String)
-	m.Value = client.KeepKnown(planned.Value, m.Value).(types.String)
+	m.A = client.KeepKnown(planned.A, m.A).(types.List)
+	m.Aaaa = client.KeepKnown(planned.Aaaa, m.Aaaa).(types.List)
+	m.Aname = client.KeepKnown(planned.Aname, m.Aname).(types.Object)
+	m.Caa = client.KeepKnown(planned.Caa, m.Caa).(types.Object)
+	m.Cname = client.KeepKnown(planned.Cname, m.Cname).(types.Object)
+	m.Dkim = client.KeepKnown(planned.Dkim, m.Dkim).(types.Object)
+	m.Mx = client.KeepKnown(planned.Mx, m.Mx).(types.Object)
+	m.Ns = client.KeepKnown(planned.Ns, m.Ns).(types.Object)
+	m.Ptr = client.KeepKnown(planned.Ptr, m.Ptr).(types.Object)
+	m.Spf = client.KeepKnown(planned.Spf, m.Spf).(types.Object)
+	m.Srv = client.KeepKnown(planned.Srv, m.Srv).(types.Object)
+	m.Tlsa = client.KeepKnown(planned.Tlsa, m.Tlsa).(types.Object)
+	m.Txt = client.KeepKnown(planned.Txt, m.Txt).(types.Object)
 	m.Type = client.KeepKnown(planned.Type, m.Type).(types.String)
 	m.Domain = client.KeepKnown(planned.Domain, m.Domain).(types.String)
 }

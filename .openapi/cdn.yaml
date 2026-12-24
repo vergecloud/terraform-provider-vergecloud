@@ -18,7 +18,7 @@ info:
 
     Treat API keys like passwords: keep them out of source control and revoke any key you
     no longer use or suspect has leaked.
-  version: 1.75.4-beta.0
+  version: 1.77.9-beta.1
   x-logo:
     url: "https://www.vergecloud.com/wp-content/uploads/2025/01/VergeCloud-Logo.svg"
     backgroundColor: "white"
@@ -140,15 +140,26 @@ paths:
       summary: Clone a domain config from another one
       description: |
         Copies the configuration of the `from` domain onto the target `{domain}` in the path: DNS
-        records, settings, page rules, firewall, DDoS, WAF, rate-limit and response-transform rules,
-        and load balancers. Both domains must belong to the same account, and the target's plan must
-        not be lower than the source's.
+        records, settings, page rules, custom pages, firewall, DDoS, WAF, rate-limit and
+        response-transform rules, and load balancers. Both domains must belong to the same account,
+        and the target's plan must not be lower than the source's.
+
+        Use `sections` to clone only some of it. Each chosen section of the target is replaced by
+        the source's, and every other section of the target stays as it is. Omit `sections` to
+        clone every section.
+
+        Page rules name load balancers. If you clone only one of `page_rules` and
+        `load_balancers`, a page rule keeps its load balancer only when the target has one with
+        that name; otherwise the page rule no longer names one, and
+        `page_rule_load_balancer_removed` lists it.
 
         A domain cannot be cloned onto itself, the source must have finished its setup, and
         neither domain can be a customer domain.
 
         `data.warnings` reports things the clone did not copy, or copied differently, such as DNS
         names served by an advanced load balancer. Not every gap is reported yet.
+
+        An account can send 10 clone requests a minute.
       operationId: domains.clone
       x-terraform-exclude: true
       tags: [Domain]
@@ -173,6 +184,8 @@ paths:
           $ref: "#/components/responses/NotFoundError"
         '422':
           $ref: "#/components/responses/UnprocessableEntityError"
+        '429':
+          $ref: "#/components/responses/ThrottleRequests"
   /domains/{domain}/glue-ips:
     parameters:
       - $ref: "#/components/parameters/Domain"
@@ -963,9 +976,7 @@ paths:
       - $ref: "#/components/parameters/Domain"
     post:
       summary: Purge CDN Cache
-      description: |
-        Purge CDN cache, either by URLs, tags, or the whole site.
-        Purge by tag is only available for domains with Professional plan or higher.
+      description: Purge CDN cache, either by URLs or the whole site.
       tags: [Caching]
       operationId: caching.purge
       x-terraform-exclude: true
@@ -1306,6 +1317,9 @@ paths:
           $ref: "#/components/responses/UnprocessableEntityError"
     delete:
       summary: Remove a load balancer pool
+      description: |
+        Removes a pool and its origins. The default pool (`priority` 0) can
+        only be removed when it is the last pool of the load balancer.
       operationId: load-balancers.pools.destroy
       x-terraform-is-delete: true
       tags: [Load Balancing]
@@ -4948,6 +4962,33 @@ paths:
                 $ref: "#/components/schemas/DynamicFieldData"
         '401':
           $ref: "#/components/responses/UnauthorizedError"
+    patch:
+      summary: Update an existing List
+      description: |
+        Updates a private list owned by your organization. The `name` and
+        `values` fields are ignored; use the list items endpoints to add or
+        remove values.
+      tags: [List]
+      operationId: lists.update
+      x-terraform-is-update: true
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DynamicFieldUpdate"
+      responses:
+        '200':
+          description: Successfully updated List
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DynamicFieldResponse"
+        '401':
+          $ref: "#/components/responses/UnauthorizedError"
+        '404':
+          $ref: "#/components/responses/NotFoundError"
+        '422':
+          $ref: "#/components/responses/UnprocessableEntityError"
     delete:
       summary: Delete List
       description: |
@@ -6464,8 +6505,6 @@ components:
             enum:
               - paused
               - suspended
-              - unfair
-              - charged
         fingerprint_status:
           type: boolean
           default: false
@@ -9273,7 +9312,7 @@ components:
           enum: [access, waf, dns, error, event]
         connection_type:
           type: string
-          enum: [verge_s3, alibaba_s3, amazon_s3, custom_s3, loggly, datadog, syslog, kafka, verge_logs]
+          enum: [alibaba_s3, amazon_s3, custom_s3, loggly, datadog, syslog, kafka]
         data_format_expr:
           type: string
           nullable: true
@@ -9319,7 +9358,7 @@ components:
           enum: [access, waf, dns, error, event]
         connection_type:
           type: string
-          enum: [verge_s3, alibaba_s3, amazon_s3, custom_s3, loggly, datadog, syslog, kafka, verge_logs]
+          enum: [alibaba_s3, amazon_s3, custom_s3, loggly, datadog, syslog, kafka]
         name:
           type: string
           minLength: 3
@@ -9569,10 +9608,9 @@ components:
         - $ref: "#/components/schemas/LogForwarderKafkaConnectionType"
         - $ref: "#/components/schemas/LogForwarderLogglyConnectionType"
         - $ref: "#/components/schemas/LogForwarderSyslogConnectionType"
-        - $ref: "#/components/schemas/LogForwarderVergeLogsConnectionType"
     LogForwarderS3ConnectionType:
       type: object
-      description: VergeS3, AmazonS3, AlibabaS3 and Custom S3 connections
+      description: AmazonS3, AlibabaS3 and Custom S3 connections
       properties:
         sample_rate:
           type: integer
@@ -9768,26 +9806,6 @@ components:
         - host
         - port
         - retry_time
-    LogForwarderVergeLogsConnectionType:
-      type: object
-      description: VergeLogs connection
-      properties:
-        sample_rate:
-          type: integer
-          minimum: 1
-          maximum: 100
-        encrypted:
-          type: boolean
-          readOnly: true
-        log_format:
-          type: string
-          readOnly: true
-        account_id:
-          type: string
-          readOnly: true
-          description: Account ID set by the API
-      required:
-        - sample_rate
     SmartChecker:
       type: object
       properties:
@@ -10441,6 +10459,8 @@ components:
       format: CIDR
       example: 1.2.3.4/32
     WafRuleExceptions:
+      description: >-
+        WAF rules to exclude for requests that match a `passthrough` rule, on top of the ones the package already disables. The other WAF rules still apply. On a `passthrough` rule, an empty list bypasses the whole WAF, and an entry without any ids or rulesets excludes nothing more, so the WAF stays on. A `protect` rule can't have exceptions.
       type: array
       items:
         type: object
@@ -11245,6 +11265,7 @@ components:
           type: string
           format: date-time
           nullable: true
+          readOnly: true
     HttpConfig:
       type: object
       required:
@@ -11318,7 +11339,14 @@ components:
           type: string
         name:
           type: string
-          description: "The name of the health check zone. If 'id' is not provided, 'name' will be used as the 'id'."
+          description: |
+            In requests, the internal zone name (the `code` of the health check
+            regions list), used to find the zone when `id` is not provided. In
+            responses, the localized display name, same as `translated_name`.
+        translated_name:
+          type: string
+          readOnly: true
+          description: Localized display name of the health check zone
         monitoring_level:
           type: string
           enum:
@@ -11396,8 +11424,7 @@ components:
       properties:
         purge:
           type: string
-          enum: [all, individual, tags]
-          description: tags is deprecated
+          enum: [all, individual]
         purge_urls:
           description: URLs to be purged from cache. Required if purge value is set to individual.
           type: array
@@ -11406,24 +11433,56 @@ components:
           items:
             type: string
             format: url
-        purge_tags:
-          deprecated: true
-          description: |
-            Tags to be purged from cache. Required if purge value is set to tags.
-            Each tag must be 32 characters or less. Only ASCII characters are acceptable.
-          type: array
-          minItems: 1
-          maxItems: 100
-          items:
-            type: string
     CloneDomain:
       type: object
       required:
         - from
       properties:
         from:
+          description: The domain to copy the configuration from.
           type: string
           format: hostname
+          example: example.com
+        sections:
+          description: |
+            The sections to clone. Omit it to clone every section.
+
+            - `dns_records`: DNS records, except the ones the platform manages. The nameservers
+              and the CNAME-setup target are never cloned.
+            - `general`: general settings
+            - `caching`: caching settings
+            - `acceleration`: acceleration and image resize settings
+            - `ssl`: SSL/TLS settings. The target keeps its certificates and certificate mode,
+              and a clone never turns HTTPS off.
+            - `page_rules`: page rules
+            - `custom_pages`: custom pages, except whether the domain is under construction
+            - `firewall`: firewall settings and rules
+            - `ddos`: DDoS settings and rules
+            - `rate_limit`: rate-limit settings and rules
+            - `waf`: WAF settings, rules and packages
+            - `load_balancers`: load-balancing settings, and load balancers with their pools,
+              origins and health checks
+            - `response_transforms`: response transforms
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            type: string
+            enum:
+              - dns_records
+              - general
+              - caching
+              - acceleration
+              - ssl
+              - page_rules
+              - custom_pages
+              - firewall
+              - ddos
+              - rate_limit
+              - waf
+              - load_balancers
+              - response_transforms
+          example: [caching, page_rules]
     CloneDomainResponse:
       allOf:
         - $ref: "#/components/schemas/DataWithMessageResponse"
@@ -11458,6 +11517,15 @@ components:
               records the platform manages on the target own (for example an advanced load
               balancer's or a TCP proxy's). The DNS API refuses these records, so they are not
               copied; `items` lists them as `<name> <type>`.
+            - `dns_records_conflict_with_load_balancer`: `dns_records` was cloned without
+              `load_balancers`, and the source has DNS records on the name of one of the
+              target's load balancers. The DNS API refuses these records, so they are not
+              copied; `items` lists them as `<name> <type>`.
+            - `load_balancers_conflict_with_dns_record`: the source has load balancers on the
+              name of one of the target's own DNS records: a record the platform manages on the
+              target, or any of its records when `dns_records` isn't cloned. The load-balancer
+              API refuses these names, so the load balancers are not copied; `items` lists their
+              names.
             - `ns_keys_not_cloned`: the source's nameservers differ from the target's. A clone
               never changes the target's nameservers; set them with `PUT
               /domains/{domain}/ns-keys` if you need to.
@@ -11482,6 +11550,10 @@ components:
               `items` holds the source's mode.
             - `ssl_fingerprint_kept_enabled`: the source has TLS fingerprinting off, and the
               target's firewall rules or log forwarders use it, so the target has it on.
+            - `ssl_fingerprint_enabled`: `firewall` or `response_transforms` was cloned without
+              `ssl`, and the copied firewall rules or transform conditions match on
+              `ssl.ja3_hash`, which needs TLS fingerprinting. The clone turned fingerprinting on
+              for the target.
             - `under_construction_not_cloned`: one of the two domains is under construction and
               the other isn't. A clone copies the other custom pages, but never changes whether
               the target is under construction; set it with `POST /custom-pages/{domain}` if you
@@ -11492,10 +11564,48 @@ components:
             - `health_check_zones_not_cloned`: some zones of the source's load-balancer health
               checks are not served for the target's white label, so they are left out;
               `items` lists them as `<load balancer>/<pool>: <zone>`.
+            - `source_name_not_rewritten`: the clone replaces the source's name with the
+              target's only where a value names a host: a host, referer or origin matcher, the
+              host of a URL pattern or a redirect, a CORS origin. Some copied values still name
+              the source, for example in a path, a query, a cookie, or an escaped spelling. Those
+              mentions stay as they are, even when the value's host moved to the target; `items`
+              lists the ids of the target's rows that hold them (`preflight` for the DDoS
+              challenge preflight).
+            - `rewrite_too_long`: replacing the source's name with the target's would make a
+              value longer than its field allows, so it is copied as it is; `items` lists the
+              ids of the target's rows that hold it, or, for the sections `load_balancers` and
+              `dns_records`, the values as `backend_in_source_zone` lists them.
+            - `rewrite_rejected`: replacing the source's name with the target's would make a
+              filter expression that the API doesn't accept (the target's name changes the
+              meaning of a regular expression it lands in), so the expression is copied as it
+              is and still names the source; `items` lists the ids of the target's rows that
+              hold it.
+            - `nested_zones`: one domain is a subdomain of the other. Host values are still
+              moved to the target, but the clone can't tell which leftover mentions of the
+              source it missed, so `source_name_not_rewritten` isn't reported.
+            - `backend_in_source_zone`: load-balancer origins or DNS record values name a host
+              in the source's zone (for example `origin.<source>`), and keep pointing at it, so
+              the target depends on the source's zone. This happens when the clone didn't give
+              the target that name, when the target is a partial domain, and for proxied DNS
+              records that send their host as the Host header. `items` lists them as
+              `<load balancer>/<pool>: <address>` or `<name> <type>`.
+            - `backend_host_rewritten`: load-balancer origins or DNS record values named a host
+              in the source's zone, and now name the same host in the target's zone, which the
+              clone gave the target (a DNS record, or a load balancer with chain access). The
+              edge now connects to that name, so its server must accept it, and serve TLS for it
+              if the origin uses HTTPS. `items` lists them as `backend_in_source_zone` does,
+              with the source's value.
+            - `page_rule_load_balancer_removed`: only one of `page_rules` and `load_balancers`
+              was cloned, or a load balancer was not copied
+              (`load_balancers_conflict_with_dns_record`), and these page rules named a load
+              balancer the target doesn't have, so they no longer name one. `items` lists the
+              ids of the target's page rules.
           type: string
           enum:
             - alb_records_not_cloned
             - dns_records_conflict_with_protected
+            - dns_records_conflict_with_load_balancer
+            - load_balancers_conflict_with_dns_record
             - ns_keys_not_cloned
             - custom_cname_not_cloned
             - firewall_rule_drop_as_deny
@@ -11505,9 +11615,17 @@ components:
             - ssl_kept_enabled
             - ssl_certificate_mode_not_cloned
             - ssl_fingerprint_kept_enabled
+            - ssl_fingerprint_enabled
             - under_construction_not_cloned
             - load_balancer_pool_regions_not_cloned
             - health_check_zones_not_cloned
+            - source_name_not_rewritten
+            - rewrite_too_long
+            - rewrite_rejected
+            - nested_zones
+            - backend_in_source_zone
+            - backend_host_rewritten
+            - page_rule_load_balancer_removed
         section:
           description: The part of the domain the warning is about.
           type: string
@@ -11641,6 +11759,16 @@ components:
         - name
         - type
         - values
+    DynamicFieldUpdate:
+      type: object
+      properties:
+        description:
+          type: string
+          nullable: true
+        type:
+          type: string
+          enum: [ip, number, bytes]
+          description: Cannot be changed. When sent, it must equal the current type of the list.
     DynamicFieldResponse:
       allOf:
         - $ref: "#/components/schemas/DataWithMessageResponse"

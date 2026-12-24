@@ -1,6 +1,6 @@
 package client
 
-// LogForwarderS3ConnectionType - VergeS3, AmazonS3, AlibabaS3 and Custom S3 connections
+// LogForwarderS3ConnectionType - AmazonS3, AlibabaS3 and Custom S3 connections
 type LogForwarderS3ConnectionType struct {
 	SampleRate    int32  `json:"sample_rate"`
 	S3Endpoint    string `json:"s3_endpoint"`

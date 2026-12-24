@@ -30,5 +30,4 @@ type LogForwarderSetting struct {
 	Cert                          string   `json:"cert,omitempty"`
 	RetryTime                     int32    `json:"retry_time"`
 	Logserver                     string   `json:"logserver,omitempty"`
-	AccountId                     string   `json:"account_id,omitempty"`
 }

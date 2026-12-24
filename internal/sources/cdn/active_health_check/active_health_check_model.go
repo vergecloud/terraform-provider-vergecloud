@@ -73,9 +73,6 @@ func (m *ActiveHealthCheckModel) ToBody() (map[string]interface{}, error) {
 		}
 		out["zones"] = v
 	}
-	if !m.MonitoringUpdatedAt.IsNull() && !m.MonitoringUpdatedAt.IsUnknown() {
-		out["monitoring_updated_at"] = m.MonitoringUpdatedAt.ValueString()
-	}
 	if !m.RequestConfig.IsNull() && !m.RequestConfig.IsUnknown() {
 		var v json.RawMessage
 		if err := json.Unmarshal([]byte(m.RequestConfig.ValueString()), &v); err != nil {

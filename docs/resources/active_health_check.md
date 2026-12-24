@@ -22,7 +22,6 @@ Manages a active_health_check resource.
 
 - `description` (String)
 - `interval` (Number) In milliseconds
-- `monitoring_updated_at` (String)
 - `name` (String)
 - `origin` (String) can be IP/Host when type is `upstream`, otherwise it must be a valid record ID
 - `origin_type` (String)
@@ -37,6 +36,7 @@ Manages a active_health_check resource.
 ### Read-Only
 
 - `id` (String) The ID of this resource.
+- `monitoring_updated_at` (String)
 
 <a id="nestedatt--zones"></a>
 ### Nested Schema for `zones`
