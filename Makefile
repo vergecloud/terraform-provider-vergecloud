@@ -25,17 +25,9 @@ install: build
 
 # ===== Code Generation =====
 
-## Regenerate internal/sources/cdn from the cdn-api spec (siblings: ../cdn-api, ../platform-blueprints)
-CDN_API ?= ../cdn-api
-GEN_MAKEFILE ?= ../platform-blueprints/ci-templates/generate-clients/Makefile
-.PHONY: generate
-generate:
-	cd $(CDN_API) && $(MAKE) -f $(abspath $(GEN_MAKEFILE)) terraform SPEC=docs/v1.openapi.yml PACKAGE_NAME=cdn
-	rsync -a --delete $(CDN_API)/.generated/terraform-provider-vergecloud/internal/sources/cdn/ internal/sources/cdn/
-
-## Regenerate, then fail on broken/duplicate/unusable generated resources (CI gate)
+## Fail on broken/duplicate/unusable generated resources (internal/sources/ comes from the auto-PR)
 .PHONY: validate-generated
-validate-generated: generate
+validate-generated:
 	go build ./...
 	go vet ./internal/sources/...
 	go test ./internal/provider -run 'TestGenerated'
