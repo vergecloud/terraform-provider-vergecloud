@@ -67,8 +67,6 @@ coverage.html
 .AppleDouble
 .LSOverride
 Thumbs.db
-# Local checkouts used by `make generate` in CI-like runs
-.ci/
 
 # Local dev-override builds
 /dev-overrides/

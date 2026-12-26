@@ -49,7 +49,7 @@ func TestGeneratedResources(t *testing.T) {
 		}
 	}
 	if len(seen) == 0 {
-		t.Fatal("no generated resources; run `make generate`")
+		t.Fatal("no generated resources under internal/sources/")
 	}
 }
 
