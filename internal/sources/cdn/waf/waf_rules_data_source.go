@@ -69,7 +69,7 @@ func (d *WafRulesDataSource) Schema(_ context.Context, _ datasource.SchemaReques
 					},
 				},
 
-				Description: "",
+				Description: "WAF rules to exclude for requests that match a `passthrough` rule, on top of the ones the package already disables. The other WAF rules still apply. On a `passthrough` rule, an empty list bypasses the whole WAF, and an entry without any ids or rulesets excludes nothing more, so the WAF stays on. A `protect` rule can't have exceptions.",
 			},
 			"domain": schema.StringAttribute{
 				Required:    true,

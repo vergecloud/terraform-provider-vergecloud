@@ -18,14 +18,26 @@ Manages a dns_records resource.
 
 - `domain` (String) Domain name
 - `type` (String)
-- `value` (String) JSON-encoded value (use jsonencode).
 
 ### Optional
 
+- `a` (Attributes List) Value of a `a` record; set exactly when type is "a". (see [below for nested schema](#nestedatt--a))
+- `aaaa` (Attributes List) Value of a `aaaa` record; set exactly when type is "aaaa". (see [below for nested schema](#nestedatt--aaaa))
+- `aname` (Attributes) Value of a `aname` record; set exactly when type is "aname". (see [below for nested schema](#nestedatt--aname))
+- `caa` (Attributes) Value of a `caa` record; set exactly when type is "caa". (see [below for nested schema](#nestedatt--caa))
 - `cloud` (Boolean)
+- `cname` (Attributes) Value of a `cname` record; set exactly when type is "cname". (see [below for nested schema](#nestedatt--cname))
+- `dkim` (Attributes) Value of a `dkim` record; set exactly when type is "dkim". (see [below for nested schema](#nestedatt--dkim))
 - `ip_filter_mode` (Attributes) (see [below for nested schema](#nestedatt--ip_filter_mode))
+- `mx` (Attributes) Value of a `mx` record; set exactly when type is "mx". (see [below for nested schema](#nestedatt--mx))
 - `name` (String)
+- `ns` (Attributes) Value of a `ns` record; set exactly when type is "ns". (see [below for nested schema](#nestedatt--ns))
+- `ptr` (Attributes) Value of a `ptr` record; set exactly when type is "ptr". (see [below for nested schema](#nestedatt--ptr))
+- `spf` (Attributes) Value of a `spf` record; set exactly when type is "spf". (see [below for nested schema](#nestedatt--spf))
+- `srv` (Attributes) Value of a `srv` record; set exactly when type is "srv". (see [below for nested schema](#nestedatt--srv))
+- `tlsa` (Attributes) Value of a `tlsa` record; set exactly when type is "tlsa". (see [below for nested schema](#nestedatt--tlsa))
 - `ttl` (Number)
+- `txt` (Attributes) Value of a `txt` record; set exactly when type is "txt". (see [below for nested schema](#nestedatt--txt))
 - `upstream_https` (String)
 
 ### Read-Only
@@ -37,6 +49,77 @@ Manages a dns_records resource.
 - `updated_at` (String)
 - `usage` (String) JSON-encoded value (use jsonencode).
 
+<a id="nestedatt--a"></a>
+### Nested Schema for `a`
+
+Required:
+
+- `ip` (String)
+
+Optional:
+
+- `country` (String)
+- `port` (Number)
+- `weight` (Number)
+
+
+<a id="nestedatt--aaaa"></a>
+### Nested Schema for `aaaa`
+
+Required:
+
+- `ip` (String)
+
+Optional:
+
+- `country` (String)
+- `port` (Number)
+- `weight` (Number)
+
+
+<a id="nestedatt--aname"></a>
+### Nested Schema for `aname`
+
+Required:
+
+- `host_header` (String)
+- `location` (String)
+
+Optional:
+
+- `port` (Number)
+
+
+<a id="nestedatt--caa"></a>
+### Nested Schema for `caa`
+
+Required:
+
+- `tag` (String)
+- `value` (String)
+
+
+<a id="nestedatt--cname"></a>
+### Nested Schema for `cname`
+
+Required:
+
+- `host` (String)
+- `host_header` (String)
+
+Optional:
+
+- `port` (Number)
+
+
+<a id="nestedatt--dkim"></a>
+### Nested Schema for `dkim`
+
+Required:
+
+- `text` (String)
+
+
 <a id="nestedatt--ip_filter_mode"></a>
 ### Nested Schema for `ip_filter_mode`
 
@@ -45,4 +128,70 @@ Optional:
 - `count` (String)
 - `geo_filter` (String)
 - `order` (String)
+
+
+<a id="nestedatt--mx"></a>
+### Nested Schema for `mx`
+
+Required:
+
+- `host` (String)
+- `priority` (Number)
+
+
+<a id="nestedatt--ns"></a>
+### Nested Schema for `ns`
+
+Required:
+
+- `host` (String)
+
+
+<a id="nestedatt--ptr"></a>
+### Nested Schema for `ptr`
+
+Optional:
+
+- `domain` (String)
+
+
+<a id="nestedatt--spf"></a>
+### Nested Schema for `spf`
+
+Required:
+
+- `text` (String)
+
+
+<a id="nestedatt--srv"></a>
+### Nested Schema for `srv`
+
+Required:
+
+- `port` (Number)
+- `target` (String)
+
+Optional:
+
+- `priority` (Number)
+- `weight` (Number)
+
+
+<a id="nestedatt--tlsa"></a>
+### Nested Schema for `tlsa`
+
+Required:
+
+- `certificate` (String)
+- `matching_type` (String)
+- `selector` (String)
+- `usage` (String)
+
+
+<a id="nestedatt--txt"></a>
+### Nested Schema for `txt`
+
+Required:
+
+- `text` (String)
 

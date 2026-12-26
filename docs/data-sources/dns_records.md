@@ -20,19 +20,90 @@ Fetches a dns_records data source.
 
 ### Read-Only
 
+- `a` (Attributes List) Value of a `a` record; set exactly when type is "a". (see [below for nested schema](#nestedatt--a))
+- `aaaa` (Attributes List) Value of a `aaaa` record; set exactly when type is "aaaa". (see [below for nested schema](#nestedatt--aaaa))
 - `advanced_load_balancer_id` (String) Owner identifier of the Advanced Load Balancer that manages this record. Present when usage includes advanced-load-balancer.
+- `aname` (Attributes) Value of a `aname` record; set exactly when type is "aname". (see [below for nested schema](#nestedatt--aname))
+- `caa` (Attributes) Value of a `caa` record; set exactly when type is "caa". (see [below for nested schema](#nestedatt--caa))
 - `cloud` (Boolean)
+- `cname` (Attributes) Value of a `cname` record; set exactly when type is "cname". (see [below for nested schema](#nestedatt--cname))
 - `created_at` (String)
+- `dkim` (Attributes) Value of a `dkim` record; set exactly when type is "dkim". (see [below for nested schema](#nestedatt--dkim))
 - `id` (String) The ID of this resource.
 - `ip_filter_mode` (Attributes) (see [below for nested schema](#nestedatt--ip_filter_mode))
 - `is_protected` (Boolean) Protected records cannot be modified or deleted by user.
+- `mx` (Attributes) Value of a `mx` record; set exactly when type is "mx". (see [below for nested schema](#nestedatt--mx))
 - `name` (String)
+- `ns` (Attributes) Value of a `ns` record; set exactly when type is "ns". (see [below for nested schema](#nestedatt--ns))
+- `ptr` (Attributes) Value of a `ptr` record; set exactly when type is "ptr". (see [below for nested schema](#nestedatt--ptr))
+- `spf` (Attributes) Value of a `spf` record; set exactly when type is "spf". (see [below for nested schema](#nestedatt--spf))
+- `srv` (Attributes) Value of a `srv` record; set exactly when type is "srv". (see [below for nested schema](#nestedatt--srv))
+- `tlsa` (Attributes) Value of a `tlsa` record; set exactly when type is "tlsa". (see [below for nested schema](#nestedatt--tlsa))
 - `ttl` (Number)
+- `txt` (Attributes) Value of a `txt` record; set exactly when type is "txt". (see [below for nested schema](#nestedatt--txt))
 - `type` (String)
 - `updated_at` (String)
 - `upstream_https` (String)
 - `usage` (String) JSON-encoded value (use jsonencode).
-- `value` (String) JSON-encoded value (use jsonencode).
+
+<a id="nestedatt--a"></a>
+### Nested Schema for `a`
+
+Read-Only:
+
+- `country` (String)
+- `ip` (String)
+- `port` (Number)
+- `weight` (Number)
+
+
+<a id="nestedatt--aaaa"></a>
+### Nested Schema for `aaaa`
+
+Read-Only:
+
+- `country` (String)
+- `ip` (String)
+- `port` (Number)
+- `weight` (Number)
+
+
+<a id="nestedatt--aname"></a>
+### Nested Schema for `aname`
+
+Read-Only:
+
+- `host_header` (String)
+- `location` (String)
+- `port` (Number)
+
+
+<a id="nestedatt--caa"></a>
+### Nested Schema for `caa`
+
+Read-Only:
+
+- `tag` (String)
+- `value` (String)
+
+
+<a id="nestedatt--cname"></a>
+### Nested Schema for `cname`
+
+Read-Only:
+
+- `host` (String)
+- `host_header` (String)
+- `port` (Number)
+
+
+<a id="nestedatt--dkim"></a>
+### Nested Schema for `dkim`
+
+Read-Only:
+
+- `text` (String)
+
 
 <a id="nestedatt--ip_filter_mode"></a>
 ### Nested Schema for `ip_filter_mode`
@@ -42,4 +113,67 @@ Read-Only:
 - `count` (String)
 - `geo_filter` (String)
 - `order` (String)
+
+
+<a id="nestedatt--mx"></a>
+### Nested Schema for `mx`
+
+Read-Only:
+
+- `host` (String)
+- `priority` (Number)
+
+
+<a id="nestedatt--ns"></a>
+### Nested Schema for `ns`
+
+Read-Only:
+
+- `host` (String)
+
+
+<a id="nestedatt--ptr"></a>
+### Nested Schema for `ptr`
+
+Read-Only:
+
+- `domain` (String)
+
+
+<a id="nestedatt--spf"></a>
+### Nested Schema for `spf`
+
+Read-Only:
+
+- `text` (String)
+
+
+<a id="nestedatt--srv"></a>
+### Nested Schema for `srv`
+
+Read-Only:
+
+- `port` (Number)
+- `priority` (Number)
+- `target` (String)
+- `weight` (Number)
+
+
+<a id="nestedatt--tlsa"></a>
+### Nested Schema for `tlsa`
+
+Read-Only:
+
+- `certificate` (String)
+- `matching_type` (String)
+- `selector` (String)
+- `usage` (String)
+
+
+<a id="nestedatt--txt"></a>
+### Nested Schema for `txt`
+
+Read-Only:
+
+- `text` (String)
 

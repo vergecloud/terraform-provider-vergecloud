@@ -80,9 +80,131 @@ func (d *DnsRecordsDataSource) Schema(_ context.Context, _ datasource.SchemaRequ
 				Computed:    true,
 				Description: "",
 			},
-			"value": schema.StringAttribute{
-				Computed:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+			"a": schema.ListNestedAttribute{
+				Computed: true,
+				NestedObject: schema.NestedAttributeObject{
+					Attributes: map[string]schema.Attribute{
+						"ip":      schema.StringAttribute{Computed: true},
+						"port":    schema.Int64Attribute{Computed: true},
+						"weight":  schema.Int64Attribute{Computed: true},
+						"country": schema.StringAttribute{Computed: true},
+					},
+				},
+
+				Description: "Value of a `a` record; set exactly when type is \"a\".",
+			},
+			"aaaa": schema.ListNestedAttribute{
+				Computed: true,
+				NestedObject: schema.NestedAttributeObject{
+					Attributes: map[string]schema.Attribute{
+						"ip":      schema.StringAttribute{Computed: true},
+						"port":    schema.Int64Attribute{Computed: true},
+						"weight":  schema.Int64Attribute{Computed: true},
+						"country": schema.StringAttribute{Computed: true},
+					},
+				},
+
+				Description: "Value of a `aaaa` record; set exactly when type is \"aaaa\".",
+			},
+			"aname": schema.SingleNestedAttribute{
+				Computed: true,
+				Attributes: map[string]schema.Attribute{
+					"location":    schema.StringAttribute{Computed: true},
+					"host_header": schema.StringAttribute{Computed: true},
+					"port":        schema.Int64Attribute{Computed: true},
+				},
+
+				Description: "Value of a `aname` record; set exactly when type is \"aname\".",
+			},
+			"caa": schema.SingleNestedAttribute{
+				Computed: true,
+				Attributes: map[string]schema.Attribute{
+					"value": schema.StringAttribute{Computed: true},
+					"tag":   schema.StringAttribute{Computed: true},
+				},
+
+				Description: "Value of a `caa` record; set exactly when type is \"caa\".",
+			},
+			"cname": schema.SingleNestedAttribute{
+				Computed: true,
+				Attributes: map[string]schema.Attribute{
+					"host":        schema.StringAttribute{Computed: true},
+					"host_header": schema.StringAttribute{Computed: true},
+					"port":        schema.Int64Attribute{Computed: true},
+				},
+
+				Description: "Value of a `cname` record; set exactly when type is \"cname\".",
+			},
+			"dkim": schema.SingleNestedAttribute{
+				Computed: true,
+				Attributes: map[string]schema.Attribute{
+					"text": schema.StringAttribute{Computed: true},
+				},
+
+				Description: "Value of a `dkim` record; set exactly when type is \"dkim\".",
+			},
+			"mx": schema.SingleNestedAttribute{
+				Computed: true,
+				Attributes: map[string]schema.Attribute{
+					"host":     schema.StringAttribute{Computed: true},
+					"priority": schema.Int64Attribute{Computed: true},
+				},
+
+				Description: "Value of a `mx` record; set exactly when type is \"mx\".",
+			},
+			"ns": schema.SingleNestedAttribute{
+				Computed: true,
+				Attributes: map[string]schema.Attribute{
+					"host": schema.StringAttribute{Computed: true},
+				},
+
+				Description: "Value of a `ns` record; set exactly when type is \"ns\".",
+			},
+			"ptr": schema.SingleNestedAttribute{
+				Computed: true,
+				Attributes: map[string]schema.Attribute{
+					"domain": schema.StringAttribute{Computed: true},
+				},
+
+				Description: "Value of a `ptr` record; set exactly when type is \"ptr\".",
+			},
+			"spf": schema.SingleNestedAttribute{
+				Computed: true,
+				Attributes: map[string]schema.Attribute{
+					"text": schema.StringAttribute{Computed: true},
+				},
+
+				Description: "Value of a `spf` record; set exactly when type is \"spf\".",
+			},
+			"srv": schema.SingleNestedAttribute{
+				Computed: true,
+				Attributes: map[string]schema.Attribute{
+					"target":   schema.StringAttribute{Computed: true},
+					"port":     schema.Int64Attribute{Computed: true},
+					"weight":   schema.Int64Attribute{Computed: true},
+					"priority": schema.Int64Attribute{Computed: true},
+				},
+
+				Description: "Value of a `srv` record; set exactly when type is \"srv\".",
+			},
+			"tlsa": schema.SingleNestedAttribute{
+				Computed: true,
+				Attributes: map[string]schema.Attribute{
+					"usage":         schema.StringAttribute{Computed: true},
+					"selector":      schema.StringAttribute{Computed: true},
+					"matching_type": schema.StringAttribute{Computed: true},
+					"certificate":   schema.StringAttribute{Computed: true},
+				},
+
+				Description: "Value of a `tlsa` record; set exactly when type is \"tlsa\".",
+			},
+			"txt": schema.SingleNestedAttribute{
+				Computed: true,
+				Attributes: map[string]schema.Attribute{
+					"text": schema.StringAttribute{Computed: true},
+				},
+
+				Description: "Value of a `txt` record; set exactly when type is \"txt\".",
 			},
 			"type": schema.StringAttribute{
 				Computed:    true,

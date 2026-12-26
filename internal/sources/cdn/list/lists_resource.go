@@ -8,7 +8,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/listplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
@@ -41,32 +40,28 @@ func (r *ListsResource) Schema(_ context.Context, _ resource.SchemaRequest, resp
 				Description:   "",
 			},
 			"name": schema.StringAttribute{
-				Required:      true,
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
-				Description:   "",
+				Required:    true,
+				Description: "",
 			},
 			"description": schema.StringAttribute{
-				Computed:      true,
-				Optional:      true,
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
-				Description:   "",
+				Computed:    true,
+				Optional:    true,
+				Description: "",
 			},
 			"namespace": schema.StringAttribute{
 				Computed:    true,
 				Description: "",
 			},
 			"type": schema.StringAttribute{
-				Required:      true,
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
-				Description:   "",
+				Required:    true,
+				Description: "",
 			},
 			"scope": schema.StringAttribute{
 				Computed:    true,
 				Description: "",
 			},
 			"values": schema.ListNestedAttribute{
-				Required:      true,
-				PlanModifiers: []planmodifier.List{listplanmodifier.RequiresReplace()},
+				Required: true,
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"value": schema.StringAttribute{Optional: true, Computed: true},
@@ -203,9 +198,39 @@ func (r *ListsResource) refresh(ctx context.Context, m *ListsModel) error {
 }
 
 func (r *ListsResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
-	// Every configurable attribute requires replacement, so this is never planned;
-	// saving the plan would record changes the API never received.
-	resp.Diagnostics.AddError("Not Supported", "lists has no update endpoint; changes require replacement")
+	var plan ListsModel
+
+	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	reqBody, bodyErr := plan.ToBody()
+	if bodyErr != nil {
+		resp.Diagnostics.AddError("Invalid configuration", bodyErr.Error())
+		return
+	}
+
+	respBody, err := r.client.DoRequest(ctx, "PATCH", fmt.Sprintf("/lists/%v", url.PathEscape(plan.Id.ValueString())), reqBody)
+	if err != nil {
+		resp.Diagnostics.AddError("Error updating lists", err.Error())
+		return
+	}
+
+	// Write responses may be empty or message-only: tolerate that, then refresh via GET.
+	result, decErr := client.DecodeObject(respBody, true)
+	if decErr != nil {
+		resp.Diagnostics.AddWarning("Unexpected update response", fmt.Sprintf("Could not parse the lists update response: %s", decErr))
+	}
+	planned := plan
+	plan.FromMap(result)
+	if err := r.refresh(ctx, &plan); err != nil {
+		resp.Diagnostics.AddWarning("Could not refresh lists", err.Error())
+	}
+	plan.keepPlanned(&planned)
+
+	tflog.Trace(ctx, "updated lists resource")
+	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 
 func (r *ListsResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {

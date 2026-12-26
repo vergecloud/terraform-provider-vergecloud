@@ -16,6 +16,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-go/tftypes"
 )
 
 // APIError is a non-2xx HTTP response returned by DoRequest.
@@ -501,6 +502,95 @@ func fromAPI(t attr.Type, cur attr.Value, v interface{}, keep bool, path string,
 		return types.StringValue(s.String())
 	}
 	return types.StringNull()
+}
+
+// Variant returns the `value` of an API object whose `type` is typ, or nil, so that
+// only the attribute of the object's own type reads it.
+func Variant(c map[string]interface{}, typ string) interface{} {
+	if t, _ := c["type"].(string); t != typ {
+		return nil
+	}
+	return c["value"]
+}
+
+// CheckVariant reports a config whose variant attributes (values, by `type` value)
+// do not match typ: exactly the attribute named names[typ] must be set. Unknown
+// values are not checked yet.
+func CheckVariant(typ types.String, values map[string]attr.Value, names map[string]string) error {
+	for t, v := range values {
+		if !v.IsNull() && !v.IsUnknown() && !typ.IsUnknown() && t != typ.ValueString() {
+			return fmt.Errorf("%s is set but type is %q", names[t], typ.ValueString())
+		}
+	}
+	if typ.IsNull() || typ.IsUnknown() {
+		return nil
+	}
+	v, ok := values[typ.ValueString()]
+	if !ok {
+		return fmt.Errorf("unsupported type %q", typ.ValueString())
+	}
+	if v.IsNull() {
+		return fmt.Errorf("type %q requires %s", typ.ValueString(), names[typ.ValueString()])
+	}
+	return nil
+}
+
+// UpgradeVariantState converts a state saved while a variant body's `value` was a
+// jsonencode string (schema version 0) to schema t: the value moves to the attribute
+// names[type], its children at paths[type].JSON re-encoded as the jsonencode text they
+// are stored as. Keys t lacks (the old `value`, server-added children) are dropped.
+func UpgradeVariantState(raw []byte, t tftypes.Type, names map[string]string, paths map[string]Paths) (tftypes.Value, error) {
+	var s map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &s); err != nil {
+		return tftypes.Value{}, err
+	}
+	var typ, val string
+	_ = json.Unmarshal(s["type"], &typ)
+	_ = json.Unmarshal(s["value"], &val)
+	if name, ok := names[typ]; ok && val != "" {
+		dec := json.NewDecoder(strings.NewReader(val))
+		dec.UseNumber()
+		var v interface{}
+		if err := dec.Decode(&v); err != nil {
+			return tftypes.Value{}, fmt.Errorf("value: invalid JSON: %w", err)
+		}
+		if _, err := dec.Token(); err != io.EOF {
+			return tftypes.Value{}, fmt.Errorf("value: invalid JSON: trailing content")
+		}
+		b, err := json.Marshal(encodeJSONPaths(v, "", paths[typ].JSON))
+		if err != nil {
+			return tftypes.Value{}, err
+		}
+		s[name] = b
+	}
+	b, err := json.Marshal(s)
+	if err != nil {
+		return tftypes.Value{}, err
+	}
+	return tftypes.ValueFromJSONWithOpts(b, t, tftypes.ValueFromJSONOpts{IgnoreUndefinedAttributes: true})
+}
+
+// encodeJSONPaths replaces each value at jsonPaths (dotted, list levels skipped, as in
+// Paths) with its JSON text, the form a jsonencode string attribute holds.
+func encodeJSONPaths(v interface{}, path string, jsonPaths []string) interface{} {
+	if path != "" && slices.Contains(jsonPaths, path) {
+		if v == nil {
+			return nil
+		}
+		b, _ := json.Marshal(v)
+		return string(b)
+	}
+	switch x := v.(type) {
+	case []interface{}:
+		for i, e := range x {
+			x[i] = encodeJSONPaths(e, path, jsonPaths)
+		}
+	case map[string]interface{}:
+		for k, e := range x {
+			x[k] = encodeJSONPaths(e, joinPath(path, k), jsonPaths)
+		}
+	}
+	return v
 }
 
 func joinPath(path, k string) string {

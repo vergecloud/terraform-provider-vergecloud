@@ -98,8 +98,8 @@ data "vergecloud_domains" "example" {
 resource "vergecloud_dns_records" "www" {
   domain = data.vergecloud_domains.example.domain
   name   = "www"
-  type   = "A"
-  value  = jsonencode([{ ip = "192.0.2.1" }])
+  type   = "a"
+  a      = [{ ip = "192.0.2.1" }]
   ttl    = 300
   cloud  = true
 }

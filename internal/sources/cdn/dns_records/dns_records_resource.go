@@ -18,6 +18,8 @@ import (
 
 var _ resource.Resource = &DnsRecordsResource{}
 var _ resource.ResourceWithImportState = &DnsRecordsResource{}
+var _ resource.ResourceWithValidateConfig = &DnsRecordsResource{}
+var _ resource.ResourceWithUpgradeState = &DnsRecordsResource{}
 
 func NewDnsRecordsResource() resource.Resource {
 	return &DnsRecordsResource{}
@@ -34,6 +36,8 @@ func (r *DnsRecordsResource) Metadata(_ context.Context, req resource.MetadataRe
 func (r *DnsRecordsResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		Description: "Manages a dns_records resource.",
+		// 1: `value` (a jsonencode string) became one typed attribute per `type`.
+		Version: 1,
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
@@ -91,9 +95,131 @@ func (r *DnsRecordsResource) Schema(_ context.Context, _ resource.SchemaRequest,
 				Computed:    true,
 				Description: "",
 			},
-			"value": schema.StringAttribute{
-				Required:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+			"a": schema.ListNestedAttribute{
+				Optional: true,
+				NestedObject: schema.NestedAttributeObject{
+					Attributes: map[string]schema.Attribute{
+						"ip":      schema.StringAttribute{Required: true},
+						"port":    schema.Int64Attribute{Optional: true, Computed: true},
+						"weight":  schema.Int64Attribute{Optional: true, Computed: true},
+						"country": schema.StringAttribute{Optional: true, Computed: true},
+					},
+				},
+
+				Description: "Value of a `a` record; set exactly when type is \"a\".",
+			},
+			"aaaa": schema.ListNestedAttribute{
+				Optional: true,
+				NestedObject: schema.NestedAttributeObject{
+					Attributes: map[string]schema.Attribute{
+						"ip":      schema.StringAttribute{Required: true},
+						"port":    schema.Int64Attribute{Optional: true, Computed: true},
+						"weight":  schema.Int64Attribute{Optional: true, Computed: true},
+						"country": schema.StringAttribute{Optional: true, Computed: true},
+					},
+				},
+
+				Description: "Value of a `aaaa` record; set exactly when type is \"aaaa\".",
+			},
+			"aname": schema.SingleNestedAttribute{
+				Optional: true,
+				Attributes: map[string]schema.Attribute{
+					"location":    schema.StringAttribute{Required: true},
+					"host_header": schema.StringAttribute{Required: true},
+					"port":        schema.Int64Attribute{Optional: true, Computed: true},
+				},
+
+				Description: "Value of a `aname` record; set exactly when type is \"aname\".",
+			},
+			"caa": schema.SingleNestedAttribute{
+				Optional: true,
+				Attributes: map[string]schema.Attribute{
+					"value": schema.StringAttribute{Required: true},
+					"tag":   schema.StringAttribute{Required: true},
+				},
+
+				Description: "Value of a `caa` record; set exactly when type is \"caa\".",
+			},
+			"cname": schema.SingleNestedAttribute{
+				Optional: true,
+				Attributes: map[string]schema.Attribute{
+					"host":        schema.StringAttribute{Required: true},
+					"host_header": schema.StringAttribute{Required: true},
+					"port":        schema.Int64Attribute{Optional: true, Computed: true},
+				},
+
+				Description: "Value of a `cname` record; set exactly when type is \"cname\".",
+			},
+			"dkim": schema.SingleNestedAttribute{
+				Optional: true,
+				Attributes: map[string]schema.Attribute{
+					"text": schema.StringAttribute{Required: true},
+				},
+
+				Description: "Value of a `dkim` record; set exactly when type is \"dkim\".",
+			},
+			"mx": schema.SingleNestedAttribute{
+				Optional: true,
+				Attributes: map[string]schema.Attribute{
+					"host":     schema.StringAttribute{Required: true},
+					"priority": schema.Int64Attribute{Required: true},
+				},
+
+				Description: "Value of a `mx` record; set exactly when type is \"mx\".",
+			},
+			"ns": schema.SingleNestedAttribute{
+				Optional: true,
+				Attributes: map[string]schema.Attribute{
+					"host": schema.StringAttribute{Required: true},
+				},
+
+				Description: "Value of a `ns` record; set exactly when type is \"ns\".",
+			},
+			"ptr": schema.SingleNestedAttribute{
+				Optional: true,
+				Attributes: map[string]schema.Attribute{
+					"domain": schema.StringAttribute{Optional: true, Computed: true},
+				},
+
+				Description: "Value of a `ptr` record; set exactly when type is \"ptr\".",
+			},
+			"spf": schema.SingleNestedAttribute{
+				Optional: true,
+				Attributes: map[string]schema.Attribute{
+					"text": schema.StringAttribute{Required: true},
+				},
+
+				Description: "Value of a `spf` record; set exactly when type is \"spf\".",
+			},
+			"srv": schema.SingleNestedAttribute{
+				Optional: true,
+				Attributes: map[string]schema.Attribute{
+					"target":   schema.StringAttribute{Required: true},
+					"port":     schema.Int64Attribute{Required: true},
+					"weight":   schema.Int64Attribute{Optional: true, Computed: true},
+					"priority": schema.Int64Attribute{Optional: true, Computed: true},
+				},
+
+				Description: "Value of a `srv` record; set exactly when type is \"srv\".",
+			},
+			"tlsa": schema.SingleNestedAttribute{
+				Optional: true,
+				Attributes: map[string]schema.Attribute{
+					"usage":         schema.StringAttribute{Required: true},
+					"selector":      schema.StringAttribute{Required: true},
+					"matching_type": schema.StringAttribute{Required: true},
+					"certificate":   schema.StringAttribute{Required: true},
+				},
+
+				Description: "Value of a `tlsa` record; set exactly when type is \"tlsa\".",
+			},
+			"txt": schema.SingleNestedAttribute{
+				Optional: true,
+				Attributes: map[string]schema.Attribute{
+					"text": schema.StringAttribute{Required: true},
+				},
+
+				Description: "Value of a `txt` record; set exactly when type is \"txt\".",
 			},
 			"type": schema.StringAttribute{
 				Required:      true,
@@ -106,6 +232,32 @@ func (r *DnsRecordsResource) Schema(_ context.Context, _ resource.SchemaRequest,
 				Description:   "Domain name",
 			},
 		},
+	}
+}
+
+// ValidateConfig requires exactly the value attribute matching `type`.
+func (r *DnsRecordsResource) ValidateConfig(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
+	var config DnsRecordsModel
+	resp.Diagnostics.Append(req.Config.Get(ctx, &config)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	if err := config.checkVariant(); err != nil {
+		resp.Diagnostics.AddError("Invalid dns_records value", err.Error())
+	}
+}
+
+// UpgradeState moves a version 0 `value` JSON string to the attribute of its type.
+func (r *DnsRecordsResource) UpgradeState(ctx context.Context) map[int64]resource.StateUpgrader {
+	return map[int64]resource.StateUpgrader{
+		0: {StateUpgrader: func(ctx context.Context, req resource.UpgradeStateRequest, resp *resource.UpgradeStateResponse) {
+			v, err := client.UpgradeVariantState(req.RawState.JSON, resp.State.Schema.Type().TerraformType(ctx), DnsRecordsVariants, DnsRecordsVariantPaths)
+			if err != nil {
+				resp.Diagnostics.AddError("Unable to upgrade dns_records state", err.Error())
+				return
+			}
+			resp.State.Raw = v
+		}},
 	}
 }
 
