@@ -10,6 +10,8 @@ The VergeCloud provider is used to interact with [VergeCloud](https://vergecloud
 
 Use the navigation to the left to read about the available resources.
 
+The provider is in beta: pin the exact version, because constraints such as `~> 1.0` do not match pre-releases.
+
 ## Example Usage
 
 ```terraform
@@ -17,7 +19,7 @@ terraform {
   required_providers {
     vergecloud = {
       source  = "vergecloud/vergecloud"
-      version = "~> 1.0"
+      version = "1.0.0-beta.4"
     }
   }
 }

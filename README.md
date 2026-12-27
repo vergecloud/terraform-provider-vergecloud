@@ -1,6 +1,6 @@
 # Terraform Provider for VergeCloud
 
-[![Release](https://img.shields.io/github/v/release/vergecloud/terraform-provider-vergecloud)](https://github.com/vergecloud/terraform-provider-vergecloud/releases)
+[![Release](https://img.shields.io/github/v/release/vergecloud/terraform-provider-vergecloud?include_prereleases)](https://github.com/vergecloud/terraform-provider-vergecloud/releases)
 [![Registry](https://img.shields.io/badge/registry-terraform-blue)](https://registry.terraform.io/providers/vergecloud/vergecloud)
 [![License](https://img.shields.io/badge/license-MPL--2.0-blue)](LICENSE)
 [![Go Report Card](https://goreportcard.com/badge/github.com/vergecloud/terraform-provider-vergecloud)](https://goreportcard.com/report/github.com/vergecloud/terraform-provider-vergecloud)
@@ -56,11 +56,13 @@ terraform {
   required_providers {
     vergecloud = {
       source  = "vergecloud/vergecloud"
-      version = "~> 1.0"
+      version = "1.0.0-beta.4"
     }
   }
 }
 ```
+
+The provider is in beta. Terraform only selects a pre-release when `version` names it exactly; `~> 1.0` does not match. See [releases](https://github.com/vergecloud/terraform-provider-vergecloud/releases) for the newest version and [`docs/` on `dev`](https://github.com/vergecloud/terraform-provider-vergecloud/tree/dev/docs) for the beta schemas.
 
 ---
 
@@ -181,6 +183,8 @@ The version bump comes from [Conventional Commits](https://www.conventionalcommi
 |---------|-----|
 | `golangci-lint ... lower than the targeted Go version` | `go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest` and put `$(go env GOPATH)/bin` first in `PATH` |
 | `An argument named "x" is not expected here` | Schema changed after regeneration; check `docs/resources/<name>.md` |
+| `no available releases match the given constraints` | Pin the exact beta version, see [Installation](#installation) |
+| `value` rejected on `vergecloud_dns_records` | Since `1.0.0-beta.4` each record type has its own attribute: `type = "a"` with `a = [{ ip = "192.0.2.1" }]`. State upgrades automatically; configs need rewriting |
 | Second `plan` not empty after `apply` | Read/write mismatch in that resource; open an issue |
 | `init` fails with dev overrides | Expected; skip `init` |
 
