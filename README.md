@@ -31,9 +31,9 @@ All resources and data sources are generated from the VergeCloud CDN OpenAPI spe
 |------|----------------------------|
 | Domains | `domains`, `domains_host_header_whitelists`, `customer_domains` |
 | DNS | `dns_records` |
-| Caching & delivery | `caching`, `acceleration`, `page_rules`, `response_transforms`, `image_resize`, `custom_pages` |
+| Caching & delivery | `caching`, `acceleration`, `page_rules`, `response_transforms`, `custom_pages` |
 | SSL | `ssl`, `ssl_cert` |
-| Security | `firewall_rules`, `firewall_settings`, `account_firewall_rules`, `waf_rules`, `waf_packages`, `waf_settings`, `global_waf`, `ddos_rules`, `ddos_settings`, `rate_limiting_rules`, `rate_limiting_settings`, `lists`, `lists_items` |
+| Security | `firewall_rules`, `firewall_settings`, `account_firewall_rules`, `waf_rules`, `waf_packages`, `waf_settings`, `ddos_rules`, `ddos_settings`, `rate_limiting_rules`, `rate_limiting_settings`, `lists`, `lists_items` |
 | Load balancing | `load_balancers`, `load_balancers_pools`, `load_balancers_pools_origins`, `advanced_load_balancers`, `active_health_check`, `transport_layer_proxies` |
 | Logging | `log_forwarders` |
 
@@ -56,7 +56,7 @@ terraform {
   required_providers {
     vergecloud = {
       source  = "vergecloud/vergecloud"
-      version = "1.0.0-beta.4"
+      version = "1.0.0-beta.5"
     }
   }
 }
