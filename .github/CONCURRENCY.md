@@ -50,7 +50,7 @@ concurrency:
   queue: max
 ```
 
-**Strategy**: Global release lock with no cancellation; `queue: max` keeps every waiting run
+**Strategy**: Global release lock with no cancellation; `queue: max` keeps up to 100 waiting runs, and GitHub cancels any beyond that
 - **Group**: `release` (global across all releases)
 - **Cancel-in-progress**: `false`
 - **Rationale**:
