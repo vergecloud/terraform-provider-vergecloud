@@ -18,7 +18,7 @@ info:
 
     Treat API keys like passwords: keep them out of source control and revoke any key you
     no longer use or suspect has leaked.
-  version: 1.77.9-beta.1
+  version: 1.77.10-beta.3
   x-logo:
     url: "https://www.vergecloud.com/wp-content/uploads/2025/01/VergeCloud-Logo.svg"
     backgroundColor: "white"
@@ -1657,8 +1657,8 @@ paths:
       summary: Create a pool active health check
       description: |
         Creates the single AHC for a pool. A second create returns 409. Writes require
-        the Advanced Load Balancer feature and a verified stream-delivery precondition
-        (`redis_migration_killswitch`). `notify` is required. Probe Host/SNI is required
+        the Advanced Load Balancer feature and a verified stream-delivery precondition.
+        `notify` is required. Probe Host/SNI is required
         when the ALB record type is AAAA. IPv6 literals are rejected in Host.
       tags: [Advanced Load Balancing]
       operationId: advanced-load-balancers.health-check.store
