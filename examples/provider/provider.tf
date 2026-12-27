@@ -2,7 +2,7 @@ terraform {
   required_providers {
     vergecloud = {
       source  = "vergecloud/vergecloud"
-      version = "~> 1.0"
+      version = "1.0.0-beta.4"
     }
   }
 }
@@ -26,14 +26,4 @@ provider "vergecloud" {
 # Look up a domain already added to the account
 data "vergecloud_domains" "example" {
   domain = "example.com"
-}
-
-# Create a DNS record
-resource "vergecloud_dns_records" "www" {
-  domain = data.vergecloud_domains.example.domain
-  name   = "www"
-  type   = "A"
-  value  = jsonencode([{ ip = "192.0.2.1" }])
-  ttl    = 300
-  cloud  = true
 }

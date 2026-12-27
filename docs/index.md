@@ -10,6 +10,10 @@ The VergeCloud provider is used to interact with [VergeCloud](https://vergecloud
 
 Use the navigation to the left to read about the available resources.
 
+The provider is in beta: pin the exact version, because constraints such as `~> 1.0` do not match pre-releases.
+
+These pages describe the `main` branch. For the beta schemas, see [`docs/` on `dev`](https://github.com/vergecloud/terraform-provider-vergecloud/tree/dev/docs).
+
 ## Example Usage
 
 ```terraform
@@ -17,7 +21,7 @@ terraform {
   required_providers {
     vergecloud = {
       source  = "vergecloud/vergecloud"
-      version = "~> 1.0"
+      version = "1.0.0-beta.4"
     }
   }
 }
@@ -41,16 +45,6 @@ provider "vergecloud" {
 # Look up a domain already added to the account
 data "vergecloud_domains" "example" {
   domain = "example.com"
-}
-
-# Create a DNS record
-resource "vergecloud_dns_records" "www" {
-  domain = data.vergecloud_domains.example.domain
-  name   = "www"
-  type   = "A"
-  value  = jsonencode([{ ip = "192.0.2.1" }])
-  ttl    = 300
-  cloud  = true
 }
 ```
 
