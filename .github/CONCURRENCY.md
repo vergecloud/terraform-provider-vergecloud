@@ -47,9 +47,10 @@ concurrency:
 concurrency:
   group: release
   cancel-in-progress: false
+  queue: max
 ```
 
-**Strategy**: Global release lock with no cancellation
+**Strategy**: Global release lock with no cancellation; `queue: max` keeps up to 100 waiting runs, and GitHub cancels any beyond that
 - **Group**: `release` (global across all releases)
 - **Cancel-in-progress**: `false`
 - **Rationale**:
@@ -109,6 +110,19 @@ concurrency:
   - Avoids race conditions in GitHub API calls
   - Maintains data integrity for issue management
 
+### 7. Example Validation (`examples.yml`)
+
+```yaml
+concurrency:
+  group: examples-${{ github.ref }}
+  cancel-in-progress: true
+```
+
+**Strategy**: Cancel superseded runs
+- **Group**: `examples-{branch/tag/PR}`
+- **Cancel-in-progress**: `true`
+- **Rationale**: Validation is fast and only the latest commit matters
+
 ## Benefits of These Concurrency Controls
 
 ### Resource Optimization
@@ -167,13 +181,13 @@ concurrency:
 ## Recent Fixes Applied
 
 ### Go Setup Actions Added
-During the concurrency control implementation, we identified and fixed missing `setup-go` actions across all workflows:
+During the concurrency control implementation, we identified and fixed missing Go setup actions across all workflows:
 
-- **CI Workflow**: Added `setup-go@v5` to all jobs using Go commands
-- **Acceptance Tests**: Added `setup-go@v5` to all test jobs
-- **Release Workflow**: Added `setup-go@v5` to pre-release test job
-- **Documentation**: Added `setup-go@v5` to docs generation and validation jobs
-- **Security Scanning**: Added `setup-go@v5` to all security analysis jobs
+- **CI Workflow**: Added `./.github/actions/setup-go-private` to all jobs using Go commands
+- **Acceptance Tests**: Added `./.github/actions/setup-go-private` to all test jobs
+- **Release Workflow**: Added `./.github/actions/setup-go-private` to pre-release test job
+- **Documentation**: Added `./.github/actions/setup-go-private` to docs generation and validation jobs
+- **Security Scanning**: Added `./.github/actions/setup-go-private` to all security analysis jobs
 
 All Go setup actions include:
 - Go version from environment variable (`${{ env.GO_VERSION }}`)
