@@ -3,6 +3,7 @@ package active_health_check
 import (
 	"encoding/json"
 	"fmt"
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sources/cdn/client"
@@ -15,13 +16,13 @@ type ActiveHealthCheckModel struct {
 	Description         types.String `tfsdk:"description"`
 	Origin              types.String `tfsdk:"origin"`
 	OriginType          types.String `tfsdk:"origin_type"`
-	Upstreams           types.String `tfsdk:"upstreams"`
+	Upstreams           types.List   `tfsdk:"upstreams"`
 	Interval            types.Int64  `tfsdk:"interval"`
 	Threshold           types.Int64  `tfsdk:"threshold"`
 	Type                types.String `tfsdk:"type"`
 	Status              types.Bool   `tfsdk:"status"`
 	Retries             types.Int64  `tfsdk:"retries"`
-	Zones               types.String `tfsdk:"zones"`
+	Zones               types.List   `tfsdk:"zones"`
 	MonitoringUpdatedAt types.String `tfsdk:"monitoring_updated_at"`
 	RequestConfig       types.String `tfsdk:"request_config"`
 	Domain              types.String `tfsdk:"domain"`
@@ -44,9 +45,9 @@ func (m *ActiveHealthCheckModel) ToBody() (map[string]interface{}, error) {
 		out["origin_type"] = m.OriginType.ValueString()
 	}
 	if !m.Upstreams.IsNull() && !m.Upstreams.IsUnknown() {
-		var v json.RawMessage
-		if err := json.Unmarshal([]byte(m.Upstreams.ValueString()), &v); err != nil {
-			return nil, fmt.Errorf("upstreams: invalid JSON: %w", err)
+		v, err := client.ToAPI(m.Upstreams, client.Paths{})
+		if err != nil {
+			return nil, fmt.Errorf("upstreams: %w", err)
 		}
 		out["upstreams"] = v
 	}
@@ -66,14 +67,11 @@ func (m *ActiveHealthCheckModel) ToBody() (map[string]interface{}, error) {
 		out["retries"] = m.Retries.ValueInt64()
 	}
 	if !m.Zones.IsNull() && !m.Zones.IsUnknown() {
-		var v json.RawMessage
-		if err := json.Unmarshal([]byte(m.Zones.ValueString()), &v); err != nil {
-			return nil, fmt.Errorf("zones: invalid JSON: %w", err)
+		v, err := client.ToAPI(m.Zones, client.Paths{})
+		if err != nil {
+			return nil, fmt.Errorf("zones: %w", err)
 		}
 		out["zones"] = v
-	}
-	if !m.MonitoringUpdatedAt.IsNull() && !m.MonitoringUpdatedAt.IsUnknown() {
-		out["monitoring_updated_at"] = m.MonitoringUpdatedAt.ValueString()
 	}
 	if !m.RequestConfig.IsNull() && !m.RequestConfig.IsUnknown() {
 		var v json.RawMessage
@@ -114,17 +112,8 @@ func (m *ActiveHealthCheckModel) FromMap(c map[string]interface{}) {
 	} else if m.OriginType.IsUnknown() {
 		m.OriginType = types.StringNull()
 	}
-	if v, ok := c["upstreams"]; ok {
-		if m.Upstreams.IsNull() || m.Upstreams.IsUnknown() {
-			if b, err := json.Marshal(v); err == nil {
-				m.Upstreams = types.StringValue(string(b))
-			}
-		}
-	} else if m.Upstreams.IsUnknown() {
-		// No value can be derived for a computed attribute the response omits;
-		// leaving it unknown would fail the apply if no read refresh follows.
-		m.Upstreams = types.StringNull()
-	}
+	// Known configured values win; only unknown (unset) ones take the response's.
+	m.Upstreams = client.FromAPI(types.ListType{ElemType: types.StringType}, m.Upstreams, c["upstreams"], true, client.Paths{}).(types.List)
 	if v, ok := client.Int64(c["interval"]); ok {
 		m.Interval = types.Int64Value(v)
 	} else if m.Interval.IsUnknown() {
@@ -150,17 +139,12 @@ func (m *ActiveHealthCheckModel) FromMap(c map[string]interface{}) {
 	} else if m.Retries.IsUnknown() {
 		m.Retries = types.Int64Null()
 	}
-	if v, ok := c["zones"]; ok {
-		if m.Zones.IsNull() || m.Zones.IsUnknown() {
-			if b, err := json.Marshal(v); err == nil {
-				m.Zones = types.StringValue(string(b))
-			}
-		}
-	} else if m.Zones.IsUnknown() {
-		// No value can be derived for a computed attribute the response omits;
-		// leaving it unknown would fail the apply if no read refresh follows.
-		m.Zones = types.StringNull()
-	}
+	// Known configured values win; only unknown (unset) ones take the response's.
+	m.Zones = client.FromAPI(types.ListType{ElemType: types.ObjectType{AttrTypes: map[string]attr.Type{
+		"id":               types.StringType,
+		"name":             types.StringType,
+		"monitoring_level": types.StringType,
+	}}}, m.Zones, c["zones"], true, client.Paths{}).(types.List)
 	if v, ok := c["monitoring_updated_at"].(string); ok {
 		m.MonitoringUpdatedAt = types.StringValue(v)
 	} else if m.MonitoringUpdatedAt.IsUnknown() {
@@ -208,13 +192,7 @@ func (m *ActiveHealthCheckModel) FromReadMap(c map[string]interface{}, keepConfi
 	} else if !keepConfigured || m.OriginType.IsUnknown() {
 		m.OriginType = types.StringNull()
 	}
-	if keepConfigured && !m.Upstreams.IsNull() && !m.Upstreams.IsUnknown() {
-		// Configured JSON kept verbatim; replacing it with the server's
-		// normalised form would produce a permanent diff.
-	} else {
-		// Equivalent JSON keeps the current value; a genuinely different one shows as drift.
-		m.Upstreams = client.JSONString(m.Upstreams, c["upstreams"])
-	}
+	m.Upstreams = client.FromAPI(types.ListType{ElemType: types.StringType}, m.Upstreams, c["upstreams"], keepConfigured, client.Paths{}).(types.List)
 	if v, ok := client.Int64(c["interval"]); ok {
 		m.Interval = types.Int64Value(v)
 	} else if !keepConfigured || m.Interval.IsUnknown() {
@@ -240,13 +218,11 @@ func (m *ActiveHealthCheckModel) FromReadMap(c map[string]interface{}, keepConfi
 	} else if !keepConfigured || m.Retries.IsUnknown() {
 		m.Retries = types.Int64Null()
 	}
-	if keepConfigured && !m.Zones.IsNull() && !m.Zones.IsUnknown() {
-		// Configured JSON kept verbatim; replacing it with the server's
-		// normalised form would produce a permanent diff.
-	} else {
-		// Equivalent JSON keeps the current value; a genuinely different one shows as drift.
-		m.Zones = client.JSONString(m.Zones, c["zones"])
-	}
+	m.Zones = client.FromAPI(types.ListType{ElemType: types.ObjectType{AttrTypes: map[string]attr.Type{
+		"id":               types.StringType,
+		"name":             types.StringType,
+		"monitoring_level": types.StringType,
+	}}}, m.Zones, c["zones"], keepConfigured, client.Paths{}).(types.List)
 	if v, ok := c["monitoring_updated_at"].(string); ok {
 		m.MonitoringUpdatedAt = types.StringValue(v)
 	} else if !keepConfigured || m.MonitoringUpdatedAt.IsUnknown() {
@@ -259,4 +235,25 @@ func (m *ActiveHealthCheckModel) FromReadMap(c map[string]interface{}, keepConfi
 		// Equivalent JSON keeps the current value; a genuinely different one shows as drift.
 		m.RequestConfig = client.JSONString(m.RequestConfig, c["request_config"])
 	}
+}
+
+// keepPlanned restores every value that was known in the plan after a write and its
+// refresh: Terraform requires applied values to equal planned ones. Unknown values,
+// nested ones too, take the applied value's (see client.KeepKnown).
+func (m *ActiveHealthCheckModel) keepPlanned(planned *ActiveHealthCheckModel) {
+	m.Id = client.KeepKnown(planned.Id, m.Id).(types.String)
+	m.Name = client.KeepKnown(planned.Name, m.Name).(types.String)
+	m.Description = client.KeepKnown(planned.Description, m.Description).(types.String)
+	m.Origin = client.KeepKnown(planned.Origin, m.Origin).(types.String)
+	m.OriginType = client.KeepKnown(planned.OriginType, m.OriginType).(types.String)
+	m.Upstreams = client.KeepKnown(planned.Upstreams, m.Upstreams).(types.List)
+	m.Interval = client.KeepKnown(planned.Interval, m.Interval).(types.Int64)
+	m.Threshold = client.KeepKnown(planned.Threshold, m.Threshold).(types.Int64)
+	m.Type = client.KeepKnown(planned.Type, m.Type).(types.String)
+	m.Status = client.KeepKnown(planned.Status, m.Status).(types.Bool)
+	m.Retries = client.KeepKnown(planned.Retries, m.Retries).(types.Int64)
+	m.Zones = client.KeepKnown(planned.Zones, m.Zones).(types.List)
+	m.MonitoringUpdatedAt = client.KeepKnown(planned.MonitoringUpdatedAt, m.MonitoringUpdatedAt).(types.String)
+	m.RequestConfig = client.KeepKnown(planned.RequestConfig, m.RequestConfig).(types.String)
+	m.Domain = client.KeepKnown(planned.Domain, m.Domain).(types.String)
 }

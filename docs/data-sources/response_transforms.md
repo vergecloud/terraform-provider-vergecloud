@@ -25,6 +25,24 @@ Fetches a response_transforms data source.
 - `id` (String) The ID of this resource.
 - `name` (String)
 - `seq` (Number) Priority of the preset within the domain; higher values are applied first
-- `transforms` (String) JSON-encoded value (use jsonencode).
+- `transforms` (Attributes List) (see [below for nested schema](#nestedatt--transforms))
 - `updated_at` (String)
+
+<a id="nestedatt--transforms"></a>
+### Nested Schema for `transforms`
+
+Read-Only:
+
+- `actions` (Attributes List) (see [below for nested schema](#nestedatt--transforms--actions))
+- `condition` (String)
+
+<a id="nestedatt--transforms--actions"></a>
+### Nested Schema for `transforms.actions`
+
+Read-Only:
+
+- `key` (String)
+- `mode` (String)
+- `type` (String)
+- `value` (String)
 

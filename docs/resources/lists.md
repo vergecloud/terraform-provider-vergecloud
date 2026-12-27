@@ -18,7 +18,7 @@ Manages a lists resource.
 
 - `name` (String)
 - `type` (String)
-- `values` (String) JSON-encoded value (use jsonencode).
+- `values` (Attributes List) (see [below for nested schema](#nestedatt--values))
 
 ### Optional
 
@@ -32,4 +32,12 @@ Manages a lists resource.
 - `namespace` (String)
 - `scope` (String)
 - `updated_at` (String)
+
+<a id="nestedatt--values"></a>
+### Nested Schema for `values`
+
+Optional:
+
+- `desc` (String)
+- `value` (String)
 

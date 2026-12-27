@@ -50,13 +50,42 @@ func (d *AdvancedLoadBalancersDataSource) Schema(_ context.Context, _ datasource
 				Computed:    true,
 				Description: "The single DNS family for every managed record and origin.",
 			},
-			"records": schema.StringAttribute{
-				Computed:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+			"records": schema.ListNestedAttribute{
+				Computed: true,
+				NestedObject: schema.NestedAttributeObject{
+					Attributes: map[string]schema.Attribute{
+						"id":   schema.StringAttribute{Computed: true},
+						"name": schema.StringAttribute{Computed: true},
+						"ttl":  schema.Int64Attribute{Computed: true},
+					},
+				},
+
+				Description: "",
 			},
-			"pools": schema.StringAttribute{
-				Computed:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+			"pools": schema.ListNestedAttribute{
+				Computed: true,
+				NestedObject: schema.NestedAttributeObject{
+					Attributes: map[string]schema.Attribute{
+						"id":          schema.StringAttribute{Computed: true},
+						"name":        schema.StringAttribute{Computed: true},
+						"description": schema.StringAttribute{Computed: true},
+						"priority":    schema.Int64Attribute{Computed: true},
+						"weight":      schema.Int64Attribute{Computed: true},
+						"threshold":   schema.Int64Attribute{Computed: true},
+						"is_fallback": schema.BoolAttribute{Computed: true},
+						"origins": schema.ListNestedAttribute{Computed: true, NestedObject: schema.NestedAttributeObject{
+							Attributes: map[string]schema.Attribute{
+								"id":                schema.StringAttribute{Computed: true},
+								"address":           schema.StringAttribute{Computed: true},
+								"port":              schema.Int64Attribute{Computed: true},
+								"configured_weight": schema.Int64Attribute{Computed: true},
+							},
+						},
+						},
+					},
+				},
+
+				Description: "",
 			},
 			"id": schema.StringAttribute{
 				Required:    true,

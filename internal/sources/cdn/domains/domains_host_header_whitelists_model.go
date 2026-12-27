@@ -2,6 +2,8 @@ package domains
 
 import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
+
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/sources/cdn/client"
 )
 
 // DomainsHostHeaderWhitelistsModel is the Terraform model for domains_host_header_whitelists.
@@ -35,4 +37,13 @@ func (m *DomainsHostHeaderWhitelistsModel) FromMap(c map[string]interface{}) {
 	} else if m.GloballyWhitelisted.IsUnknown() {
 		m.GloballyWhitelisted = types.BoolNull()
 	}
+}
+
+// keepPlanned restores every value that was known in the plan after a write and its
+// refresh: Terraform requires applied values to equal planned ones. Unknown values,
+// nested ones too, take the applied value's (see client.KeepKnown).
+func (m *DomainsHostHeaderWhitelistsModel) keepPlanned(planned *DomainsHostHeaderWhitelistsModel) {
+	m.TargetAccount = client.KeepKnown(planned.TargetAccount, m.TargetAccount).(types.String)
+	m.GloballyWhitelisted = client.KeepKnown(planned.GloballyWhitelisted, m.GloballyWhitelisted).(types.Bool)
+	m.Domain = client.KeepKnown(planned.Domain, m.Domain).(types.String)
 }

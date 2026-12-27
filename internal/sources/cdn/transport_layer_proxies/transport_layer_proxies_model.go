@@ -1,8 +1,8 @@
 package transport_layer_proxies
 
 import (
-	"encoding/json"
 	"fmt"
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sources/cdn/client"
@@ -17,9 +17,9 @@ type TransportLayerProxiesModel struct {
 	Port                  types.Int64  `tfsdk:"port"`
 	ProxyProtocol         types.String `tfsdk:"proxy_protocol"`
 	BalanceAlgorithm      types.String `tfsdk:"balance_algorithm"`
-	Servers               types.String `tfsdk:"servers"`
+	Servers               types.List   `tfsdk:"servers"`
 	FirewallDefaultAction types.String `tfsdk:"firewall_default_action"`
-	Firewalls             types.String `tfsdk:"firewalls"`
+	Firewalls             types.List   `tfsdk:"firewalls"`
 	Id                    types.String `tfsdk:"id"`
 	CreatedAt             types.String `tfsdk:"created_at"`
 }
@@ -50,9 +50,9 @@ func (m *TransportLayerProxiesModel) ToBody() (map[string]interface{}, error) {
 		out["balance_algorithm"] = m.BalanceAlgorithm.ValueString()
 	}
 	if !m.Servers.IsNull() && !m.Servers.IsUnknown() {
-		var v json.RawMessage
-		if err := json.Unmarshal([]byte(m.Servers.ValueString()), &v); err != nil {
-			return nil, fmt.Errorf("servers: invalid JSON: %w", err)
+		v, err := client.ToAPI(m.Servers, client.Paths{})
+		if err != nil {
+			return nil, fmt.Errorf("servers: %w", err)
 		}
 		out["servers"] = v
 	}
@@ -60,9 +60,9 @@ func (m *TransportLayerProxiesModel) ToBody() (map[string]interface{}, error) {
 		out["firewall_default_action"] = m.FirewallDefaultAction.ValueString()
 	}
 	if !m.Firewalls.IsNull() && !m.Firewalls.IsUnknown() {
-		var v json.RawMessage
-		if err := json.Unmarshal([]byte(m.Firewalls.ValueString()), &v); err != nil {
-			return nil, fmt.Errorf("firewalls: invalid JSON: %w", err)
+		v, err := client.ToAPI(m.Firewalls, client.Paths{JSON: []string{"match"}})
+		if err != nil {
+			return nil, fmt.Errorf("firewalls: %w", err)
 		}
 		out["firewalls"] = v
 	}
@@ -108,33 +108,30 @@ func (m *TransportLayerProxiesModel) FromMap(c map[string]interface{}) {
 	} else if m.BalanceAlgorithm.IsUnknown() {
 		m.BalanceAlgorithm = types.StringNull()
 	}
-	if v, ok := c["servers"]; ok {
-		if m.Servers.IsNull() || m.Servers.IsUnknown() {
-			if b, err := json.Marshal(v); err == nil {
-				m.Servers = types.StringValue(string(b))
-			}
-		}
-	} else if m.Servers.IsUnknown() {
-		// No value can be derived for a computed attribute the response omits;
-		// leaving it unknown would fail the apply if no read refresh follows.
-		m.Servers = types.StringNull()
-	}
+	// Known configured values win; only unknown (unset) ones take the response's.
+	m.Servers = client.FromAPI(types.ListType{ElemType: types.ObjectType{AttrTypes: map[string]attr.Type{
+		"address": types.StringType,
+		"port":    types.Int64Type,
+		"weight":  types.Int64Type,
+		"check":   types.StringType,
+		"fall":    types.Int64Type,
+		"inter":   types.Int64Type,
+		"rise":    types.Int64Type,
+	}}}, m.Servers, c["servers"], true, client.Paths{}).(types.List)
 	if v, ok := c["firewall_default_action"].(string); ok {
 		m.FirewallDefaultAction = types.StringValue(v)
 	} else if m.FirewallDefaultAction.IsUnknown() {
 		m.FirewallDefaultAction = types.StringNull()
 	}
-	if v, ok := c["firewalls"]; ok {
-		if m.Firewalls.IsNull() || m.Firewalls.IsUnknown() {
-			if b, err := json.Marshal(v); err == nil {
-				m.Firewalls = types.StringValue(string(b))
-			}
-		}
-	} else if m.Firewalls.IsUnknown() {
-		// No value can be derived for a computed attribute the response omits;
-		// leaving it unknown would fail the apply if no read refresh follows.
-		m.Firewalls = types.StringNull()
-	}
+	// Known configured values win; only unknown (unset) ones take the response's.
+	m.Firewalls = client.FromAPI(types.ListType{ElemType: types.ObjectType{AttrTypes: map[string]attr.Type{
+		"access":      types.StringType,
+		"name":        types.StringType,
+		"description": types.StringType,
+		"type":        types.StringType,
+		"match":       types.StringType,
+		"active":      types.BoolType,
+	}}}, m.Firewalls, c["firewalls"], true, client.Paths{JSON: []string{"match"}}).(types.List)
 	if v, ok := c["id"].(string); ok {
 		m.Id = types.StringValue(v)
 	} else if m.Id.IsUnknown() {
@@ -186,28 +183,49 @@ func (m *TransportLayerProxiesModel) FromReadMap(c map[string]interface{}, keepC
 	} else if !keepConfigured || m.BalanceAlgorithm.IsUnknown() {
 		m.BalanceAlgorithm = types.StringNull()
 	}
-	if keepConfigured && !m.Servers.IsNull() && !m.Servers.IsUnknown() {
-		// Configured JSON kept verbatim; replacing it with the server's
-		// normalised form would produce a permanent diff.
-	} else {
-		// Equivalent JSON keeps the current value; a genuinely different one shows as drift.
-		m.Servers = client.JSONString(m.Servers, c["servers"])
-	}
+	m.Servers = client.FromAPI(types.ListType{ElemType: types.ObjectType{AttrTypes: map[string]attr.Type{
+		"address": types.StringType,
+		"port":    types.Int64Type,
+		"weight":  types.Int64Type,
+		"check":   types.StringType,
+		"fall":    types.Int64Type,
+		"inter":   types.Int64Type,
+		"rise":    types.Int64Type,
+	}}}, m.Servers, c["servers"], keepConfigured, client.Paths{}).(types.List)
 	if v, ok := c["firewall_default_action"].(string); ok {
 		m.FirewallDefaultAction = types.StringValue(v)
 	} else if !keepConfigured || m.FirewallDefaultAction.IsUnknown() {
 		m.FirewallDefaultAction = types.StringNull()
 	}
-	if keepConfigured && !m.Firewalls.IsNull() && !m.Firewalls.IsUnknown() {
-		// Configured JSON kept verbatim; replacing it with the server's
-		// normalised form would produce a permanent diff.
-	} else {
-		// Equivalent JSON keeps the current value; a genuinely different one shows as drift.
-		m.Firewalls = client.JSONString(m.Firewalls, c["firewalls"])
-	}
+	m.Firewalls = client.FromAPI(types.ListType{ElemType: types.ObjectType{AttrTypes: map[string]attr.Type{
+		"access":      types.StringType,
+		"name":        types.StringType,
+		"description": types.StringType,
+		"type":        types.StringType,
+		"match":       types.StringType,
+		"active":      types.BoolType,
+	}}}, m.Firewalls, c["firewalls"], keepConfigured, client.Paths{JSON: []string{"match"}}).(types.List)
 	if v, ok := c["created_at"].(string); ok {
 		m.CreatedAt = types.StringValue(v)
 	} else if !keepConfigured || m.CreatedAt.IsUnknown() {
 		m.CreatedAt = types.StringNull()
 	}
+}
+
+// keepPlanned restores every value that was known in the plan after a write and its
+// refresh: Terraform requires applied values to equal planned ones. Unknown values,
+// nested ones too, take the applied value's (see client.KeepKnown).
+func (m *TransportLayerProxiesModel) keepPlanned(planned *TransportLayerProxiesModel) {
+	m.AppName = client.KeepKnown(planned.AppName, m.AppName).(types.String)
+	m.Description = client.KeepKnown(planned.Description, m.Description).(types.String)
+	m.Domain = client.KeepKnown(planned.Domain, m.Domain).(types.String)
+	m.Ip = client.KeepKnown(planned.Ip, m.Ip).(types.String)
+	m.Port = client.KeepKnown(planned.Port, m.Port).(types.Int64)
+	m.ProxyProtocol = client.KeepKnown(planned.ProxyProtocol, m.ProxyProtocol).(types.String)
+	m.BalanceAlgorithm = client.KeepKnown(planned.BalanceAlgorithm, m.BalanceAlgorithm).(types.String)
+	m.Servers = client.KeepKnown(planned.Servers, m.Servers).(types.List)
+	m.FirewallDefaultAction = client.KeepKnown(planned.FirewallDefaultAction, m.FirewallDefaultAction).(types.String)
+	m.Firewalls = client.KeepKnown(planned.Firewalls, m.Firewalls).(types.List)
+	m.Id = client.KeepKnown(planned.Id, m.Id).(types.String)
+	m.CreatedAt = client.KeepKnown(planned.CreatedAt, m.CreatedAt).(types.String)
 }

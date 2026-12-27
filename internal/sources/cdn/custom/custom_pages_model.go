@@ -2,6 +2,8 @@ package custom
 
 import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
+
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/sources/cdn/client"
 )
 
 // CustomPagesModel is the Terraform model for custom_pages.
@@ -67,4 +69,15 @@ func (m *CustomPagesModel) FromMap(c map[string]interface{}) {
 // the practitioner configured must survive both the server's JSON normalisation
 // and a key the response omits; a plain read passes false so drift stays visible.
 func (m *CustomPagesModel) FromReadMap(c map[string]interface{}, keepConfigured bool) {
+}
+
+// keepPlanned restores every value that was known in the plan after a write and its
+// refresh: Terraform requires applied values to equal planned ones. Unknown values,
+// nested ones too, take the applied value's (see client.KeepKnown).
+func (m *CustomPagesModel) keepPlanned(planned *CustomPagesModel) {
+	m.Type = client.KeepKnown(planned.Type, m.Type).(types.String)
+	m.Page = client.KeepKnown(planned.Page, m.Page).(types.String)
+	m.Url = client.KeepKnown(planned.Url, m.Url).(types.String)
+	m.File = client.KeepKnown(planned.File, m.File).(types.String)
+	m.Domain = client.KeepKnown(planned.Domain, m.Domain).(types.String)
 }

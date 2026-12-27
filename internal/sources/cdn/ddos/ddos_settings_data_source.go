@@ -7,6 +7,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sources/cdn/client"
@@ -50,9 +51,17 @@ func (d *DdosSettingsDataSource) Schema(_ context.Context, _ datasource.SchemaRe
 				Computed:    true,
 				Description: "Adds \"SameSite=None; Secure\" to set-cookie header",
 			},
-			"preflight": schema.StringAttribute{
-				Computed:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+			"preflight": schema.SingleNestedAttribute{
+				Computed: true,
+				Attributes: map[string]schema.Attribute{
+					"access_origin":         schema.StringAttribute{Computed: true},
+					"access_credentials":    schema.StringAttribute{Computed: true},
+					"access_methods":        schema.ListAttribute{Computed: true, ElementType: types.StringType},
+					"access_headers":        schema.StringAttribute{Computed: true},
+					"access_expose_headers": schema.StringAttribute{Computed: true},
+				},
+
+				Description: "",
 			},
 			"domain": schema.StringAttribute{
 				Required:    true,

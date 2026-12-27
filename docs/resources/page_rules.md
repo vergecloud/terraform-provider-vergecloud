@@ -20,7 +20,7 @@ Manages a page_rules resource.
 
 ### Optional
 
-- `acceleration` (String) JSON-encoded value (use jsonencode).
+- `acceleration` (Attributes) (see [below for nested schema](#nestedatt--acceleration))
 - `cache_any` (String)
 - `cache_arg` (String) Names of the query-string arguments to include in the cache key, separated by `&`. Used only when `cache_args` is `false` and `cache_level` is `query_string`; ignored otherwise. Requests that differ only in other arguments share a cache key only when `cache_args` is `false` and `cache_arg` is nonempty.
 - `cache_args` (Boolean) Whether the whole query string is part of the cache key, or only the arguments listed in `cache_arg`. Applies only when `cache_level` is `query_string`. It has no effect when `cache_level` is `off` or `uri`.  | `cache_args` | `cache_arg` | Cache key uses | |---|---|---| | `true` | any value | the whole query string (`cache_arg` is kept but ignored) | | `false` | `""` | the whole query string | | `false` | `"filter&sort"` | only the `filter` and `sort` arguments |  `false` does not remove the query string from the cache key. To ignore the query string, set `cache_level` to `uri`.
@@ -35,18 +35,18 @@ Manages a page_rules resource.
 - `cors_header` (String)
 - `domain_id` (String)
 - `edge_compute_id` (String) UUID of an edge compute. Send null to clear it, or omit the field to keep the current value. This field is in `alpha` version.
-- `image_resize` (String) JSON-encoded value (use jsonencode).
+- `image_resize` (Attributes) (see [below for nested schema](#nestedatt--image_resize))
 - `load_balancer` (String) Name or ID of the load balancer
 - `origin_cache_control` (Boolean)
-- `redirect` (String) JSON-encoded value (use jsonencode).
-- `req_custom_headers` (String) JSON-encoded value (use jsonencode).
-- `req_hide_headers` (String) JSON-encoded value (use jsonencode).
-- `res_custom_headers` (String) JSON-encoded value (use jsonencode).
-- `res_hide_headers` (String) JSON-encoded value (use jsonencode).
+- `redirect` (Attributes) (see [below for nested schema](#nestedatt--redirect))
+- `req_custom_headers` (Attributes List) (see [below for nested schema](#nestedatt--req_custom_headers))
+- `req_hide_headers` (List of String)
+- `res_custom_headers` (Attributes List) (see [below for nested schema](#nestedatt--res_custom_headers))
+- `res_hide_headers` (List of String)
 - `rewrite_url` (String) You cannot combine rewrite with redirect and secure link
 - `seq` (Number) Order of the page-rule
-- `set_upstream_timeout` (String) JSON-encoded value (use jsonencode).
-- `slink_md5` (String) JSON-encoded value (use jsonencode).
+- `set_upstream_timeout` (Attributes) (see [below for nested schema](#nestedatt--set_upstream_timeout))
+- `slink_md5` (List of String)
 - `slink_secret` (String)
 - `slink_status` (Boolean) Secure link is enabled or not
 - `status` (Boolean) Is the page-rule enabled?
@@ -59,4 +59,63 @@ Manages a page_rules resource.
 - `id` (String) The ID of this resource.
 - `is_protected` (Boolean) Protected records cannot be modified or deleted by user.
 - `updated_at` (String)
+
+<a id="nestedatt--acceleration"></a>
+### Nested Schema for `acceleration`
+
+Optional:
+
+- `extensions` (List of String)
+- `status` (String)
+
+
+<a id="nestedatt--image_resize"></a>
+### Nested Schema for `image_resize`
+
+Optional:
+
+- `height_by` (String)
+- `mode` (String)
+- `mode_by` (String)
+- `quality_by` (String)
+- `status` (String)
+- `width_by` (String)
+
+
+<a id="nestedatt--redirect"></a>
+### Nested Schema for `redirect`
+
+Optional:
+
+- `enable` (Boolean)
+- `status_code` (Number)
+- `url` (String)
+
+
+<a id="nestedatt--req_custom_headers"></a>
+### Nested Schema for `req_custom_headers`
+
+Optional:
+
+- `name` (String)
+- `value` (String)
+
+
+<a id="nestedatt--res_custom_headers"></a>
+### Nested Schema for `res_custom_headers`
+
+Optional:
+
+- `name` (String)
+- `value` (String)
+
+
+<a id="nestedatt--set_upstream_timeout"></a>
+### Nested Schema for `set_upstream_timeout`
+
+Optional:
+
+- `connect_timeout` (Number)
+- `read_timeout` (Number)
+- `send_timeout` (Number)
 

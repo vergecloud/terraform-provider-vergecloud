@@ -7,6 +7,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sources/cdn/client"
@@ -66,9 +67,11 @@ func (d *AccountFirewallRulesDataSource) Schema(_ context.Context, _ datasource.
 				Computed:    true,
 				Description: "",
 			},
-			"domain_ids": schema.StringAttribute{
+			"domain_ids": schema.ListAttribute{
 				Computed:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+				ElementType: types.StringType,
+
+				Description: "Required unless `domain_selection_type` is `all`. When `include`, only these domains are targeted; when `exclude`, these domains are skipped. ",
 			},
 		},
 	}

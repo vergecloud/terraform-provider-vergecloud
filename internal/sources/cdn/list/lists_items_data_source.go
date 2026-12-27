@@ -28,9 +28,16 @@ func (d *ListsItemsDataSource) Schema(_ context.Context, _ datasource.SchemaRequ
 	resp.Schema = schema.Schema{
 		Description: "Fetches a lists_items data source.",
 		Attributes: map[string]schema.Attribute{
-			"values": schema.StringAttribute{
-				Computed:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+			"values": schema.ListNestedAttribute{
+				Computed: true,
+				NestedObject: schema.NestedAttributeObject{
+					Attributes: map[string]schema.Attribute{
+						"value": schema.StringAttribute{Computed: true},
+						"desc":  schema.StringAttribute{Computed: true},
+					},
+				},
+
+				Description: "",
 			},
 			"message": schema.StringAttribute{
 				Computed:    true,

@@ -48,9 +48,24 @@ func (r *ResponseTransformsResource) Schema(_ context.Context, _ resource.Schema
 				Optional:    true,
 				Description: "",
 			},
-			"transforms": schema.StringAttribute{
-				Required:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+			"transforms": schema.ListNestedAttribute{
+				Required: true,
+				NestedObject: schema.NestedAttributeObject{
+					Attributes: map[string]schema.Attribute{
+						"condition": schema.StringAttribute{Required: true},
+						"actions": schema.ListNestedAttribute{Required: true, NestedObject: schema.NestedAttributeObject{
+							Attributes: map[string]schema.Attribute{
+								"type":  schema.StringAttribute{Required: true},
+								"mode":  schema.StringAttribute{Required: true},
+								"key":   schema.StringAttribute{Required: true},
+								"value": schema.StringAttribute{Required: true},
+							},
+						},
+						},
+					},
+				},
+
+				Description: "",
 			},
 			"id": schema.StringAttribute{
 				Computed:      true,
@@ -116,10 +131,12 @@ func (r *ResponseTransformsResource) Create(ctx context.Context, req resource.Cr
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected create response", fmt.Sprintf("Could not parse the response_transforms create response: %s", decErr))
 	}
+	planned := plan
 	plan.FromMap(result)
 	if err := r.refresh(ctx, &plan); err != nil {
 		resp.Diagnostics.AddWarning("Could not refresh response_transforms", err.Error())
 	}
+	plan.keepPlanned(&planned)
 	if plan.Id.IsNull() || plan.Id.IsUnknown() {
 		resp.Diagnostics.AddError(
 			"Missing response_transforms ID",
@@ -207,10 +224,12 @@ func (r *ResponseTransformsResource) Update(ctx context.Context, req resource.Up
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected update response", fmt.Sprintf("Could not parse the response_transforms update response: %s", decErr))
 	}
+	planned := plan
 	plan.FromMap(result)
 	if err := r.refresh(ctx, &plan); err != nil {
 		resp.Diagnostics.AddWarning("Could not refresh response_transforms", err.Error())
 	}
+	plan.keepPlanned(&planned)
 
 	tflog.Trace(ctx, "updated response_transforms resource")
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)

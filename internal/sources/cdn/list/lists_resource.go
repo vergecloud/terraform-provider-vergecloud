@@ -60,9 +60,16 @@ func (r *ListsResource) Schema(_ context.Context, _ resource.SchemaRequest, resp
 				Computed:    true,
 				Description: "",
 			},
-			"values": schema.StringAttribute{
-				Required:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+			"values": schema.ListNestedAttribute{
+				Required: true,
+				NestedObject: schema.NestedAttributeObject{
+					Attributes: map[string]schema.Attribute{
+						"value": schema.StringAttribute{Optional: true, Computed: true},
+						"desc":  schema.StringAttribute{Optional: true, Computed: true},
+					},
+				},
+
+				Description: "",
 			},
 			"allowed_plans": schema.StringAttribute{
 				Computed:    true,
@@ -122,10 +129,12 @@ func (r *ListsResource) Create(ctx context.Context, req resource.CreateRequest, 
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected create response", fmt.Sprintf("Could not parse the lists create response: %s", decErr))
 	}
+	planned := plan
 	plan.FromMap(result)
 	if err := r.refresh(ctx, &plan); err != nil {
 		resp.Diagnostics.AddWarning("Could not refresh lists", err.Error())
 	}
+	plan.keepPlanned(&planned)
 	if plan.Id.IsNull() || plan.Id.IsUnknown() {
 		resp.Diagnostics.AddError(
 			"Missing lists ID",
@@ -189,12 +198,38 @@ func (r *ListsResource) refresh(ctx context.Context, m *ListsModel) error {
 }
 
 func (r *ListsResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
-	// No update endpoint available; persist the planned values into state.
 	var plan ListsModel
+
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
+
+	reqBody, bodyErr := plan.ToBody()
+	if bodyErr != nil {
+		resp.Diagnostics.AddError("Invalid configuration", bodyErr.Error())
+		return
+	}
+
+	respBody, err := r.client.DoRequest(ctx, "PATCH", fmt.Sprintf("/lists/%v", url.PathEscape(plan.Id.ValueString())), reqBody)
+	if err != nil {
+		resp.Diagnostics.AddError("Error updating lists", err.Error())
+		return
+	}
+
+	// Write responses may be empty or message-only: tolerate that, then refresh via GET.
+	result, decErr := client.DecodeObject(respBody, true)
+	if decErr != nil {
+		resp.Diagnostics.AddWarning("Unexpected update response", fmt.Sprintf("Could not parse the lists update response: %s", decErr))
+	}
+	planned := plan
+	plan.FromMap(result)
+	if err := r.refresh(ctx, &plan); err != nil {
+		resp.Diagnostics.AddWarning("Could not refresh lists", err.Error())
+	}
+	plan.keepPlanned(&planned)
+
+	tflog.Trace(ctx, "updated lists resource")
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 

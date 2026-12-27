@@ -11,6 +11,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sources/cdn/client"
@@ -69,10 +70,15 @@ func (r *PageRulesResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 				Optional:    true,
 				Description: "",
 			},
-			"acceleration": schema.StringAttribute{
-				Computed:    true,
-				Optional:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+			"acceleration": schema.SingleNestedAttribute{
+				Computed: true,
+				Optional: true,
+				Attributes: map[string]schema.Attribute{
+					"status":     schema.StringAttribute{Optional: true, Computed: true},
+					"extensions": schema.ListAttribute{Optional: true, Computed: true, ElementType: types.StringType},
+				},
+
+				Description: "",
 			},
 			"slink_status": schema.BoolAttribute{
 				Computed:    true,
@@ -157,10 +163,12 @@ func (r *PageRulesResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 				Optional:    true,
 				Description: "",
 			},
-			"slink_md5": schema.StringAttribute{
+			"slink_md5": schema.ListAttribute{
 				Computed:    true,
 				Optional:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+				ElementType: types.StringType,
+
+				Description: "",
 			},
 			"load_balancer": schema.StringAttribute{
 				Computed:    true,
@@ -172,45 +180,84 @@ func (r *PageRulesResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 				Optional:    true,
 				Description: "UUID of an edge compute. Send null to clear it, or omit the field to keep the current value. This field is in `alpha` version.",
 			},
-			"image_resize": schema.StringAttribute{
-				Computed:    true,
-				Optional:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+			"image_resize": schema.SingleNestedAttribute{
+				Computed: true,
+				Optional: true,
+				Attributes: map[string]schema.Attribute{
+					"status":     schema.StringAttribute{Optional: true, Computed: true},
+					"height_by":  schema.StringAttribute{Optional: true, Computed: true},
+					"width_by":   schema.StringAttribute{Optional: true, Computed: true},
+					"mode":       schema.StringAttribute{Optional: true, Computed: true},
+					"mode_by":    schema.StringAttribute{Optional: true, Computed: true},
+					"quality_by": schema.StringAttribute{Optional: true, Computed: true},
+				},
+
+				Description: "",
 			},
-			"set_upstream_timeout": schema.StringAttribute{
-				Computed:    true,
-				Optional:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+			"set_upstream_timeout": schema.SingleNestedAttribute{
+				Computed: true,
+				Optional: true,
+				Attributes: map[string]schema.Attribute{
+					"connect_timeout": schema.Int64Attribute{Optional: true, Computed: true},
+					"read_timeout":    schema.Int64Attribute{Optional: true, Computed: true},
+					"send_timeout":    schema.Int64Attribute{Optional: true, Computed: true},
+				},
+
+				Description: "",
 			},
-			"req_custom_headers": schema.StringAttribute{
-				Computed:    true,
-				Optional:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+			"req_custom_headers": schema.ListNestedAttribute{
+				Computed: true,
+				Optional: true,
+				NestedObject: schema.NestedAttributeObject{
+					Attributes: map[string]schema.Attribute{
+						"name":  schema.StringAttribute{Optional: true, Computed: true},
+						"value": schema.StringAttribute{Optional: true, Computed: true},
+					},
+				},
+
+				Description: "",
 			},
-			"res_custom_headers": schema.StringAttribute{
-				Computed:    true,
-				Optional:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+			"res_custom_headers": schema.ListNestedAttribute{
+				Computed: true,
+				Optional: true,
+				NestedObject: schema.NestedAttributeObject{
+					Attributes: map[string]schema.Attribute{
+						"name":  schema.StringAttribute{Optional: true, Computed: true},
+						"value": schema.StringAttribute{Optional: true, Computed: true},
+					},
+				},
+
+				Description: "",
 			},
-			"req_hide_headers": schema.StringAttribute{
+			"req_hide_headers": schema.ListAttribute{
 				Computed:    true,
 				Optional:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+				ElementType: types.StringType,
+
+				Description: "",
 			},
-			"res_hide_headers": schema.StringAttribute{
+			"res_hide_headers": schema.ListAttribute{
 				Computed:    true,
 				Optional:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+				ElementType: types.StringType,
+
+				Description: "",
 			},
 			"change_host_header_for_cname_records": schema.StringAttribute{
 				Computed:    true,
 				Optional:    true,
 				Description: "",
 			},
-			"redirect": schema.StringAttribute{
-				Computed:    true,
-				Optional:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+			"redirect": schema.SingleNestedAttribute{
+				Computed: true,
+				Optional: true,
+				Attributes: map[string]schema.Attribute{
+					"enable":      schema.BoolAttribute{Optional: true, Computed: true},
+					"status_code": schema.Int64Attribute{Optional: true, Computed: true},
+					"url":         schema.StringAttribute{Optional: true, Computed: true},
+				},
+
+				Description: "",
 			},
 			"domain": schema.StringAttribute{
 				Required:      true,
@@ -263,10 +310,12 @@ func (r *PageRulesResource) Create(ctx context.Context, req resource.CreateReque
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected create response", fmt.Sprintf("Could not parse the page_rules create response: %s", decErr))
 	}
+	planned := plan
 	plan.FromMap(result)
 	if err := r.refresh(ctx, &plan); err != nil {
 		resp.Diagnostics.AddWarning("Could not refresh page_rules", err.Error())
 	}
+	plan.keepPlanned(&planned)
 	if plan.Id.IsNull() || plan.Id.IsUnknown() {
 		resp.Diagnostics.AddError(
 			"Missing page_rules ID",
@@ -354,10 +403,12 @@ func (r *PageRulesResource) Update(ctx context.Context, req resource.UpdateReque
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected update response", fmt.Sprintf("Could not parse the page_rules update response: %s", decErr))
 	}
+	planned := plan
 	plan.FromMap(result)
 	if err := r.refresh(ctx, &plan); err != nil {
 		resp.Diagnostics.AddWarning("Could not refresh page_rules", err.Error())
 	}
+	plan.keepPlanned(&planned)
 
 	tflog.Trace(ctx, "updated page_rules resource")
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)

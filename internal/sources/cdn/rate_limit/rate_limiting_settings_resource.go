@@ -10,6 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sources/cdn/client"
@@ -39,10 +40,12 @@ func (r *RateLimitingSettingsResource) Schema(_ context.Context, _ resource.Sche
 				Optional:    true,
 				Description: "",
 			},
-			"exclude_sources": schema.StringAttribute{
+			"exclude_sources": schema.ListAttribute{
 				Computed:    true,
 				Optional:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+				ElementType: types.StringType,
+
+				Description: "",
 			},
 			"domain": schema.StringAttribute{
 				Required:      true,
@@ -95,10 +98,12 @@ func (r *RateLimitingSettingsResource) Create(ctx context.Context, req resource.
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected create response", fmt.Sprintf("Could not parse the rate_limiting_settings create response: %s", decErr))
 	}
+	planned := plan
 	plan.FromMap(result)
 	if err := r.refresh(ctx, &plan); err != nil {
 		resp.Diagnostics.AddWarning("Could not refresh rate_limiting_settings", err.Error())
 	}
+	plan.keepPlanned(&planned)
 
 	tflog.Trace(ctx, "created rate_limiting_settings resource")
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
@@ -179,10 +184,12 @@ func (r *RateLimitingSettingsResource) Update(ctx context.Context, req resource.
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected update response", fmt.Sprintf("Could not parse the rate_limiting_settings update response: %s", decErr))
 	}
+	planned := plan
 	plan.FromMap(result)
 	if err := r.refresh(ctx, &plan); err != nil {
 		resp.Diagnostics.AddWarning("Could not refresh rate_limiting_settings", err.Error())
 	}
+	plan.keepPlanned(&planned)
 
 	tflog.Trace(ctx, "updated rate_limiting_settings resource")
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)

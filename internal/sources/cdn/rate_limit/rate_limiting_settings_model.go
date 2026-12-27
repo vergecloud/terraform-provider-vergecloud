@@ -1,7 +1,6 @@
 package rate_limit
 
 import (
-	"encoding/json"
 	"fmt"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
@@ -11,7 +10,7 @@ import (
 // RateLimitingSettingsModel is the Terraform model for rate_limiting_settings.
 type RateLimitingSettingsModel struct {
 	DdosDetection  types.Bool   `tfsdk:"ddos_detection"`
-	ExcludeSources types.String `tfsdk:"exclude_sources"`
+	ExcludeSources types.List   `tfsdk:"exclude_sources"`
 	Domain         types.String `tfsdk:"domain"`
 }
 
@@ -23,9 +22,9 @@ func (m *RateLimitingSettingsModel) ToBody() (map[string]interface{}, error) {
 		out["ddos_detection"] = m.DdosDetection.ValueBool()
 	}
 	if !m.ExcludeSources.IsNull() && !m.ExcludeSources.IsUnknown() {
-		var v json.RawMessage
-		if err := json.Unmarshal([]byte(m.ExcludeSources.ValueString()), &v); err != nil {
-			return nil, fmt.Errorf("exclude_sources: invalid JSON: %w", err)
+		v, err := client.ToAPI(m.ExcludeSources, client.Paths{})
+		if err != nil {
+			return nil, fmt.Errorf("exclude_sources: %w", err)
 		}
 		out["exclude_sources"] = v
 	}
@@ -41,17 +40,8 @@ func (m *RateLimitingSettingsModel) FromMap(c map[string]interface{}) {
 	} else if m.DdosDetection.IsUnknown() {
 		m.DdosDetection = types.BoolNull()
 	}
-	if v, ok := c["exclude_sources"]; ok {
-		if m.ExcludeSources.IsNull() || m.ExcludeSources.IsUnknown() {
-			if b, err := json.Marshal(v); err == nil {
-				m.ExcludeSources = types.StringValue(string(b))
-			}
-		}
-	} else if m.ExcludeSources.IsUnknown() {
-		// No value can be derived for a computed attribute the response omits;
-		// leaving it unknown would fail the apply if no read refresh follows.
-		m.ExcludeSources = types.StringNull()
-	}
+	// Known configured values win; only unknown (unset) ones take the response's.
+	m.ExcludeSources = client.FromAPI(types.ListType{ElemType: types.StringType}, m.ExcludeSources, c["exclude_sources"], true, client.Paths{}).(types.List)
 }
 
 // FromReadMap applies an authoritative GET response: every attribute the API
@@ -68,11 +58,14 @@ func (m *RateLimitingSettingsModel) FromReadMap(c map[string]interface{}, keepCo
 	} else if !keepConfigured || m.DdosDetection.IsUnknown() {
 		m.DdosDetection = types.BoolNull()
 	}
-	if keepConfigured && !m.ExcludeSources.IsNull() && !m.ExcludeSources.IsUnknown() {
-		// Configured JSON kept verbatim; replacing it with the server's
-		// normalised form would produce a permanent diff.
-	} else {
-		// Equivalent JSON keeps the current value; a genuinely different one shows as drift.
-		m.ExcludeSources = client.JSONString(m.ExcludeSources, c["exclude_sources"])
-	}
+	m.ExcludeSources = client.FromAPI(types.ListType{ElemType: types.StringType}, m.ExcludeSources, c["exclude_sources"], keepConfigured, client.Paths{}).(types.List)
+}
+
+// keepPlanned restores every value that was known in the plan after a write and its
+// refresh: Terraform requires applied values to equal planned ones. Unknown values,
+// nested ones too, take the applied value's (see client.KeepKnown).
+func (m *RateLimitingSettingsModel) keepPlanned(planned *RateLimitingSettingsModel) {
+	m.DdosDetection = client.KeepKnown(planned.DdosDetection, m.DdosDetection).(types.Bool)
+	m.ExcludeSources = client.KeepKnown(planned.ExcludeSources, m.ExcludeSources).(types.List)
+	m.Domain = client.KeepKnown(planned.Domain, m.Domain).(types.String)
 }

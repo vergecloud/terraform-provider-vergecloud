@@ -11,6 +11,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sources/cdn/client"
@@ -60,10 +61,12 @@ func (r *ActiveHealthCheckResource) Schema(_ context.Context, _ resource.SchemaR
 				Optional:    true,
 				Description: "",
 			},
-			"upstreams": schema.StringAttribute{
+			"upstreams": schema.ListAttribute{
 				Computed:    true,
 				Optional:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+				ElementType: types.StringType,
+
+				Description: "",
 			},
 			"interval": schema.Int64Attribute{
 				Computed:    true,
@@ -90,14 +93,21 @@ func (r *ActiveHealthCheckResource) Schema(_ context.Context, _ resource.SchemaR
 				Optional:    true,
 				Description: "Number of immediate retries in case of a timeout",
 			},
-			"zones": schema.StringAttribute{
-				Computed:    true,
-				Optional:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+			"zones": schema.ListNestedAttribute{
+				Computed: true,
+				Optional: true,
+				NestedObject: schema.NestedAttributeObject{
+					Attributes: map[string]schema.Attribute{
+						"id":               schema.StringAttribute{Optional: true, Computed: true},
+						"name":             schema.StringAttribute{Optional: true, Computed: true},
+						"monitoring_level": schema.StringAttribute{Optional: true, Computed: true},
+					},
+				},
+
+				Description: "",
 			},
 			"monitoring_updated_at": schema.StringAttribute{
 				Computed:    true,
-				Optional:    true,
 				Description: "",
 			},
 			"request_config": schema.StringAttribute{
@@ -156,10 +166,12 @@ func (r *ActiveHealthCheckResource) Create(ctx context.Context, req resource.Cre
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected create response", fmt.Sprintf("Could not parse the active_health_check create response: %s", decErr))
 	}
+	planned := plan
 	plan.FromMap(result)
 	if err := r.refresh(ctx, &plan); err != nil {
 		resp.Diagnostics.AddWarning("Could not refresh active_health_check", err.Error())
 	}
+	plan.keepPlanned(&planned)
 	if plan.Id.IsNull() || plan.Id.IsUnknown() {
 		resp.Diagnostics.AddError(
 			"Missing active_health_check ID",
@@ -247,10 +259,12 @@ func (r *ActiveHealthCheckResource) Update(ctx context.Context, req resource.Upd
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected update response", fmt.Sprintf("Could not parse the active_health_check update response: %s", decErr))
 	}
+	planned := plan
 	plan.FromMap(result)
 	if err := r.refresh(ctx, &plan); err != nil {
 		resp.Diagnostics.AddWarning("Could not refresh active_health_check", err.Error())
 	}
+	plan.keepPlanned(&planned)
 
 	tflog.Trace(ctx, "updated active_health_check resource")
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)

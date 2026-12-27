@@ -21,5 +21,5 @@ Fetches a rate_limiting_settings data source.
 ### Read-Only
 
 - `ddos_detection` (Boolean)
-- `exclude_sources` (String) JSON-encoded value (use jsonencode).
+- `exclude_sources` (List of String)
 

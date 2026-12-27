@@ -188,3 +188,21 @@ func (m *CachingModel) FromReadMap(c map[string]interface{}, keepConfigured bool
 		m.CacheArg = types.StringNull()
 	}
 }
+
+// keepPlanned restores every value that was known in the plan after a write and its
+// refresh: Terraform requires applied values to equal planned ones. Unknown values,
+// nested ones too, take the applied value's (see client.KeepKnown).
+func (m *CachingModel) keepPlanned(planned *CachingModel) {
+	m.CacheDeveloperMode = client.KeepKnown(planned.CacheDeveloperMode, m.CacheDeveloperMode).(types.Bool)
+	m.CacheConsistentUptime = client.KeepKnown(planned.CacheConsistentUptime, m.CacheConsistentUptime).(types.Bool)
+	m.CacheMaxSize = client.KeepKnown(planned.CacheMaxSize, m.CacheMaxSize).(types.Int64)
+	m.CacheStatus = client.KeepKnown(planned.CacheStatus, m.CacheStatus).(types.String)
+	m.CacheMaxAge = client.KeepKnown(planned.CacheMaxAge, m.CacheMaxAge).(types.String)
+	m.CachePageAny = client.KeepKnown(planned.CachePageAny, m.CachePageAny).(types.String)
+	m.CacheBrowser = client.KeepKnown(planned.CacheBrowser, m.CacheBrowser).(types.String)
+	m.CacheBypassOnCookie = client.KeepKnown(planned.CacheBypassOnCookie, m.CacheBypassOnCookie).(types.Bool)
+	m.CacheCookie = client.KeepKnown(planned.CacheCookie, m.CacheCookie).(types.String)
+	m.CacheArgs = client.KeepKnown(planned.CacheArgs, m.CacheArgs).(types.Bool)
+	m.CacheArg = client.KeepKnown(planned.CacheArg, m.CacheArg).(types.String)
+	m.Domain = client.KeepKnown(planned.Domain, m.Domain).(types.String)
+}

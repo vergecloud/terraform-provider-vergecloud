@@ -10,6 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sources/cdn/client"
@@ -58,10 +59,18 @@ func (r *DdosSettingsResource) Schema(_ context.Context, _ resource.SchemaReques
 				Optional:    true,
 				Description: "Adds \"SameSite=None; Secure\" to set-cookie header",
 			},
-			"preflight": schema.StringAttribute{
-				Computed:    true,
-				Optional:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+			"preflight": schema.SingleNestedAttribute{
+				Computed: true,
+				Optional: true,
+				Attributes: map[string]schema.Attribute{
+					"access_origin":         schema.StringAttribute{Optional: true, Computed: true},
+					"access_credentials":    schema.StringAttribute{Optional: true, Computed: true},
+					"access_methods":        schema.ListAttribute{Optional: true, Computed: true, ElementType: types.StringType},
+					"access_headers":        schema.StringAttribute{Optional: true, Computed: true},
+					"access_expose_headers": schema.StringAttribute{Optional: true, Computed: true},
+				},
+
+				Description: "",
 			},
 			"domain": schema.StringAttribute{
 				Required:      true,
@@ -114,10 +123,12 @@ func (r *DdosSettingsResource) Create(ctx context.Context, req resource.CreateRe
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected create response", fmt.Sprintf("Could not parse the ddos_settings create response: %s", decErr))
 	}
+	planned := plan
 	plan.FromMap(result)
 	if err := r.refresh(ctx, &plan); err != nil {
 		resp.Diagnostics.AddWarning("Could not refresh ddos_settings", err.Error())
 	}
+	plan.keepPlanned(&planned)
 
 	tflog.Trace(ctx, "created ddos_settings resource")
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
@@ -198,10 +209,12 @@ func (r *DdosSettingsResource) Update(ctx context.Context, req resource.UpdateRe
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected update response", fmt.Sprintf("Could not parse the ddos_settings update response: %s", decErr))
 	}
+	planned := plan
 	plan.FromMap(result)
 	if err := r.refresh(ctx, &plan); err != nil {
 		resp.Diagnostics.AddWarning("Could not refresh ddos_settings", err.Error())
 	}
+	plan.keepPlanned(&planned)
 
 	tflog.Trace(ctx, "updated ddos_settings resource")
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)

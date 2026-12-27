@@ -54,9 +54,16 @@ func (d *LogForwardersDataSource) Schema(_ context.Context, _ datasource.SchemaR
 				Computed:    true,
 				Description: "JSON-encoded value (use jsonencode).",
 			},
-			"mask_rules": schema.StringAttribute{
-				Computed:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+			"mask_rules": schema.ListNestedAttribute{
+				Computed: true,
+				NestedObject: schema.NestedAttributeObject{
+					Attributes: map[string]schema.Attribute{
+						"pattern": schema.StringAttribute{Computed: true},
+						"replace": schema.StringAttribute{Computed: true},
+					},
+				},
+
+				Description: "Rules for masking sensitive data in forwarded logs",
 			},
 			"settings": schema.StringAttribute{
 				Computed:    true,

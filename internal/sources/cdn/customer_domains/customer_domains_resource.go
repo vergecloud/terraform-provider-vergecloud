@@ -50,10 +50,24 @@ func (r *CustomerDomainsResource) Schema(_ context.Context, _ resource.SchemaReq
 				Optional:    true,
 				Description: "Optional edge-to-origin protocol. When omitted, inherits the provider domain's load balancing protocol. ",
 			},
-			"ssl": schema.StringAttribute{
-				Computed:    true,
-				Optional:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+			"ssl": schema.SingleNestedAttribute{
+				Computed: true,
+				Optional: true,
+				Attributes: map[string]schema.Attribute{
+					"ssl_status":           schema.BoolAttribute{Optional: true, Computed: true},
+					"fingerprint_status":   schema.BoolAttribute{Optional: true, Computed: true},
+					"hsts_status":          schema.BoolAttribute{Optional: true, Computed: true},
+					"hsts_subdomain":       schema.BoolAttribute{Optional: true, Computed: true},
+					"hsts_preload":         schema.BoolAttribute{Optional: true, Computed: true},
+					"https_redirect":       schema.BoolAttribute{Optional: true, Computed: true},
+					"replace_http":         schema.BoolAttribute{Optional: true, Computed: true},
+					"quic_status":          schema.BoolAttribute{Optional: true, Computed: true},
+					"tls_version":          schema.StringAttribute{Optional: true, Computed: true},
+					"hsts_max_age":         schema.StringAttribute{Optional: true, Computed: true},
+					"certificate_key_type": schema.StringAttribute{Optional: true, Computed: true},
+				},
+
+				Description: "",
 			},
 			"id": schema.StringAttribute{
 				Computed:      true,
@@ -138,10 +152,12 @@ func (r *CustomerDomainsResource) Create(ctx context.Context, req resource.Creat
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected create response", fmt.Sprintf("Could not parse the customer_domains create response: %s", decErr))
 	}
+	planned := plan
 	plan.FromMap(result)
 	if err := r.refresh(ctx, &plan); err != nil {
 		resp.Diagnostics.AddWarning("Could not refresh customer_domains", err.Error())
 	}
+	plan.keepPlanned(&planned)
 	if plan.Id.IsNull() || plan.Id.IsUnknown() {
 		resp.Diagnostics.AddError(
 			"Missing customer_domains ID",
@@ -229,10 +245,12 @@ func (r *CustomerDomainsResource) Update(ctx context.Context, req resource.Updat
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected update response", fmt.Sprintf("Could not parse the customer_domains update response: %s", decErr))
 	}
+	planned := plan
 	plan.FromMap(result)
 	if err := r.refresh(ctx, &plan); err != nil {
 		resp.Diagnostics.AddWarning("Could not refresh customer_domains", err.Error())
 	}
+	plan.keepPlanned(&planned)
 
 	tflog.Trace(ctx, "updated customer_domains resource")
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)

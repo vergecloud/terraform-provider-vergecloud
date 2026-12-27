@@ -60,10 +60,16 @@ func (r *DnsRecordsResource) Schema(_ context.Context, _ resource.SchemaRequest,
 				Optional:    true,
 				Description: "",
 			},
-			"ip_filter_mode": schema.StringAttribute{
-				Computed:    true,
-				Optional:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+			"ip_filter_mode": schema.SingleNestedAttribute{
+				Computed: true,
+				Optional: true,
+				Attributes: map[string]schema.Attribute{
+					"count":      schema.StringAttribute{Optional: true, Computed: true},
+					"order":      schema.StringAttribute{Optional: true, Computed: true},
+					"geo_filter": schema.StringAttribute{Optional: true, Computed: true},
+				},
+
+				Description: "",
 			},
 			"is_protected": schema.BoolAttribute{
 				Computed:    true,
@@ -145,10 +151,12 @@ func (r *DnsRecordsResource) Create(ctx context.Context, req resource.CreateRequ
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected create response", fmt.Sprintf("Could not parse the dns_records create response: %s", decErr))
 	}
+	planned := plan
 	plan.FromMap(result)
 	if err := r.refresh(ctx, &plan); err != nil {
 		resp.Diagnostics.AddWarning("Could not refresh dns_records", err.Error())
 	}
+	plan.keepPlanned(&planned)
 	if plan.Id.IsNull() || plan.Id.IsUnknown() {
 		resp.Diagnostics.AddError(
 			"Missing dns_records ID",
@@ -236,10 +244,12 @@ func (r *DnsRecordsResource) Update(ctx context.Context, req resource.UpdateRequ
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected update response", fmt.Sprintf("Could not parse the dns_records update response: %s", decErr))
 	}
+	planned := plan
 	plan.FromMap(result)
 	if err := r.refresh(ctx, &plan); err != nil {
 		resp.Diagnostics.AddWarning("Could not refresh dns_records", err.Error())
 	}
+	plan.keepPlanned(&planned)
 
 	tflog.Trace(ctx, "updated dns_records resource")
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)

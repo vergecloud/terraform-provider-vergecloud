@@ -7,6 +7,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sources/cdn/client"
@@ -38,9 +39,18 @@ func (d *WafSettingsDataSource) Schema(_ context.Context, _ datasource.SchemaReq
 				Computed:    true,
 				Description: "",
 			},
-			"log_redaction": schema.StringAttribute{
-				Computed:    true,
-				Description: "JSON-encoded value (use jsonencode).",
+			"log_redaction": schema.SingleNestedAttribute{
+				Computed: true,
+				Attributes: map[string]schema.Attribute{
+					"cookies":            schema.ListAttribute{Computed: true, ElementType: types.StringType},
+					"headers":            schema.ListAttribute{Computed: true, ElementType: types.StringType},
+					"all_headers":        schema.BoolAttribute{Computed: true},
+					"body":               schema.BoolAttribute{Computed: true},
+					"records":            schema.BoolAttribute{Computed: true},
+					"replacement_string": schema.StringAttribute{Computed: true},
+				},
+
+				Description: "",
 			},
 			"packages": schema.StringAttribute{
 				Computed:    true,

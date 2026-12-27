@@ -129,3 +129,16 @@ func (m *FirewallSettingsModel) FromReadMap(c map[string]interface{}, keepConfig
 		m.DefaultActionDetails = client.JSONString(m.DefaultActionDetails, c["default_action_details"])
 	}
 }
+
+// keepPlanned restores every value that was known in the plan after a write and its
+// refresh: Terraform requires applied values to equal planned ones. Unknown values,
+// nested ones too, take the applied value's (see client.KeepKnown).
+func (m *FirewallSettingsModel) keepPlanned(planned *FirewallSettingsModel) {
+	m.IsEnabled = client.KeepKnown(planned.IsEnabled, m.IsEnabled).(types.Bool)
+	m.DefaultAction = client.KeepKnown(planned.DefaultAction, m.DefaultAction).(types.String)
+	m.VerifySni = client.KeepKnown(planned.VerifySni, m.VerifySni).(types.Bool)
+	m.SkipGlobalWhitelist = client.KeepKnown(planned.SkipGlobalWhitelist, m.SkipGlobalWhitelist).(types.Bool)
+	m.SkipGlobalFirewall = client.KeepKnown(planned.SkipGlobalFirewall, m.SkipGlobalFirewall).(types.Bool)
+	m.DefaultActionDetails = client.KeepKnown(planned.DefaultActionDetails, m.DefaultActionDetails).(types.String)
+	m.Domain = client.KeepKnown(planned.Domain, m.Domain).(types.String)
+}

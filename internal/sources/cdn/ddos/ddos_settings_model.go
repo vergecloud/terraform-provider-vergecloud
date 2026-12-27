@@ -1,8 +1,8 @@
 package ddos
 
 import (
-	"encoding/json"
 	"fmt"
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sources/cdn/client"
@@ -15,7 +15,7 @@ type DdosSettingsModel struct {
 	CaptchaService types.String `tfsdk:"captcha_service"`
 	Ttl            types.Int64  `tfsdk:"ttl"`
 	HttpsOnly      types.Bool   `tfsdk:"https_only"`
-	Preflight      types.String `tfsdk:"preflight"`
+	Preflight      types.Object `tfsdk:"preflight"`
 	Domain         types.String `tfsdk:"domain"`
 }
 
@@ -36,9 +36,9 @@ func (m *DdosSettingsModel) ToBody() (map[string]interface{}, error) {
 		out["https_only"] = m.HttpsOnly.ValueBool()
 	}
 	if !m.Preflight.IsNull() && !m.Preflight.IsUnknown() {
-		var v json.RawMessage
-		if err := json.Unmarshal([]byte(m.Preflight.ValueString()), &v); err != nil {
-			return nil, fmt.Errorf("preflight: invalid JSON: %w", err)
+		v, err := client.ToAPI(m.Preflight, client.Paths{})
+		if err != nil {
+			return nil, fmt.Errorf("preflight: %w", err)
 		}
 		out["preflight"] = v
 	}
@@ -74,17 +74,14 @@ func (m *DdosSettingsModel) FromMap(c map[string]interface{}) {
 	} else if m.HttpsOnly.IsUnknown() {
 		m.HttpsOnly = types.BoolNull()
 	}
-	if v, ok := c["preflight"]; ok {
-		if m.Preflight.IsNull() || m.Preflight.IsUnknown() {
-			if b, err := json.Marshal(v); err == nil {
-				m.Preflight = types.StringValue(string(b))
-			}
-		}
-	} else if m.Preflight.IsUnknown() {
-		// No value can be derived for a computed attribute the response omits;
-		// leaving it unknown would fail the apply if no read refresh follows.
-		m.Preflight = types.StringNull()
-	}
+	// Known configured values win; only unknown (unset) ones take the response's.
+	m.Preflight = client.FromAPI(types.ObjectType{AttrTypes: map[string]attr.Type{
+		"access_origin":         types.StringType,
+		"access_credentials":    types.StringType,
+		"access_methods":        types.ListType{ElemType: types.StringType},
+		"access_headers":        types.StringType,
+		"access_expose_headers": types.StringType,
+	}}, m.Preflight, c["preflight"], true, client.Paths{}).(types.Object)
 }
 
 // FromReadMap applies an authoritative GET response: every attribute the API
@@ -121,11 +118,24 @@ func (m *DdosSettingsModel) FromReadMap(c map[string]interface{}, keepConfigured
 	} else if !keepConfigured || m.HttpsOnly.IsUnknown() {
 		m.HttpsOnly = types.BoolNull()
 	}
-	if keepConfigured && !m.Preflight.IsNull() && !m.Preflight.IsUnknown() {
-		// Configured JSON kept verbatim; replacing it with the server's
-		// normalised form would produce a permanent diff.
-	} else {
-		// Equivalent JSON keeps the current value; a genuinely different one shows as drift.
-		m.Preflight = client.JSONString(m.Preflight, c["preflight"])
-	}
+	m.Preflight = client.FromAPI(types.ObjectType{AttrTypes: map[string]attr.Type{
+		"access_origin":         types.StringType,
+		"access_credentials":    types.StringType,
+		"access_methods":        types.ListType{ElemType: types.StringType},
+		"access_headers":        types.StringType,
+		"access_expose_headers": types.StringType,
+	}}, m.Preflight, c["preflight"], keepConfigured, client.Paths{}).(types.Object)
+}
+
+// keepPlanned restores every value that was known in the plan after a write and its
+// refresh: Terraform requires applied values to equal planned ones. Unknown values,
+// nested ones too, take the applied value's (see client.KeepKnown).
+func (m *DdosSettingsModel) keepPlanned(planned *DdosSettingsModel) {
+	m.IsEnabled = client.KeepKnown(planned.IsEnabled, m.IsEnabled).(types.Bool)
+	m.ProtectionMode = client.KeepKnown(planned.ProtectionMode, m.ProtectionMode).(types.String)
+	m.CaptchaService = client.KeepKnown(planned.CaptchaService, m.CaptchaService).(types.String)
+	m.Ttl = client.KeepKnown(planned.Ttl, m.Ttl).(types.Int64)
+	m.HttpsOnly = client.KeepKnown(planned.HttpsOnly, m.HttpsOnly).(types.Bool)
+	m.Preflight = client.KeepKnown(planned.Preflight, m.Preflight).(types.Object)
+	m.Domain = client.KeepKnown(planned.Domain, m.Domain).(types.String)
 }

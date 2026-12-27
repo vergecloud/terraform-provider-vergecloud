@@ -24,7 +24,7 @@ Manages a account_firewall_rules resource.
 ### Optional
 
 - `action_details` (String) JSON-encoded value (use jsonencode).
-- `domain_ids` (String) JSON-encoded value (use jsonencode).
+- `domain_ids` (List of String) Required unless `domain_selection_type` is `all`. When `include`, only these domains are targeted; when `exclude`, these domains are skipped.
 - `is_enabled` (Boolean)
 - `note` (String)
 - `priority` (Number) Priority of the firewall rule

@@ -1,7 +1,6 @@
 package ddos
 
 import (
-	"encoding/json"
 	"fmt"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
@@ -12,7 +11,7 @@ import (
 type DdosRulesModel struct {
 	Id          types.String `tfsdk:"id"`
 	UrlPattern  types.String `tfsdk:"url_pattern"`
-	Sources     types.String `tfsdk:"sources"`
+	Sources     types.List   `tfsdk:"sources"`
 	Description types.String `tfsdk:"description"`
 	Action      types.String `tfsdk:"action"`
 	IsEnabled   types.Bool   `tfsdk:"is_enabled"`
@@ -27,9 +26,9 @@ func (m *DdosRulesModel) ToBody() (map[string]interface{}, error) {
 		out["url_pattern"] = m.UrlPattern.ValueString()
 	}
 	if !m.Sources.IsNull() && !m.Sources.IsUnknown() {
-		var v json.RawMessage
-		if err := json.Unmarshal([]byte(m.Sources.ValueString()), &v); err != nil {
-			return nil, fmt.Errorf("sources: invalid JSON: %w", err)
+		v, err := client.ToAPI(m.Sources, client.Paths{})
+		if err != nil {
+			return nil, fmt.Errorf("sources: %w", err)
 		}
 		out["sources"] = v
 	}
@@ -59,17 +58,8 @@ func (m *DdosRulesModel) FromMap(c map[string]interface{}) {
 	} else if m.UrlPattern.IsUnknown() {
 		m.UrlPattern = types.StringNull()
 	}
-	if v, ok := c["sources"]; ok {
-		if m.Sources.IsNull() || m.Sources.IsUnknown() {
-			if b, err := json.Marshal(v); err == nil {
-				m.Sources = types.StringValue(string(b))
-			}
-		}
-	} else if m.Sources.IsUnknown() {
-		// No value can be derived for a computed attribute the response omits;
-		// leaving it unknown would fail the apply if no read refresh follows.
-		m.Sources = types.StringNull()
-	}
+	// Known configured values win; only unknown (unset) ones take the response's.
+	m.Sources = client.FromAPI(types.ListType{ElemType: types.StringType}, m.Sources, c["sources"], true, client.Paths{}).(types.List)
 	if v, ok := c["description"].(string); ok {
 		m.Description = types.StringValue(v)
 	} else if m.Description.IsUnknown() {
@@ -101,13 +91,7 @@ func (m *DdosRulesModel) FromReadMap(c map[string]interface{}, keepConfigured bo
 	} else if !keepConfigured || m.UrlPattern.IsUnknown() {
 		m.UrlPattern = types.StringNull()
 	}
-	if keepConfigured && !m.Sources.IsNull() && !m.Sources.IsUnknown() {
-		// Configured JSON kept verbatim; replacing it with the server's
-		// normalised form would produce a permanent diff.
-	} else {
-		// Equivalent JSON keeps the current value; a genuinely different one shows as drift.
-		m.Sources = client.JSONString(m.Sources, c["sources"])
-	}
+	m.Sources = client.FromAPI(types.ListType{ElemType: types.StringType}, m.Sources, c["sources"], keepConfigured, client.Paths{}).(types.List)
 	if v, ok := c["description"].(string); ok {
 		m.Description = types.StringValue(v)
 	} else if !keepConfigured || m.Description.IsUnknown() {
@@ -123,4 +107,17 @@ func (m *DdosRulesModel) FromReadMap(c map[string]interface{}, keepConfigured bo
 	} else if !keepConfigured || m.IsEnabled.IsUnknown() {
 		m.IsEnabled = types.BoolNull()
 	}
+}
+
+// keepPlanned restores every value that was known in the plan after a write and its
+// refresh: Terraform requires applied values to equal planned ones. Unknown values,
+// nested ones too, take the applied value's (see client.KeepKnown).
+func (m *DdosRulesModel) keepPlanned(planned *DdosRulesModel) {
+	m.Id = client.KeepKnown(planned.Id, m.Id).(types.String)
+	m.UrlPattern = client.KeepKnown(planned.UrlPattern, m.UrlPattern).(types.String)
+	m.Sources = client.KeepKnown(planned.Sources, m.Sources).(types.List)
+	m.Description = client.KeepKnown(planned.Description, m.Description).(types.String)
+	m.Action = client.KeepKnown(planned.Action, m.Action).(types.String)
+	m.IsEnabled = client.KeepKnown(planned.IsEnabled, m.IsEnabled).(types.Bool)
+	m.Domain = client.KeepKnown(planned.Domain, m.Domain).(types.String)
 }

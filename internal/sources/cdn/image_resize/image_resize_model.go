@@ -29,29 +29,16 @@ func (m *ImageResizeModel) FromClientModel(c *client.ImageResize) {
 
 // keepPlanned restores every value that was known in the plan after a write response
 // was applied: Terraform requires applied values to equal planned ones, and a partial
-// or defaulting response must not overwrite them. Unknown values keep the response's.
+// or defaulting response must not overwrite them. Unknown values, nested ones too,
+// take the response's (see client.KeepKnown).
 func (m *ImageResizeModel) keepPlanned(planned *ImageResizeModel) {
-	if !planned.Status.IsUnknown() {
-		m.Status = planned.Status
-	}
-	if !planned.HeightBy.IsUnknown() {
-		m.HeightBy = planned.HeightBy
-	}
-	if !planned.WidthBy.IsUnknown() {
-		m.WidthBy = planned.WidthBy
-	}
-	if !planned.Mode.IsUnknown() {
-		m.Mode = planned.Mode
-	}
-	if !planned.ModeBy.IsUnknown() {
-		m.ModeBy = planned.ModeBy
-	}
-	if !planned.QualityBy.IsUnknown() {
-		m.QualityBy = planned.QualityBy
-	}
-	if !planned.Domain.IsUnknown() {
-		m.Domain = planned.Domain
-	}
+	m.Status = client.KeepKnown(planned.Status, m.Status).(types.String)
+	m.HeightBy = client.KeepKnown(planned.HeightBy, m.HeightBy).(types.String)
+	m.WidthBy = client.KeepKnown(planned.WidthBy, m.WidthBy).(types.String)
+	m.Mode = client.KeepKnown(planned.Mode, m.Mode).(types.String)
+	m.ModeBy = client.KeepKnown(planned.ModeBy, m.ModeBy).(types.String)
+	m.QualityBy = client.KeepKnown(planned.QualityBy, m.QualityBy).(types.String)
+	m.Domain = client.KeepKnown(planned.Domain, m.Domain).(types.String)
 }
 
 // fillUnknowns gives attributes still unknown after a write (no usable response and
@@ -59,25 +46,11 @@ func (m *ImageResizeModel) keepPlanned(planned *ImageResizeModel) {
 func (m *ImageResizeModel) fillUnknowns() {
 	var zero ImageResizeModel
 	zero.FromClientModel(&client.ImageResize{})
-	if m.Status.IsUnknown() {
-		m.Status = zero.Status
-	}
-	if m.HeightBy.IsUnknown() {
-		m.HeightBy = zero.HeightBy
-	}
-	if m.WidthBy.IsUnknown() {
-		m.WidthBy = zero.WidthBy
-	}
-	if m.Mode.IsUnknown() {
-		m.Mode = zero.Mode
-	}
-	if m.ModeBy.IsUnknown() {
-		m.ModeBy = zero.ModeBy
-	}
-	if m.QualityBy.IsUnknown() {
-		m.QualityBy = zero.QualityBy
-	}
-	if m.Domain.IsUnknown() {
-		m.Domain = zero.Domain
-	}
+	m.Status = client.KeepKnown(m.Status, zero.Status).(types.String)
+	m.HeightBy = client.KeepKnown(m.HeightBy, zero.HeightBy).(types.String)
+	m.WidthBy = client.KeepKnown(m.WidthBy, zero.WidthBy).(types.String)
+	m.Mode = client.KeepKnown(m.Mode, zero.Mode).(types.String)
+	m.ModeBy = client.KeepKnown(m.ModeBy, zero.ModeBy).(types.String)
+	m.QualityBy = client.KeepKnown(m.QualityBy, zero.QualityBy).(types.String)
+	m.Domain = client.KeepKnown(m.Domain, zero.Domain).(types.String)
 }

@@ -2,6 +2,8 @@ package load_balancer
 
 import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
+
+	"github.com/vergecloud/terraform-provider-vergecloud/internal/sources/cdn/client"
 )
 
 // LoadBalancersModel is the Terraform model for load_balancers.
@@ -129,4 +131,19 @@ func (m *LoadBalancersModel) FromReadMap(c map[string]interface{}, keepConfigure
 	} else if !keepConfigured || m.UpdatedAt.IsUnknown() {
 		m.UpdatedAt = types.StringNull()
 	}
+}
+
+// keepPlanned restores every value that was known in the plan after a write and its
+// refresh: Terraform requires applied values to equal planned ones. Unknown values,
+// nested ones too, take the applied value's (see client.KeepKnown).
+func (m *LoadBalancersModel) keepPlanned(planned *LoadBalancersModel) {
+	m.Name = client.KeepKnown(planned.Name, m.Name).(types.String)
+	m.Description = client.KeepKnown(planned.Description, m.Description).(types.String)
+	m.Status = client.KeepKnown(planned.Status, m.Status).(types.Bool)
+	m.TimeSlice = client.KeepKnown(planned.TimeSlice, m.TimeSlice).(types.String)
+	m.Method = client.KeepKnown(planned.Method, m.Method).(types.String)
+	m.Id = client.KeepKnown(planned.Id, m.Id).(types.String)
+	m.CreatedAt = client.KeepKnown(planned.CreatedAt, m.CreatedAt).(types.String)
+	m.UpdatedAt = client.KeepKnown(planned.UpdatedAt, m.UpdatedAt).(types.String)
+	m.Domain = client.KeepKnown(planned.Domain, m.Domain).(types.String)
 }

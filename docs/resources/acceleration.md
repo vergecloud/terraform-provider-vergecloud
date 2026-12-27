@@ -20,6 +20,6 @@ Manages a acceleration resource.
 
 ### Optional
 
-- `extensions` (String) JSON-encoded value (use jsonencode).
+- `extensions` (List of String)
 - `status` (String)
 

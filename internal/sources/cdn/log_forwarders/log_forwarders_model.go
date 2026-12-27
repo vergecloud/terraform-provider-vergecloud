@@ -3,6 +3,7 @@ package log_forwarders
 import (
 	"encoding/json"
 	"fmt"
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	"github.com/vergecloud/terraform-provider-vergecloud/internal/sources/cdn/client"
@@ -16,7 +17,7 @@ type LogForwardersModel struct {
 	ConnectionType types.String `tfsdk:"connection_type"`
 	DataFormatExpr types.String `tfsdk:"data_format_expr"`
 	DataFields     types.String `tfsdk:"data_fields"`
-	MaskRules      types.String `tfsdk:"mask_rules"`
+	MaskRules      types.List   `tfsdk:"mask_rules"`
 	Settings       types.String `tfsdk:"settings"`
 	Status         types.Bool   `tfsdk:"status"`
 	Id             types.String `tfsdk:"id"`
@@ -50,9 +51,9 @@ func (m *LogForwardersModel) ToBody() (map[string]interface{}, error) {
 		out["data_fields"] = v
 	}
 	if !m.MaskRules.IsNull() && !m.MaskRules.IsUnknown() {
-		var v json.RawMessage
-		if err := json.Unmarshal([]byte(m.MaskRules.ValueString()), &v); err != nil {
-			return nil, fmt.Errorf("mask_rules: invalid JSON: %w", err)
+		v, err := client.ToAPI(m.MaskRules, client.Paths{})
+		if err != nil {
+			return nil, fmt.Errorf("mask_rules: %w", err)
 		}
 		out["mask_rules"] = v
 	}
@@ -109,17 +110,11 @@ func (m *LogForwardersModel) FromMap(c map[string]interface{}) {
 		// leaving it unknown would fail the apply if no read refresh follows.
 		m.DataFields = types.StringNull()
 	}
-	if v, ok := c["mask_rules"]; ok {
-		if m.MaskRules.IsNull() || m.MaskRules.IsUnknown() {
-			if b, err := json.Marshal(v); err == nil {
-				m.MaskRules = types.StringValue(string(b))
-			}
-		}
-	} else if m.MaskRules.IsUnknown() {
-		// No value can be derived for a computed attribute the response omits;
-		// leaving it unknown would fail the apply if no read refresh follows.
-		m.MaskRules = types.StringNull()
-	}
+	// Known configured values win; only unknown (unset) ones take the response's.
+	m.MaskRules = client.FromAPI(types.ListType{ElemType: types.ObjectType{AttrTypes: map[string]attr.Type{
+		"pattern": types.StringType,
+		"replace": types.StringType,
+	}}}, m.MaskRules, c["mask_rules"], true, client.Paths{}).(types.List)
 	if v, ok := c["settings"]; ok {
 		if m.Settings.IsNull() || m.Settings.IsUnknown() {
 			if b, err := json.Marshal(v); err == nil {
@@ -184,13 +179,10 @@ func (m *LogForwardersModel) FromReadMap(c map[string]interface{}, keepConfigure
 		// Equivalent JSON keeps the current value; a genuinely different one shows as drift.
 		m.DataFields = client.JSONString(m.DataFields, c["data_fields"])
 	}
-	if keepConfigured && !m.MaskRules.IsNull() && !m.MaskRules.IsUnknown() {
-		// Configured JSON kept verbatim; replacing it with the server's
-		// normalised form would produce a permanent diff.
-	} else {
-		// Equivalent JSON keeps the current value; a genuinely different one shows as drift.
-		m.MaskRules = client.JSONString(m.MaskRules, c["mask_rules"])
-	}
+	m.MaskRules = client.FromAPI(types.ListType{ElemType: types.ObjectType{AttrTypes: map[string]attr.Type{
+		"pattern": types.StringType,
+		"replace": types.StringType,
+	}}}, m.MaskRules, c["mask_rules"], keepConfigured, client.Paths{}).(types.List)
 	if keepConfigured && !m.Settings.IsNull() && !m.Settings.IsUnknown() {
 		// Configured JSON kept verbatim; replacing it with the server's
 		// normalised form would produce a permanent diff.
@@ -203,4 +195,21 @@ func (m *LogForwardersModel) FromReadMap(c map[string]interface{}, keepConfigure
 	} else if !keepConfigured || m.Status.IsUnknown() {
 		m.Status = types.BoolNull()
 	}
+}
+
+// keepPlanned restores every value that was known in the plan after a write and its
+// refresh: Terraform requires applied values to equal planned ones. Unknown values,
+// nested ones too, take the applied value's (see client.KeepKnown).
+func (m *LogForwardersModel) keepPlanned(planned *LogForwardersModel) {
+	m.Name = client.KeepKnown(planned.Name, m.Name).(types.String)
+	m.Description = client.KeepKnown(planned.Description, m.Description).(types.String)
+	m.Type = client.KeepKnown(planned.Type, m.Type).(types.String)
+	m.ConnectionType = client.KeepKnown(planned.ConnectionType, m.ConnectionType).(types.String)
+	m.DataFormatExpr = client.KeepKnown(planned.DataFormatExpr, m.DataFormatExpr).(types.String)
+	m.DataFields = client.KeepKnown(planned.DataFields, m.DataFields).(types.String)
+	m.MaskRules = client.KeepKnown(planned.MaskRules, m.MaskRules).(types.List)
+	m.Settings = client.KeepKnown(planned.Settings, m.Settings).(types.String)
+	m.Status = client.KeepKnown(planned.Status, m.Status).(types.Bool)
+	m.Id = client.KeepKnown(planned.Id, m.Id).(types.String)
+	m.Domain = client.KeepKnown(planned.Domain, m.Domain).(types.String)
 }

@@ -93,7 +93,9 @@ func (r *DomainsHostHeaderWhitelistsResource) Create(ctx context.Context, req re
 	if decErr != nil {
 		resp.Diagnostics.AddWarning("Unexpected create response", fmt.Sprintf("Could not parse the domains_host_header_whitelists create response: %s", decErr))
 	}
+	planned := plan
 	plan.FromMap(result)
+	plan.keepPlanned(&planned)
 
 	tflog.Trace(ctx, "created domains_host_header_whitelists resource")
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
@@ -104,13 +106,9 @@ func (r *DomainsHostHeaderWhitelistsResource) Read(ctx context.Context, req reso
 }
 
 func (r *DomainsHostHeaderWhitelistsResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
-	// No update endpoint available; persist the planned values into state.
-	var plan DomainsHostHeaderWhitelistsModel
-	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
-	if resp.Diagnostics.HasError() {
-		return
-	}
-	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
+	// Every configurable attribute requires replacement, so this is never planned;
+	// saving the plan would record changes the API never received.
+	resp.Diagnostics.AddError("Not Supported", "domains_host_header_whitelists has no update endpoint; changes require replacement")
 }
 
 func (r *DomainsHostHeaderWhitelistsResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {

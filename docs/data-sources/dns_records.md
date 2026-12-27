@@ -24,7 +24,7 @@ Fetches a dns_records data source.
 - `cloud` (Boolean)
 - `created_at` (String)
 - `id` (String) The ID of this resource.
-- `ip_filter_mode` (String) JSON-encoded value (use jsonencode).
+- `ip_filter_mode` (Attributes) (see [below for nested schema](#nestedatt--ip_filter_mode))
 - `is_protected` (Boolean) Protected records cannot be modified or deleted by user.
 - `name` (String)
 - `ttl` (Number)
@@ -33,4 +33,13 @@ Fetches a dns_records data source.
 - `upstream_https` (String)
 - `usage` (String) JSON-encoded value (use jsonencode).
 - `value` (String) JSON-encoded value (use jsonencode).
+
+<a id="nestedatt--ip_filter_mode"></a>
+### Nested Schema for `ip_filter_mode`
+
+Read-Only:
+
+- `count` (String)
+- `geo_filter` (String)
+- `order` (String)
 

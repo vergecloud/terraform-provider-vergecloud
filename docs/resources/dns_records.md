@@ -23,7 +23,7 @@ Manages a dns_records resource.
 ### Optional
 
 - `cloud` (Boolean)
-- `ip_filter_mode` (String) JSON-encoded value (use jsonencode).
+- `ip_filter_mode` (Attributes) (see [below for nested schema](#nestedatt--ip_filter_mode))
 - `name` (String)
 - `ttl` (Number)
 - `upstream_https` (String)
@@ -36,4 +36,13 @@ Manages a dns_records resource.
 - `is_protected` (Boolean) Protected records cannot be modified or deleted by user.
 - `updated_at` (String)
 - `usage` (String) JSON-encoded value (use jsonencode).
+
+<a id="nestedatt--ip_filter_mode"></a>
+### Nested Schema for `ip_filter_mode`
+
+Optional:
+
+- `count` (String)
+- `geo_filter` (String)
+- `order` (String)
 
