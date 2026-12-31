@@ -18,7 +18,7 @@ info:
 
     Treat API keys like passwords: keep them out of source control and revoke any key you
     no longer use or suspect has leaked.
-  version: 1.77.10-beta.3
+  version: 1.81.0-beta.0
   x-logo:
     url: "https://www.vergecloud.com/wp-content/uploads/2025/01/VergeCloud-Logo.svg"
     backgroundColor: "white"
@@ -37,7 +37,7 @@ paths:
       description: Leaving the 'search' empty, will return all domains. Otherwise, it will filter domains containing the search keyword.
       operationId: domains.index
       x-terraform-is-list: true
-      tags: [Domain]
+      tags: [Domains]
       parameters:
         - $ref: "#/components/parameters/Search"
         - $ref: "#/components/parameters/PerPage"
@@ -71,7 +71,7 @@ paths:
         and CNAME targets are generated automatically.
       operationId: domains.store
       x-terraform-is-create: true
-      tags: [Domain]
+      tags: [Domains]
       requestBody:
         content:
           application/json:
@@ -95,7 +95,7 @@ paths:
       summary: Get information of the domain
       operationId: domains.show
       x-terraform-is-read: true
-      tags: [Domain]
+      tags: [Domains]
       responses:
         '200':
           description: Detailed information of the domain
@@ -116,7 +116,7 @@ paths:
         deleted; this action cannot be undone.
       operationId: domains.destroy
       x-terraform-is-delete: true
-      tags: [Domain]
+      tags: [Domains]
       parameters:
         - name: id
           in: query
@@ -162,7 +162,7 @@ paths:
         An account can send 10 clone requests a minute.
       operationId: domains.clone
       x-terraform-exclude: true
-      tags: [Domain]
+      tags: [Domains]
       requestBody:
         required: true
         content:
@@ -206,7 +206,7 @@ paths:
         domain's nameservers.
       operationId: domains.glue-ips.show
       x-terraform-exclude: true
-      tags: [Domain]
+      tags: [Domains]
       responses:
         '200':
           description: Effective glue IP configuration
@@ -238,7 +238,7 @@ paths:
         administrator to release or replace the dedicated assignment first.
       operationId: domains.nameservers.set
       x-terraform-exclude: true
-      tags: [Domain]
+      tags: [Domains]
       requestBody:
         content:
           application/json:
@@ -275,7 +275,7 @@ paths:
         allowed while those pairs are assigned.
       operationId: domains.nameservers.reset
       x-terraform-exclude: true
-      tags: [Domain]
+      tags: [Domains]
       responses:
         '200':
           description: Successfully reset to default NS values
@@ -300,7 +300,7 @@ paths:
         has been updated; once they match, the domain transitions to `active`.
       operationId: domains.nameservers.check
       x-terraform-exclude: true
-      tags: [Domain]
+      tags: [Domains]
       responses:
         '200':
           description: Successfully retrieve list of NS values
@@ -327,7 +327,7 @@ paths:
         This is useful when the primary NS keys conflict with another registration or the customer
         wants to migrate without taking the domain offline; the new NS values are returned in the
         response and must be configured at the registrar.
-      tags: [Domain]
+      tags: [Domains]
       operationId: domains.nameservers.optional
       x-terraform-exclude: true
       responses:
@@ -360,7 +360,7 @@ paths:
         committing to a custom setup.
       operationId: domains.nameservers.default
       x-terraform-exclude: true
-      tags: [Domain]
+      tags: [Domains]
       responses:
         '200':
           description: Successfully retrieved the account-level default NS values
@@ -379,7 +379,7 @@ paths:
       summary: Set a custom record for using CNAME Setup
       operationId: domains.cname-setup.set
       x-terraform-exclude: true
-      tags: [Domain]
+      tags: [Domains]
       requestBody:
         content:
           application/json:
@@ -394,13 +394,15 @@ paths:
                 $ref: "#/components/schemas/DomainResponse"
         '401':
           $ref: "#/components/responses/UnauthorizedError"
+        '404':
+          $ref: "#/components/responses/NotFoundError"
         '422':
           $ref: "#/components/responses/UnprocessableEntityError"
     delete:
       summary: Reset the custom record of CNAME Setup to the default value
       operationId: domains.cname-setup.reset
       x-terraform-exclude: true
-      tags: [Domain]
+      tags: [Domains]
       responses:
         '200':
           description: Successfully updated the custom cname record of the domain
@@ -410,6 +412,8 @@ paths:
                 $ref: "#/components/schemas/DomainResponse"
         '401':
           $ref: "#/components/responses/UnauthorizedError"
+        '404':
+          $ref: "#/components/responses/NotFoundError"
         '422':
           $ref: "#/components/responses/UnprocessableEntityError"
   /domains/{domain}/cname-setup/check:
@@ -423,7 +427,7 @@ paths:
         record is correctly published.
       operationId: domains.cname-setup.check
       x-terraform-exclude: true
-      tags: [Domain]
+      tags: [Domains]
       responses:
         '200':
           description: Successfully converted the domain to use CNAME Setup
@@ -446,7 +450,7 @@ paths:
         target before customizing it via `PUT /cname-setup/custom`.
       operationId: domains.cname-setup.default
       x-terraform-exclude: true
-      tags: [Domain]
+      tags: [Domains]
       responses:
         '200':
           description: Successfully retrieved the account-level default custom CNAME
@@ -468,7 +472,7 @@ paths:
         Returns the customer domains attached to the given provider domain.
         Leaving `search` empty returns every customer domain; otherwise the list is filtered by
         hostnames containing the search keyword.
-      operationId: customer_domains.index
+      operationId: customer-domains.index
       x-terraform-is-list: true
       tags: [Customer Domain]
       parameters:
@@ -503,7 +507,7 @@ paths:
         either the provider apex or `<record>.<provider>` where `<record>` is a cloud-compatible
         DNS record (A / AAAA / CNAME / ANAME) that already exists in the provider domain. When
         omitted, `upstream` defaults to the provider apex.
-      operationId: customer_domains.store
+      operationId: customer-domains.store
       x-terraform-is-create: true
       tags: [Customer Domain]
       requestBody:
@@ -538,7 +542,7 @@ paths:
           example: subdomain.customer.com
     get:
       summary: Get customer domain details
-      operationId: customer_domains.show
+      operationId: customer-domains.show
       x-terraform-is-read: true
       tags: [Customer Domain]
       responses:
@@ -556,7 +560,7 @@ paths:
       summary: Update customer domain
       description: |
         Updates the upstream and/or writable SSL settings of a customer domain.
-      operationId: customer_domains.update
+      operationId: customer-domains.update
       x-terraform-is-update: true
       tags: [Customer Domain]
       requestBody:
@@ -580,7 +584,7 @@ paths:
     delete:
       summary: Delete customer domain
       description: Delete a customer domain attached to the given provider domain.
-      operationId: customer_domains.delete
+      operationId: customer-domains.destroy
       x-terraform-is-delete: true
       tags: [Customer Domain]
       parameters:
@@ -608,7 +612,7 @@ paths:
       summary: Get list of DNS records
       operationId: dns-records.index
       x-terraform-is-list: true
-      tags: [DNS Management]
+      tags: [DNS]
       parameters:
         - $ref: "#/components/parameters/Search"
         - $ref: "#/components/parameters/DnsRecordType"
@@ -636,7 +640,7 @@ paths:
       summary: Create new DNS record
       operationId: dns-records.store
       x-terraform-is-create: true
-      tags: [DNS Management]
+      tags: [DNS]
       requestBody:
         content:
           application/json:
@@ -663,7 +667,7 @@ paths:
       summary: Get information of a record
       operationId: dns-records.show
       x-terraform-is-read: true
-      tags: [DNS Management]
+      tags: [DNS]
       responses:
         '200':
           description: Successfully retrieved the record's information
@@ -679,7 +683,7 @@ paths:
       summary: Update a DNS record
       operationId: dns-records.update
       x-terraform-is-update: true
-      tags: [DNS Management]
+      tags: [DNS]
       requestBody:
         content:
           application/json:
@@ -702,7 +706,7 @@ paths:
       summary: Remove a DNS record
       operationId: dns-records.destroy
       x-terraform-is-delete: true
-      tags: [DNS Management]
+      tags: [DNS]
       responses:
         '200':
           $ref: "#/components/responses/OK"
@@ -712,10 +716,10 @@ paths:
           $ref: "#/components/responses/NotFoundError"
   /dns/{domain}/records/{id}/cloud:
     put:
-      summary: Toggle cloud status (To proxy or not proxy, that's the question!)
+      summary: Toggle the proxy (cloud) status of a DNS record
       operationId: dns-records.cloud
       x-terraform-exclude: true
-      tags: [DNS Management]
+      tags: [DNS]
       parameters:
         - $ref: "#/components/parameters/Domain"
         - $ref: "#/components/parameters/DnsRecordId"
@@ -742,7 +746,7 @@ paths:
       summary: Import DNS records using BIND file
       operationId: dns-records.import
       x-terraform-exclude: true
-      tags: [DNS Management]
+      tags: [DNS]
       parameters:
         - $ref: "#/components/parameters/Domain"
       requestBody:
@@ -755,6 +759,8 @@ paths:
           $ref: "#/components/responses/OK"
         '401':
           $ref: "#/components/responses/UnauthorizedError"
+        '404':
+          $ref: "#/components/responses/NotFoundError"
         '422':
           $ref: "#/components/responses/UnprocessableEntityError"
   /dns/{domain}/records/export:
@@ -762,7 +768,7 @@ paths:
       summary: Export DNS records using BIND file
       operationId: dns-records.export
       x-terraform-exclude: true
-      tags: [DNS Management]
+      tags: [DNS]
       parameters:
         - $ref: "#/components/parameters/Domain"
       responses:
@@ -775,6 +781,8 @@ paths:
                 format: binary
         '401':
           $ref: "#/components/responses/UnauthorizedError"
+        '404':
+          $ref: "#/components/responses/ExportNotFoundError"
   # Host header whitelist
   /host-header-whitelists/{domain}:
     parameters:
@@ -783,7 +791,7 @@ paths:
       summary: Get Host header whitelist state
       description: >-
         Returns whether the domain is on the **global** Host allowlist, and the list of **per–target organization** IDs that may use this domain (or its registrable root) as HTTP `Host`.
-      operationId: domains.host_header_whitelists.index
+      operationId: domains.host-header-whitelists.index
       x-terraform-is-list: true
       tags: [Host Header Whitelist]
       responses:
@@ -801,7 +809,7 @@ paths:
       summary: Add per-organization Host header whitelist entry
       description: >-
         Whitelists a **target** CDN organization so it may use this domain as `Host` for HTTP requests. This is not available while the domain is on the **global** Host allowlist (`422` on `domain`). **Rate limited to 30 requests per minute on target_account**
-      operationId: domains.host_header_whitelists.store
+      operationId: domains.host-header-whitelists.store
       x-terraform-is-create: true
       tags: [Host Header Whitelist]
       requestBody:
@@ -830,7 +838,7 @@ paths:
       summary: Set global Host header allowlist for this domain
       description: >-
         When `global` is `true`, the domain is added to the **global** Host allowlist (any account may use it as HTTP `Host` for requests). When `false`, the global entry is removed. This endpoint does not modify the underlying per–organization whitelist rows.
-      operationId: domains.host_header_whitelists.settings
+      operationId: domains.host-header-whitelists.settings
       x-terraform-exclude: true
       tags: [Host Header Whitelist]
       requestBody:
@@ -860,7 +868,7 @@ paths:
       summary: Remove per-organization Host header whitelist entry
       description: >-
         Removes this domain from the whitelist for the given target CDN account. **Rate limited to 30 requests per minute on target_account**
-      operationId: domains.host_header_whitelists.remove
+      operationId: domains.host-header-whitelists.destroy
       x-terraform-is-delete: true
       tags: [Host Header Whitelist]
       responses:
@@ -888,7 +896,7 @@ paths:
       summary: Get status of DNSSEC
       operationId: dns-records.dns-sec.show
       x-terraform-exclude: true
-      tags: [DNS Management]
+      tags: [DNS]
       parameters:
         - $ref: "#/components/parameters/Domain"
       responses:
@@ -909,7 +917,7 @@ paths:
         pairs are generated if they do not already exist. Set `rotate` to `true` to regenerate both keys and
         produce a new DS record; existing keys are reused when `rotate` is `false`. DNSSEC cannot be enabled
         for domains that use CNAME setup.
-      tags: [DNS Management]
+      tags: [DNS]
       operationId: dns-records.dns-sec.update
       x-terraform-exclude: true
       parameters:
@@ -939,7 +947,7 @@ paths:
     get:
       summary: Get caching settings
       tags: [Caching]
-      operationId: caching.index
+      operationId: caching.show
       x-terraform-is-read: true
       responses:
         '200':
@@ -1136,6 +1144,8 @@ paths:
                 $ref: "#/components/schemas/LoadBalancerData"
         '401':
           $ref: "#/components/responses/UnauthorizedError"
+        '404':
+          $ref: "#/components/responses/NotFoundError"
     patch:
       summary: Update a load balancer
       tags: [Load Balancing]
@@ -1178,7 +1188,7 @@ paths:
       - $ref: "#/components/parameters/Domain"
       - $ref: "#/components/parameters/LoadBalancerId"
     get:
-      summary: Get the list of pools of a load balancers
+      summary: Get the list of pools of a load balancer
       tags: [Load Balancing]
       operationId: load-balancers.pools.index
       x-terraform-is-list: true
@@ -1230,7 +1240,7 @@ paths:
     post:
       summary: Reorder the priority of load balancer pools
       tags: [Load Balancing]
-      operationId: load-balancers.prioritize_pool
+      operationId: load-balancers.pools.reprioritize
       x-terraform-exclude: true
       requestBody:
         content:
@@ -1269,6 +1279,8 @@ paths:
                 $ref: "#/components/schemas/LoadBalancerPoolData"
         '401':
           $ref: "#/components/responses/UnauthorizedError"
+        '404':
+          $ref: "#/components/responses/NotFoundError"
     put:
       summary: Update an existing load balancer pool with origins
       tags: [Load Balancing]
@@ -1295,7 +1307,7 @@ paths:
     patch:
       summary: Update an existing load balancer pool without origins
       tags: [Load Balancing]
-      operationId: load-balancers.pools.updatePool
+      operationId: load-balancers.pools.patch
       x-terraform-exclude: true
       requestBody:
         content:
@@ -1403,6 +1415,8 @@ paths:
                 $ref: "#/components/schemas/LoadBalancerOriginData"
         '401':
           $ref: "#/components/responses/UnauthorizedError"
+        '404':
+          $ref: "#/components/responses/NotFoundError"
     patch:
       summary: Update an existing origin of the pool
       tags: [Load Balancing]
@@ -1810,7 +1824,7 @@ paths:
       - $ref: "#/components/parameters/Domain"
     get:
       summary: Get list of page-rules
-      tags: [Page Rule]
+      tags: [Page Rules]
       operationId: page-rules.index
       x-terraform-is-list: true
       parameters:
@@ -1846,16 +1860,16 @@ paths:
           $ref: "#/components/responses/NotFoundError"
     post:
       summary: Create new page-rule
-      tags: [Page Rule]
+      tags: [Page Rules]
       operationId: page-rules.store
       x-terraform-is-create: true
       requestBody:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/PageRule"
+              $ref: "#/components/schemas/PageRuleRequest"
       responses:
-        '200':
+        '201':
           description: Successfully created new page-rule
           content:
             application/json:
@@ -1873,7 +1887,7 @@ paths:
       - $ref: "#/components/parameters/Id"
     get:
       summary: Get the page-rule's information
-      tags: [Page Rule]
+      tags: [Page Rules]
       operationId: page-rules.show
       x-terraform-is-read: true
       responses:
@@ -1889,14 +1903,14 @@ paths:
           $ref: "#/components/responses/NotFoundError"
     put:
       summary: Update the page-rule
-      tags: [Page Rule]
+      tags: [Page Rules]
       operationId: page-rules.update
       x-terraform-is-update: true
       requestBody:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/PageRule"
+              $ref: "#/components/schemas/PageRuleRequest"
       responses:
         '200':
           description: Successfully updated page-rule information
@@ -1912,7 +1926,7 @@ paths:
           $ref: "#/components/responses/UnprocessableEntityError"
     patch:
       summary: Toggle status of the page-rule
-      tags: [Page Rule]
+      tags: [Page Rules]
       operationId: page-rules.status.update
       x-terraform-exclude: true
       requestBody:
@@ -1931,7 +1945,7 @@ paths:
           $ref: "#/components/responses/UnprocessableEntityError"
     delete:
       summary: Delete the page-rule
-      tags: [Page Rule]
+      tags: [Page Rules]
       operationId: page-rules.destroy
       x-terraform-is-delete: true
       responses:
@@ -1947,7 +1961,7 @@ paths:
       - $ref: "#/components/parameters/Id"
     delete:
       summary: Purge the page-rule
-      tags: [Page Rule]
+      tags: [Page Rules]
       operationId: page-rules.purge
       x-terraform-exclude: true
       responses:
@@ -1965,7 +1979,7 @@ paths:
       - $ref: "#/components/parameters/Id"
     get:
       summary: Get the page-rule's exceptions
-      tags: [Page Rule]
+      tags: [Page Rules]
       operationId: page-rules.diff.show
       x-terraform-exclude: true
       responses:
@@ -1981,14 +1995,14 @@ paths:
           $ref: "#/components/responses/NotFoundError"
     patch:
       summary: Update the page-rule's exceptions
-      tags: [Page Rule]
+      tags: [Page Rules]
       operationId: page-rules.diff.update
       x-terraform-exclude: true
       requestBody:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/PageRule"
+              $ref: "#/components/schemas/PageRuleRequest"
       responses:
         '200':
           description: Successfully updated page-rule
@@ -2100,8 +2114,8 @@ paths:
     get:
       summary: Get list of custom pages
       tags: [Custom Pages]
-      operationId: custom-pages.show
-      x-terraform-is-list: true
+      operationId: custom-pages.index
+      x-terraform-is-read: true
       responses:
         '200':
           description: Successful
@@ -2180,7 +2194,7 @@ paths:
     delete:
       summary: Delete a custom page file
       tags: [Custom Pages]
-      operationId: custom-pages.file.delete
+      operationId: custom-pages.file.destroy
       x-terraform-is-delete: true
       responses:
         '200':
@@ -2204,7 +2218,7 @@ paths:
       - $ref: "#/components/parameters/Domain"
     get:
       summary: Get redirect settings
-      tags: [Domain]
+      tags: [Domains]
       operationId: redirect.show
       x-terraform-exclude: true
       responses:
@@ -2220,7 +2234,7 @@ paths:
           $ref: "#/components/responses/NotFoundError"
     put:
       summary: Update redirect settings
-      tags: [Domain]
+      tags: [Domains]
       operationId: redirect.update
       x-terraform-exclude: true
       requestBody:
@@ -2267,6 +2281,8 @@ paths:
                           $ref: "#/components/schemas/LogForwarderGeneric"
         '401':
           $ref: "#/components/responses/UnauthorizedError"
+        '404':
+          $ref: "#/components/responses/NotFoundError"
     post:
       summary: Create new log forwarder
       tags: [Log Forwarders]
@@ -2346,6 +2362,8 @@ paths:
                 $ref: "#/components/schemas/LogForwarderResponse"
         '401':
           $ref: "#/components/responses/UnauthorizedError"
+        '404':
+          $ref: "#/components/responses/NotFoundError"
         '403':
           $ref: "#/components/responses/AccessDenied"
         '422':
@@ -2368,6 +2386,8 @@ paths:
           $ref: "#/components/responses/OK"
         '401':
           $ref: "#/components/responses/UnauthorizedError"
+        '404':
+          $ref: "#/components/responses/NotFoundError"
         '403':
           $ref: "#/components/responses/AccessDenied"
   /log-forwarders/{domain}/{logForwarderId}/status:
@@ -2400,6 +2420,8 @@ paths:
                 $ref: "#/components/schemas/LogForwarderResponse"
         '401':
           $ref: "#/components/responses/UnauthorizedError"
+        '404':
+          $ref: "#/components/responses/NotFoundError"
         '403':
           $ref: "#/components/responses/AccessDenied"
         '422':
@@ -2432,6 +2454,8 @@ paths:
                           $ref: "#/components/schemas/TransportLayerProxy"
         '401':
           $ref: "#/components/responses/UnauthorizedError"
+        '404':
+          $ref: "#/components/responses/NotFoundError"
     post:
       summary: Create new transport layer proxy
       tags: [Transport Layer Proxy]
@@ -2503,7 +2527,7 @@ paths:
         '422':
           $ref: "#/components/responses/UnprocessableEntityError"
     delete:
-      summary: delete a transport layer proxy
+      summary: Delete a transport layer proxy
       tags: [Transport Layer Proxy]
       operationId: transport-layer-proxies.destroy
       x-terraform-is-delete: true
@@ -2525,7 +2549,7 @@ paths:
       description: |
         Each preset has a unique `name` and ordered `transforms` (condition + actions).
       tags: [Response Transforms]
-      operationId: response_transforms.index
+      operationId: response-transforms.index
       x-terraform-is-list: true
       parameters:
         - $ref: "#/components/parameters/PerPage"
@@ -2556,7 +2580,7 @@ paths:
       description: |
         `condition` must be a valid Wireshark-like filter.
       tags: [Response Transforms]
-      operationId: response_transforms.store
+      operationId: response-transforms.store
       x-terraform-is-create: true
       requestBody:
         required: true
@@ -2592,7 +2616,7 @@ paths:
     get:
       summary: Get one response transform preset by id
       tags: [Response Transforms]
-      operationId: response_transforms.show
+      operationId: response-transforms.show
       x-terraform-is-read: true
       responses:
         '200':
@@ -2612,7 +2636,7 @@ paths:
       description: |
         Omit `transforms` to change only name or sequence. When `transforms` is sent, each `condition` is re-validated.
       tags: [Response Transforms]
-      operationId: response_transforms.update
+      operationId: response-transforms.update
       x-terraform-is-update: true
       requestBody:
         content:
@@ -2643,7 +2667,7 @@ paths:
     delete:
       summary: Delete a response transform preset
       tags: [Response Transforms]
-      operationId: response_transforms.destroy
+      operationId: response-transforms.destroy
       x-terraform-is-delete: true
       responses:
         '200':
@@ -2682,6 +2706,8 @@ paths:
                           $ref: "#/components/schemas/SmartChecker"
         '401':
           $ref: "#/components/responses/UnauthorizedError"
+        '404':
+          $ref: "#/components/responses/NotFoundError"
     post:
       summary: Create new smart checker
       tags: [Smart Checker]
@@ -2728,6 +2754,8 @@ paths:
                         $ref: "#/components/schemas/SmartChecker"
         '401':
           $ref: "#/components/responses/UnauthorizedError"
+        '404':
+          $ref: "#/components/responses/NotFoundError"
   # Reports
   /reports/{domain}/traffics:
     get:
@@ -2993,7 +3021,7 @@ paths:
           $ref: "#/components/responses/NotFoundError"
   /reports/{domain}/dns-requests:
     get:
-      summary: Get response time report
+      summary: Get DNS requests report
       tags: [Reports]
       operationId: reports.dns.requests
       x-terraform-exclude: true
@@ -3184,7 +3212,7 @@ paths:
     get:
       summary: Get traffic report for transport layer proxy
       tags: [Reports]
-      operationId: reports.transport_layer_proxies.traffics
+      operationId: reports.transport-layer-proxies.traffics
       x-terraform-exclude: true
       x-terraform-is-read: true
       parameters:
@@ -3230,7 +3258,7 @@ paths:
     get:
       summary: Get domain's firewall configuration
       tags: [Firewall]
-      operationId: firewall.settings.index
+      operationId: firewall.settings.show
       x-terraform-is-read: true
       responses:
         '200':
@@ -3418,8 +3446,8 @@ paths:
       description: |
         Returns the list of active enterprise domains that belong to the account
         and can be associated with account-level firewall rules.
-      tags: [Organization-level Firewall]
-      operationId: account.firewall_rules.valid_domains
+      tags: [Account Firewall]
+      operationId: account.firewall-rules.valid-domains
       x-terraform-exclude: true
       responses:
         '200':
@@ -3440,8 +3468,8 @@ paths:
   /account/firewall-rules:
     get:
       summary: Get account-level firewall rules
-      tags: [Organization-level Firewall]
-      operationId: account.firewall_rules.index
+      tags: [Account Firewall]
+      operationId: account.firewall-rules.index
       x-terraform-is-list: true
       parameters:
         - $ref: "#/components/parameters/PerPage"
@@ -3469,8 +3497,8 @@ paths:
           $ref: "#/components/responses/NotFoundError"
     post:
       summary: Create new account-level firewall rule
-      tags: [Organization-level Firewall]
-      operationId: account.firewall_rules.store
+      tags: [Account Firewall]
+      operationId: account.firewall-rules.store
       x-terraform-is-create: true
       requestBody:
         content:
@@ -3495,8 +3523,8 @@ paths:
       - $ref: "#/components/parameters/AccountFirewallRuleId"
     get:
       summary: Get account-level firewall rule information
-      tags: [Organization-level Firewall]
-      operationId: account.firewall_rules.show
+      tags: [Account Firewall]
+      operationId: account.firewall-rules.show
       x-terraform-is-read: true
       responses:
         '200':
@@ -3511,8 +3539,8 @@ paths:
           $ref: "#/components/responses/NotFoundError"
     patch:
       summary: Update the account-level firewall rule
-      tags: [Organization-level Firewall]
-      operationId: account.firewall_rules.update
+      tags: [Account Firewall]
+      operationId: account.firewall-rules.update
       x-terraform-is-update: true
       requestBody:
         content:
@@ -3534,8 +3562,8 @@ paths:
           $ref: "#/components/responses/UnprocessableEntityError"
     delete:
       summary: Delete account-level firewall rule
-      tags: [Organization-level Firewall]
-      operationId: account.firewall_rules.destroy
+      tags: [Account Firewall]
+      operationId: account.firewall-rules.destroy
       x-terraform-is-delete: true
       responses:
         '200':
@@ -3549,8 +3577,8 @@ paths:
       - $ref: "#/components/parameters/AccountFirewallRuleId"
     post:
       summary: Attach domains to an account-level firewall rule
-      tags: [Organization-level Firewall]
-      operationId: account.firewall_rules.add_domains
+      tags: [Account Firewall]
+      operationId: account.firewall-rules.add-domains
       x-terraform-exclude: true
       requestBody:
         content:
@@ -3572,8 +3600,8 @@ paths:
           $ref: "#/components/responses/UnprocessableEntityError"
     delete:
       summary: Detach domains from an account-level firewall rule
-      tags: [Organization-level Firewall]
-      operationId: account.firewall_rules.remove_domains
+      tags: [Account Firewall]
+      operationId: account.firewall-rules.remove-domains
       x-terraform-exclude: true
       requestBody:
         content:
@@ -3599,8 +3627,8 @@ paths:
       description: |
         You can choose an account-level firewall rule and request to put it after or before another rule.
         You should only provide either after_rule_id or before_rule_id (and not both of them).
-      tags: [Organization-level Firewall]
-      operationId: account.firewall_rules.reprioritize
+      tags: [Account Firewall]
+      operationId: account.firewall-rules.reprioritize
       x-terraform-exclude: true
       requestBody:
         content:
@@ -3637,10 +3665,11 @@ paths:
   /waf/packages/{packageId}:
     parameters:
       - $ref: "#/components/parameters/PackageId"
+      - $ref: "#/components/parameters/WafInclude"
     get:
       summary: Get WAF package details
       tags: [WAF]
-      operationId: global.waf.show_package
+      operationId: global.waf.show-package
       x-terraform-exclude: true
       responses:
         '200':
@@ -3656,6 +3685,7 @@ paths:
   /waf/packages/{packageId}/rules:
     parameters:
       - $ref: "#/components/parameters/PackageId"
+      - $ref: "#/components/parameters/WafInclude"
       - $ref: "#/components/parameters/PerPage"
       - $ref: "#/components/parameters/Page"
       - name: id
@@ -3666,7 +3696,7 @@ paths:
     get:
       summary: Get WAF package rules details
       tags: [WAF]
-      operationId: global.waf.show_package_rules
+      operationId: global.waf.show-package-rules
       x-terraform-exclude: true
       responses:
         '200':
@@ -3687,6 +3717,9 @@ paths:
                               type: string
                             name:
                               type: string
+                            locked:
+                              type: boolean
+                              description: Whether the rule can't be newly disabled or added to an exception. Only with `include=locked`.
         '401':
           $ref: "#/components/responses/UnauthorizedError"
         '404':
@@ -3697,7 +3730,7 @@ paths:
     get:
       summary: Get WAF configuration
       tags: [WAF]
-      operationId: waf.settings.index
+      operationId: waf.settings.show
       x-terraform-is-read: true
       responses:
         '200':
@@ -3768,7 +3801,7 @@ paths:
         You can choose a WAF package and request to put it after or before another one.
         You should only provide either after_package_id or before_package_id (and not both of them).
       tags: [WAF]
-      operationId: waf.package.reprioritize
+      operationId: waf.packages.reprioritize
       x-terraform-exclude: true
       x-terraform-is-create: true
       requestBody:
@@ -3921,6 +3954,8 @@ paths:
                 $ref: "#/components/schemas/DomainWafPackagesData"
         '401':
           $ref: "#/components/responses/UnauthorizedError"
+        '404':
+          $ref: "#/components/responses/NotFoundError"
     post:
       summary: Add new WAF package to domain
       tags: [WAF]
@@ -3932,7 +3967,7 @@ paths:
             schema:
               $ref: "#/components/schemas/DomainWafPackageStore"
       responses:
-        '200':
+        '201':
           description: Successfully added WAF package
           content:
             application/json:
@@ -3961,6 +3996,8 @@ paths:
       summary: Get WAF package information
       tags: [WAF]
       operationId: waf.packages.show
+      parameters:
+        - $ref: "#/components/parameters/WafInclude"
       x-terraform-is-read: true
       responses:
         '200':
@@ -3977,6 +4014,8 @@ paths:
       summary: Update the WAF package
       tags: [WAF]
       operationId: waf.packages.update
+      parameters:
+        - $ref: "#/components/parameters/WafInclude"
       x-terraform-is-update: true
       requestBody:
         content:
@@ -4016,6 +4055,7 @@ paths:
   /waf/{domain}/packages/{id}/rulesets/{ruleset}/reset:
     parameters:
       - $ref: "#/components/parameters/Domain"
+      - $ref: "#/components/parameters/WafInclude"
       - name: id
         in: path
         schema:
@@ -4060,7 +4100,7 @@ paths:
     get:
       summary: Get DDoS protection settings
       tags: [DDOS]
-      operationId: ddos.settings.index
+      operationId: ddos.settings.show
       x-terraform-is-read: true
       responses:
         '200':
@@ -4244,7 +4284,7 @@ paths:
     get:
       summary: Get Rate limiting settings
       tags: [Rate Limiting]
-      operationId: rate-limiting.settings.index
+      operationId: rate-limiting.settings.show
       x-terraform-is-read: true
       responses:
         '200':
@@ -4315,6 +4355,8 @@ paths:
                           $ref: "#/components/schemas/RateLimitRuleView"
         '401':
           $ref: "#/components/responses/UnauthorizedError"
+        '404':
+          $ref: "#/components/responses/NotFoundError"
     post:
       summary: Store new Rate limiting rule
       tags: [Rate Limiting]
@@ -4431,7 +4473,7 @@ paths:
     get:
       summary: Get SSL settings
       tags: [SSL]
-      operationId: ssl.index
+      operationId: ssl.show
       x-terraform-is-read: true
       responses:
         '200':
@@ -4471,7 +4513,7 @@ paths:
     parameters:
       - $ref: "#/components/parameters/Domain"
     get:
-      summary: Get All certificates
+      summary: Get all certificates
       tags: [SSL]
       operationId: ssl.cert.index
       x-terraform-is-list: true
@@ -4520,7 +4562,7 @@ paths:
       - $ref: "#/components/parameters/CertificateId"
     get:
       summary: Get details of an issued certificate
-      operationId: ssl.cert.get
+      operationId: ssl.cert.show
       x-terraform-is-read: true
       tags: [SSL]
       parameters:
@@ -4599,7 +4641,7 @@ paths:
     parameters:
       - $ref: "#/components/parameters/Domain"
     get:
-      summary: Get All Managed certificate orders history
+      summary: Get the history of managed certificate orders of one type (edge by default)
       tags: [SSL]
       operationId: ssl.cert.order.index
       x-terraform-exclude: true
@@ -4677,7 +4719,7 @@ paths:
     parameters:
       - $ref: "#/components/parameters/Domain"
     get:
-      summary: Get Defined HealthCheck
+      summary: Get the list of health checks
       tags: [Active Health Check]
       operationId: active-health-check.index
       x-terraform-is-list: true
@@ -4700,7 +4742,7 @@ paths:
         '404':
           $ref: "#/components/responses/NotFoundError"
     post:
-      summary: Store a new HealthCheck
+      summary: Create a new health check
       tags: [Active Health Check]
       operationId: active-health-check.store
       x-terraform-is-create: true
@@ -4718,6 +4760,8 @@ paths:
                 $ref: "#/components/schemas/HealthCheckResponse"
         '401':
           $ref: "#/components/responses/UnauthorizedError"
+        '404':
+          $ref: "#/components/responses/NotFoundError"
         '422':
           $ref: "#/components/responses/UnprocessableEntityError"
   /health-checks/{domain}/{healthcheck}:
@@ -4725,7 +4769,7 @@ paths:
       - $ref: "#/components/parameters/Domain"
       - $ref: "#/components/parameters/HealthCheck"
     get:
-      summary: Get a single healthcheck
+      summary: Get a single health check
       tags: [Active Health Check]
       operationId: active-health-check.show
       x-terraform-is-read: true
@@ -4741,7 +4785,7 @@ paths:
         '404':
           $ref: "#/components/responses/NotFoundError"
     patch:
-      summary: Update Health check
+      summary: Update a health check
       tags: [Active Health Check]
       operationId: active-health-check.update
       x-terraform-is-update: true
@@ -4764,7 +4808,7 @@ paths:
         '422':
           $ref: "#/components/responses/UnprocessableEntityError"
     delete:
-      summary: Delete healthcheck
+      summary: Delete a health check
       tags: [Active Health Check]
       operationId: active-health-check.destroy
       x-terraform-is-delete: true
@@ -4779,9 +4823,9 @@ paths:
     parameters:
       - $ref: "#/components/parameters/Domain"
     get:
-      summary: Get list of all health-check regions
+      summary: Get the list of health check regions
       tags: [Active Health Check]
-      operationId: health-checks.regions.index
+      operationId: active-health-check.regions.index
       x-terraform-exclude: true
       responses:
         '200':
@@ -4799,6 +4843,8 @@ paths:
                           $ref: "#/components/schemas/HealthCheckZoneName"
         '401':
           $ref: "#/components/responses/UnauthorizedError"
+        '404':
+          $ref: "#/components/responses/NotFoundError"
   /health-checks/{domain}/reports/summary:
     parameters:
       - $ref: "#/components/parameters/Domain"
@@ -4809,7 +4855,7 @@ paths:
       - $ref: "#/components/parameters/ReportUntil"
       - $ref: "#/components/parameters/Direction"
     get:
-      summary: Get summary reports of a single healthcheck monitoring
+      summary: Get the summary report of a health check
       tags: [Active Health Check]
       operationId: active-health-check.reports.summary
       x-terraform-exclude: true
@@ -4844,7 +4890,7 @@ paths:
       - $ref: "#/components/parameters/PerPage"
       - $ref: "#/components/parameters/Page"
     get:
-      summary: Get reports of a single healthcheck monitoring
+      summary: Get the detailed report of a health check
       tags: [Active Health Check]
       operationId: active-health-check.reports.details
       x-terraform-exclude: true
@@ -4882,7 +4928,7 @@ paths:
           incoming requests in a custom WAF rule.
         - **JA3 lists** — when `type` is `bytes`, the list stores JA3 TLS client fingerprints and is used
           to match clients by their TLS handshake signature in a firewall rule (custom WAF rule).
-      tags: [List]
+      tags: [Lists]
       operationId: lists.index
       x-terraform-is-list: true
       parameters:
@@ -4919,7 +4965,7 @@ paths:
 
         Newly created lists are always `private` and only visible to members
         of your organization.
-      tags: [List]
+      tags: [Lists]
       operationId: lists.store
       x-terraform-is-create: true
       requestBody:
@@ -4952,7 +4998,7 @@ paths:
         (`ip`) or a JA3 list (`bytes`).
       operationId: lists.show
       x-terraform-is-read: true
-      tags: [List]
+      tags: [Lists]
       responses:
         '200':
           description: Successful
@@ -4962,13 +5008,15 @@ paths:
                 $ref: "#/components/schemas/DynamicFieldData"
         '401':
           $ref: "#/components/responses/UnauthorizedError"
+        '404':
+          $ref: "#/components/responses/NotFoundError"
     patch:
       summary: Update an existing List
       description: |
         Updates a private list owned by your organization. The `name` and
         `values` fields are ignored; use the list items endpoints to add or
         remove values.
-      tags: [List]
+      tags: [Lists]
       operationId: lists.update
       x-terraform-is-update: true
       requestBody:
@@ -4996,7 +5044,7 @@ paths:
         cannot be deleted. Deleting a list that is still referenced by a
         firewall rule (custom WAF rule) may cause those rules to stop matching the intended
         traffic.
-      tags: [List]
+      tags: [Lists]
       operationId: lists.destroy
       x-terraform-is-delete: true
       responses:
@@ -5015,7 +5063,7 @@ paths:
         for a JA3 list (`type: bytes`) each value must be a JA3 fingerprint.
         Items added here become immediately available to any firewall (custom WAF rule)
         that references this list.
-      tags: [List]
+      tags: [Lists]
       operationId: lists.items.store
       x-terraform-is-create: true
       parameters:
@@ -5046,7 +5094,7 @@ paths:
         Removes a single value from a private list. Any firewall rule (custom WAF rule) that
         references this list will stop matching the removed value on
         subsequent requests.
-      tags: [List]
+      tags: [Lists]
       operationId: lists.items.destroy
       x-terraform-is-delete: true
       parameters:
@@ -5068,7 +5116,7 @@ paths:
     get:
       summary: List firewall filter templates
       description: Returns all firewall templates.
-      operationId: firewall_templates.index
+      operationId: firewall-templates.index
       x-terraform-is-list: true
       tags: [Firewall]
       parameters:
@@ -5106,7 +5154,7 @@ paths:
     get:
       summary: Get an active firewall template by ID
       description: Returns the template only if it exists
-      operationId: firewall_templates.show
+      operationId: firewall-templates.show
       x-terraform-is-read: true
       tags: [Firewall]
       responses:
@@ -5309,6 +5357,14 @@ components:
         type: string
         format: uuid
       required: true
+    WafInclude:
+      name: include
+      in: query
+      description: |
+        Pass `locked` to also list the rules that can't be switched off, and to get the `locked` field on every rule.
+      schema:
+        type: string
+        enum: [locked]
     PackageId:
       name: packageId
       in: path
@@ -7484,7 +7540,7 @@ components:
           description: URL pattern of target pages
         cache_level:
           type: string
-          enum: [off, uri, query_string]
+          enum: ["off", uri, query_string]
           default: "query_string"
         waf_status:
           type: boolean
@@ -7679,6 +7735,36 @@ components:
         url:
           type: string
           format: url
+    PageRuleRequest:
+      description: Settings for creating or updating a page rule. Custom header names can have up to 50 characters, and values up to 1000.
+      allOf:
+        - $ref: "#/components/schemas/PageRule"
+        - type: object
+          properties:
+            req_custom_headers:
+              type: array
+              default: []
+              items:
+                type: object
+                properties:
+                  name:
+                    type: string
+                    maxLength: 50
+                  value:
+                    type: string
+                    maxLength: 1000
+            res_custom_headers:
+              type: array
+              default: []
+              items:
+                type: object
+                properties:
+                  name:
+                    type: string
+                    maxLength: 50
+                  value:
+                    type: string
+                    maxLength: 1000
     PageRuleResponse:
       allOf:
         - $ref: "#/components/schemas/DataWithMessageResponse"
@@ -7807,7 +7893,7 @@ components:
           properties:
             status:
               type: string
-              enum: [on, off, inherit]
+              enum: ["on", "off", inherit]
             height_by:
               type: string
               example: height
@@ -9040,7 +9126,7 @@ components:
           maximum: 2147483648
         cache_status:
           type: string
-          enum: [off, uri, query_string]
+          enum: ["off", uri, query_string]
         cache_max_age:
           type: string
           enum: [0s, 1s, 2s, 3s, 4s, 5s, 6s, 7s, 8s, 9s, 10s, 30s, 1m, 3m, 5m, 10m, 30m, 45m, 1h, 3h, 5h, 10h, 12h, 24h, 3d, 7d, 10d, 15d, 30d]
@@ -9175,7 +9261,7 @@ components:
           enum: [200, 302, 481, 403, 482, 483, 484, 500]
         type:
           type: string
-          enum: [off, url, file]
+          enum: ["off", url, file]
         url:
           type: string
           format: url
@@ -9229,7 +9315,7 @@ components:
       properties:
         type:
           type: string
-          enum: [off, url, file]
+          enum: ["off", url, file]
         page:
           type: string
           enum:
@@ -9283,7 +9369,7 @@ components:
       properties:
         f_redirect_to_www:
           type: string
-          enum: [off, www, root]
+          enum: ["off", www, root]
     RedirectData:
       allOf:
         - $ref: "#/components/schemas/DataResponse"
@@ -9620,9 +9706,11 @@ components:
           type: string
           format: hostname
         access_key:
+          description: Can be left out of an update to keep the stored value
           type: string
           maxLength: 1000
         secret_key:
+          description: Can be left out of an update to keep the stored value
           type: string
           maxLength: 1000
         bucket_name:
@@ -9636,6 +9724,12 @@ components:
           maxLength: 100
         flush_interval:
           type: integer
+        object_tagging:
+          type: boolean
+          default: true
+          description: >
+            Tags each uploaded log file with the zone name. Turn it off for storage that doesn't support object tags, such as Backblaze B2. A request without it means true.
+
         encrypted:
           type: boolean
           readOnly: true
@@ -9668,9 +9762,11 @@ components:
           format: url
           maxLength: 1000
         api_key:
+          description: Can be left out of an update to keep the stored value
           type: string
           maxLength: 1000
         app_key:
+          description: Can be left out of an update to keep the stored value
           type: string
           maxLength: 1000
         flush_interval:
@@ -9737,6 +9833,7 @@ components:
           minimum: 1
           maximum: 100
         token:
+          description: Can be left out of an update to keep the stored value
           type: string
         url:
           type: string
@@ -10050,7 +10147,7 @@ components:
           readOnly: true
         mode:
           type: string
-          enum: [off, detect, protect]
+          enum: ["off", detect, protect]
         log_redaction:
           type: object
           description: The LogRedaction configuration is used to control which parts of the Web Application Firewall (WAF) logs are redacted (hidden or replaced) to protect sensitive information.
@@ -10194,6 +10291,11 @@ components:
                 example:
                   score: 8
                   severity: 7
+              locked:
+                type: boolean
+                readOnly: true
+                description: >-
+                  Only with `include=locked`. A locked rule can't be newly disabled or added to an exception. A ruleset can't either when it has a locked rule and every other rule in it is locked or not listed. If it lists at least one rule that isn't locked, it can still be disabled as a whole. A locked rule that is only used in an exception of the domain is ignored when it is sent in `disabled_rules`.
     WafRulesets:
       type: object
       properties:
@@ -10287,7 +10389,7 @@ components:
           readOnly: true
         protection_mode:
           type: string
-          enum: [off, cookie, javascript, captcha]
+          enum: ["off", cookie, javascript, captcha]
         captcha_service:
           type: string
           enum: [recaptcha, hcaptcha]
@@ -10460,7 +10562,7 @@ components:
       example: 1.2.3.4/32
     WafRuleExceptions:
       description: >-
-        WAF rules to exclude for requests that match a `passthrough` rule, on top of the ones the package already disables. The other WAF rules still apply. On a `passthrough` rule, an empty list bypasses the whole WAF, and an entry without any ids or rulesets excludes nothing more, so the WAF stays on. A `protect` rule can't have exceptions.
+        WAF rules to exclude for requests that match a `passthrough` rule, on top of the ones the package already disables. The other WAF rules still apply. On a `passthrough` rule, an empty list bypasses the whole WAF, and an entry without any ids or rulesets excludes nothing more, so the WAF stays on. A `protect` rule can't have exceptions. A locked rule can't be newly added, and neither can a ruleset that has a locked rule and lists no unlocked rule.
       type: array
       items:
         type: object
@@ -10474,6 +10576,11 @@ components:
                 type: array
                 items:
                   type: integer
+              rulesets:
+                description: Ids of whole rulesets to exclude. They must be in the package.
+                type: array
+                items:
+                  type: string
     WafRuleExceptionsResponse:
       type: array
       items:
@@ -10792,7 +10899,7 @@ components:
         proxy_protocol:
           type: string
           enum:
-            - off
+            - "off"
             - send-proxy
             - send-proxy-v2
         balance_algorithm:
@@ -10909,7 +11016,7 @@ components:
         proxy_protocol:
           type: string
           enum:
-            - off
+            - "off"
             - send-proxy
             - send-proxy-v2
         balance_algorithm:
@@ -10945,7 +11052,7 @@ components:
         proxy_protocol:
           type: string
           enum:
-            - off
+            - "off"
             - send-proxy
             - send-proxy-v2
         balance_algorithm:
@@ -11353,7 +11460,7 @@ components:
             - critical
             - non-critical
             - quiet-critical
-            - off
+            - "off"
     HealthCheckZoneName:
       type: object
       properties:
@@ -11542,9 +11649,14 @@ components:
               memberships; `items` lists the names of those account rules.
             - `ssl_not_enabled_no_certificate`: the source serves HTTPS, but the target has no
               active certificate (and no parent domain that serves HTTPS). Certificates are
-              not cloned, so HTTPS stays off on the target.
+              not cloned, so HTTPS stays off on the target. The settings that depend on HTTPS
+              are still copied, and take effect as soon as HTTPS is turned on; `items` lists
+              the ones that are on, by their field in the SSL settings (`https_redirect`,
+              `hsts_status`, `replace_http`, `quic_status`).
             - `ssl_kept_enabled`: the source doesn't serve HTTPS and the target does. A clone
-              never turns HTTPS off.
+              never turns HTTPS off. The settings that depend on HTTPS are still copied, and
+              take effect at once; `items` lists the ones that are on, by the same fields as
+              for `ssl_not_enabled_no_certificate`.
             - `ssl_certificate_mode_not_cloned`: the source's certificate mode differs from the
               target's. The target keeps its own mode, which follows its own certificates;
               `items` holds the source's mode.
@@ -11888,6 +12000,12 @@ components:
                   status:
                     type: boolean
                     default: false
+    ExportNotFoundError:
+      description: Resource not found. The body is JSON only when the `Accept` header asks for JSON.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/MessageResponse"
   securitySchemes:
     UserToken:
       type: http

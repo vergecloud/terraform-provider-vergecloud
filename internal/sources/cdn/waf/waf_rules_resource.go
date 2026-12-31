@@ -75,13 +75,14 @@ func (r *WafRulesResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 					Attributes: map[string]schema.Attribute{
 						"package": schema.StringAttribute{Optional: true, Computed: true},
 						"exceptions": schema.SingleNestedAttribute{Optional: true, Computed: true, Attributes: map[string]schema.Attribute{
-							"ids": schema.ListAttribute{Optional: true, Computed: true, ElementType: types.Int64Type},
+							"ids":      schema.ListAttribute{Optional: true, Computed: true, ElementType: types.Int64Type},
+							"rulesets": schema.ListAttribute{Optional: true, Computed: true, ElementType: types.StringType},
 						},
 						},
 					},
 				},
 
-				Description: "WAF rules to exclude for requests that match a `passthrough` rule, on top of the ones the package already disables. The other WAF rules still apply. On a `passthrough` rule, an empty list bypasses the whole WAF, and an entry without any ids or rulesets excludes nothing more, so the WAF stays on. A `protect` rule can't have exceptions.",
+				Description: "WAF rules to exclude for requests that match a `passthrough` rule, on top of the ones the package already disables. The other WAF rules still apply. On a `passthrough` rule, an empty list bypasses the whole WAF, and an entry without any ids or rulesets excludes nothing more, so the WAF stays on. A `protect` rule can't have exceptions. A locked rule can't be newly added, and neither can a ruleset that has a locked rule and lists no unlocked rule.",
 			},
 			"domain": schema.StringAttribute{
 				Required:      true,
