@@ -88,7 +88,8 @@ func (m *WafRulesModel) FromMap(c map[string]interface{}) {
 	m.Exceptions = client.FromAPI(types.ListType{ElemType: types.ObjectType{AttrTypes: map[string]attr.Type{
 		"package": types.StringType,
 		"exceptions": types.ObjectType{AttrTypes: map[string]attr.Type{
-			"ids": types.ListType{ElemType: types.Int64Type},
+			"ids":      types.ListType{ElemType: types.Int64Type},
+			"rulesets": types.ListType{ElemType: types.StringType},
 		}},
 	}}}, m.Exceptions, c["exceptions"], true, client.Paths{}).(types.List)
 }
@@ -126,7 +127,8 @@ func (m *WafRulesModel) FromReadMap(c map[string]interface{}, keepConfigured boo
 	m.Exceptions = client.FromAPI(types.ListType{ElemType: types.ObjectType{AttrTypes: map[string]attr.Type{
 		"package": types.StringType,
 		"exceptions": types.ObjectType{AttrTypes: map[string]attr.Type{
-			"ids": types.ListType{ElemType: types.Int64Type},
+			"ids":      types.ListType{ElemType: types.Int64Type},
+			"rulesets": types.ListType{ElemType: types.StringType},
 		}},
 	}}}, m.Exceptions, c["exceptions"], keepConfigured, client.Paths{}).(types.List)
 }

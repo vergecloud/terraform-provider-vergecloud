@@ -56,7 +56,7 @@ terraform {
   required_providers {
     vergecloud = {
       source  = "vergecloud/vergecloud"
-      version = "1.0.0-beta.5"
+      version = "1.0.0-beta.6"
     }
   }
 }

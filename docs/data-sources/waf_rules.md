@@ -22,7 +22,7 @@ Fetches a waf_rules data source.
 
 - `action` (String)
 - `description` (String)
-- `exceptions` (Attributes List) WAF rules to exclude for requests that match a `passthrough` rule, on top of the ones the package already disables. The other WAF rules still apply. On a `passthrough` rule, an empty list bypasses the whole WAF, and an entry without any ids or rulesets excludes nothing more, so the WAF stays on. A `protect` rule can't have exceptions. (see [below for nested schema](#nestedatt--exceptions))
+- `exceptions` (Attributes List) WAF rules to exclude for requests that match a `passthrough` rule, on top of the ones the package already disables. The other WAF rules still apply. On a `passthrough` rule, an empty list bypasses the whole WAF, and an entry without any ids or rulesets excludes nothing more, so the WAF stays on. A `protect` rule can't have exceptions. A locked rule can't be newly added, and neither can a ruleset that has a locked rule and lists no unlocked rule. (see [below for nested schema](#nestedatt--exceptions))
 - `id` (String) The ID of this resource.
 - `is_enabled` (Boolean)
 - `sources` (List of String)
@@ -42,4 +42,5 @@ Read-Only:
 Read-Only:
 
 - `ids` (List of Number)
+- `rulesets` (List of String)
 

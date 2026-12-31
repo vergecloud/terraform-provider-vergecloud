@@ -1,7 +1,7 @@
 package client
 
-// SslCertGet200ResponseAllOfData - SslCertGet200ResponseAllOfData struct
-type SslCertGet200ResponseAllOfData struct {
+// SslCertShow200ResponseAllOfData - SslCertShow200ResponseAllOfData struct
+type SslCertShow200ResponseAllOfData struct {
 	Id          string   `json:"id,omitempty"`
 	Type        string   `json:"type,omitempty"`
 	Active      bool     `json:"active,omitempty"`
